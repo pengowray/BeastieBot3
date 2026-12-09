@@ -125,7 +125,7 @@ public sealed class WikidataIucnBackfillCommand : AsyncCommand<WikidataIucnBackf
         using var wikidataClient = new WikidataApiClient(WikidataConfiguration.FromEnvironment());
 
         if (!synonymService.HasIucnSynonyms) {
-            AnsiConsole.MarkupLine("[yellow]No IUCN synonyms: the IUCN API cache was not found and the IUCN database has no synonyms table. Only local synonyms will be used.[/]");
+            AnsiConsole.MarkupLine("[yellow]No IUCN synonyms: found neither the IUCN API cache nor an IUCN CSV export with synonyms (exports from release 2026-2 on). Only local synonyms will be used.[/]");
         }
 
         if (!synonymService.HasColDatabase) {

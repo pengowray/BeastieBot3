@@ -75,7 +75,7 @@ internal static class WikidataCoverageAnalysis {
         using var synonymService = new IucnSynonymService(iucnApiCachePath, iucnDb, colDbPath);
 
         if (!synonymService.HasIucnSynonyms) {
-            AnsiConsole.MarkupLine("[yellow]No IUCN synonyms: the IUCN API cache was not found and the IUCN database has no synonyms table. Only locally derived names will be used for synonyms.[/]");
+            AnsiConsole.MarkupLine("[yellow]No IUCN synonyms: found neither the IUCN API cache nor an IUCN CSV export with synonyms (exports from release 2026-2 on). Only locally derived names will be used for synonyms.[/]");
         }
 
         if (!synonymService.HasColDatabase) {

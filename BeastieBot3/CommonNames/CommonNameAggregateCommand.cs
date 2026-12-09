@@ -150,7 +150,7 @@ internal sealed class CommonNameAggregateCommand : AsyncCommand<CommonNameAggreg
                 }
                 await AggregateIucnNamesAsync(store, iucnNames, iucnApiPath, iucnCsvPath, settings.IncludeSynonyms, settings.Limit, cancellationToken);
             } else {
-                AnsiConsole.MarkupLine("[yellow]Skipping IUCN:[/] no IUCN API cache, and no CSV export database with common names and synonyms");
+                AnsiConsole.MarkupLine("[yellow]Skipping IUCN:[/] found neither the IUCN API cache nor an IUCN CSV export with common names and synonyms (exports from release 2026-2 on)");
             }
         }
 
@@ -234,7 +234,7 @@ internal sealed class CommonNameAggregateCommand : AsyncCommand<CommonNameAggreg
                 : source.HasExport
                     ? $"[yellow]IUCN CSV export:[/] {Markup.Escape(csvPath ?? "")} has no common names or synonyms (imported before release 2026-2)"
                     : "[yellow]IUCN CSV export:[/] not found");
-            AnsiConsole.MarkupLine($"[blue]Read first:[/] {(source.Order == IucnSourceOrder.ExportFirst ? "CSV export" : "API cache")}");
+            AnsiConsole.MarkupLine($"[blue]IUCN source read first for each taxon:[/] {(source.Order == IucnSourceOrder.ExportFirst ? "CSV export" : "API cache")}");
 
             var namesRunId = store.BeginImportRun("common_names_iucn");
             var synonymsRunId = includeSynonyms ? store.BeginImportRun("synonyms_iucn") : (long?)null;
@@ -280,10 +280,15 @@ internal sealed class CommonNameAggregateCommand : AsyncCommand<CommonNameAggreg
             if (synonymsRunId.HasValue) {
                 store.CompleteImportRun(synonymsRunId.Value, taxaRead, synonymsAdded, 0, source.UnreadableRecords, note);
             }
-            AnsiConsole.MarkupLine($"[green]IUCN:[/] {namesAdded:N0} common names from {taxaInStore:N0} taxa, " +
-                $"{fromExport:N0} of them from the CSV export ({source.UnreadableRecords} unreadable API records, {skippedNoTaxon:N0} taxa not in the store)");
+            AnsiConsole.MarkupLine($"[green]IUCN taxa in the store:[/] {taxaInStore:N0} ({taxaInStore - fromExport:N0} read from the API cache, " +
+                $"{fromExport:N0} read from the CSV export)");
+            AnsiConsole.MarkupLine($"[grey]IUCN taxa skipped, not in the store:[/] {skippedNoTaxon:N0}");
+            AnsiConsole.MarkupLine($"[green]IUCN common names added:[/] {namesAdded:N0}");
             if (includeSynonyms) {
-                AnsiConsole.MarkupLine($"[green]IUCN synonyms:[/] {synonymsAdded:N0} synonyms");
+                AnsiConsole.MarkupLine($"[green]IUCN synonyms added:[/] {synonymsAdded:N0}");
+            }
+            if (source.UnreadableRecords > 0) {
+                AnsiConsole.MarkupLine($"[yellow]IUCN API taxon records that could not be read:[/] {source.UnreadableRecords:N0}");
             }
         }, cancellationToken);
     }
