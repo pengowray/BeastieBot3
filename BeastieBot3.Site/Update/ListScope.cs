@@ -90,9 +90,9 @@ public sealed record ListScopeMember(StatusTaxon Taxon, IReadOnlyList<int> Lines
 /// A taxon listed under two or more names (a synonym and its accepted name, after a lump).
 public sealed record ListScopeDuplicate(StatusTaxon Taxon, IReadOnlyList<string> Names, IReadOnlyList<int> Lines);
 
-/// A group of ListScopeResult.Path that the text may be a list of instead of the scope: Listed of its
-/// species are in the text, and Outside of the text's species are not in it.
-public sealed record ScopeAlternative(GroupRow Group, int Listed, int Outside);
+/// How many taxa of a list a group holds: all of them (Taxa), and the species among them (ListScope.Tally).
+public sealed record GroupTally(GroupRow Group, int Taxa, int Species);
+
 
 /// The comparison of the taxa a text lists with the group they are in.
 /// Scope: the group compared with; Path: the groups the reader can choose instead, kingdom first,
@@ -127,9 +127,6 @@ public sealed record ListScopeResult(
     /// How many listed species each group of Path holds, by node id.
     public IReadOnlyDictionary<int, int> ListedIn { get; init; } = new Dictionary<int, int>();
 
-    /// Groups of Path that the text may be a list of instead of the scope (ListScope.Alternatives),
-    /// deepest first. Empty for a comparison of some categories, an area or a region.
-    public IReadOnlyList<ScopeAlternative> Alternatives { get; init; } = [];
 
     /// The species of the Catalogue of Life and Wikidata in the scope that the text does not name, as
     /// list rows (TaxonId: minus the extra species id; no assessment); null when not asked for.
@@ -186,10 +183,6 @@ public static partial class ListScope {
     public const int MinMembersForPartial = 10;
     /// A category filter is used only when the text gives this many codes.
     public const int MinCodes = 5;
-    /// Another group of Path is offered when it holds this share of the listed species, or
-    /// PartialAlternativeShare when the comparison is partial (ListScope.Alternatives).
-    public const double AlternativeShare = ScopeShare;
-    public const double PartialAlternativeShare = 0.8;
     /// The most missing taxa listed: as many lines as one Wikipedia page can hold.
     public const int MaxMissing = GroupList.MaxLines;
 
@@ -205,15 +198,9 @@ public static partial class ListScope {
         }
         var paths = new Dictionary<int, IReadOnlyList<GroupRow>>();
         IReadOnlyList<GroupRow> PathOf(int node) => paths.TryGetValue(node, out var p) ? p : paths[node] = lookup.PathOf(node);
-        var holding = new Dictionary<int, int>();
-        var groups = new Dictionary<int, GroupRow>();
-        foreach (var taxon in listed) {
-            foreach (var group in PathOf(taxon.First().Taxon.NodeId!.Value)) {
-                holding[group.NodeId] = holding.GetValueOrDefault(group.NodeId) + 1;
-                groups[group.NodeId] = group;
-            }
-        }
-        var found = GroupOf([.. listed.Select(t => t.First().Taxon)], holding, groups.Values, PathOf);
+        IReadOnlyCollection<StatusTaxon> listedTaxa = [.. listed.Select(t => t.First().Taxon)];
+        var tally = Tally(listedTaxa, PathOf);
+        var found = GroupOf(listedTaxa, tally, PathOf);
         if (found is null) {
             return null;
         }
@@ -222,8 +209,8 @@ public static partial class ListScope {
         // IUCN puts in other genera of the family).
         var path = PathOf(found.NodeId).ToList();
         for (var at = found; ;) {
-            var child = groups.Values.Where(g => g.ParentNodeId == at.NodeId && holding[g.NodeId] >= ListShare * listed.Count)
-                .MaxBy(g => holding[g.NodeId]);
+            var child = tally.Values.Where(t => t.Group.ParentNodeId == at.NodeId && t.Taxa >= ListShare * listed.Count)
+                .MaxBy(t => t.Taxa)?.Group;
             if (child is null) {
                 break;
             }
@@ -358,11 +345,7 @@ public static partial class ListScope {
             }
         }
 
-        var listedIn = path.ToDictionary(g => g.NodeId, g => listed.Count(t => t.First().Taxon.Kind == TaxonKinds.Species
-            && PathOf(t.First().Taxon.NodeId!.Value).Any(p => p.NodeId == g.NodeId)));
-        IReadOnlyList<ScopeAlternative> alternatives = categories is null && area is null && region is null
-            ? Alternatives(path, scope, listedIn, listed.Count(t => t.First().Taxon.Kind == TaxonKinds.Species), partial)
-            : [];
+        var listedIn = path.ToDictionary(g => g.NodeId, g => tally.TryGetValue(g.NodeId, out var t) ? t.Species : 0);
 
         // Species IUCN does not have: only for a list of every category of the whole group (the
         // Catalogue of Life's distributions are not read).
@@ -381,7 +364,6 @@ public static partial class ListScope {
             ListedCompared = [.. species.Concat(infra).Select(t => t.First().Taxon)],
             ScopeCounts = counts,
             ListedIn = listedIn,
-            Alternatives = alternatives,
             MissingExtra = extras?
                 .Where(e => options.WrittenNames is null || !(options.WrittenNames.Contains(Shared.SiteData.SiteNameKey.Fold(e.ScientificName))
                     || (e.EnwikiTitle is { } title && options.WrittenNames.Contains(Shared.SiteData.SiteNameKey.Fold(title)))))
@@ -390,11 +372,25 @@ public static partial class ListScope {
         };
     }
 
-    /// The group a list of these taxa is of, or null (holding: how many of the taxa each group in
-    /// groups holds, by node id). It is the deepest group that holds 95% of the taxa (ScopeShare), so
-    /// that a taxon IUCN has moved to another genus is reported as outside the genus, and the list is
-    /// still compared with the genus. A Catalogue of Life group (subclass Theria) must hold all the
-    /// taxa: a list of mammals with two monotremes is a list of class Mammalia.
+    /// How many of these taxa each group holds, by node id: every group on the path of one of them.
+    internal static Dictionary<int, GroupTally> Tally(IEnumerable<StatusTaxon> taxa, Func<int, IReadOnlyList<GroupRow>> pathOf) {
+        var tally = new Dictionary<int, GroupTally>();
+        foreach (var taxon in taxa) {
+            var species = taxon.Kind == TaxonKinds.Species ? 1 : 0;
+            foreach (var group in pathOf(taxon.NodeId!.Value)) {
+                tally[group.NodeId] = tally.TryGetValue(group.NodeId, out var t)
+                    ? t with { Taxa = t.Taxa + 1, Species = t.Species + species }
+                    : new GroupTally(group, 1, species);
+            }
+        }
+        return tally;
+    }
+
+    /// The group a list of these taxa is of, or null (tally: Tally of the taxa). It is the deepest
+    /// group that holds 95% of the taxa (ScopeShare), so that a taxon IUCN has moved to another genus
+    /// is reported as outside the genus, and the list is still compared with the genus. A Catalogue of
+    /// Life group (subclass Theria) must hold all the taxa: a list of mammals with two monotremes is a
+    /// list of class Mammalia.
     /// A list of an order can have 95% of its species in one family and the rest in small families of
     /// the same order (List of dasyuromorphs: 70 species of Dasyuridae, the numbat of Myrmecobiidae
     /// and the thylacine of Thylacinidae). So when the text lists at least half the species of each
@@ -403,11 +399,11 @@ public static partial class ListScope {
     /// group holds no listed taxon of a family of which the text lists less than half. Groups
     /// below family rank are not replaced: a list of a genus that names a species IUCN has moved to a
     /// small genus of the same family is still a list of the genus.
-    internal static GroupRow? GroupOf(IReadOnlyCollection<StatusTaxon> taxa, IReadOnlyDictionary<int, int> holding, IEnumerable<GroupRow> groups,
+    internal static GroupRow? GroupOf(IReadOnlyCollection<StatusTaxon> taxa, IReadOnlyDictionary<int, GroupTally> tally,
         Func<int, IReadOnlyList<GroupRow>> pathOf) {
-        var found = groups
-            .Where(g => holding[g.NodeId] >= ScopeShare * taxa.Count && (!g.IsCol || holding[g.NodeId] == taxa.Count))
-            .MaxBy(g => g.Depth);
+        var found = tally.Values
+            .Where(t => t.Taxa >= ScopeShare * taxa.Count && (!t.Group.IsCol || t.Taxa == taxa.Count))
+            .MaxBy(t => t.Group.Depth)?.Group;
         if (found is null) {
             return null;
         }
@@ -415,13 +411,7 @@ public static partial class ListScope {
         if (path.Any(g => g.Rank == "family" && g.Depth < found.Depth)) {
             return found;
         }
-        var species = new Dictionary<int, int>();
-        foreach (var taxon in taxa.Where(t => t.Kind == TaxonKinds.Species)) {
-            foreach (var g in pathOf(taxon.NodeId!.Value)) {
-                species[g.NodeId] = species.GetValueOrDefault(g.NodeId) + 1;
-            }
-        }
-        bool MostlyListed(GroupRow g) => g.SpeciesCount > 0 && species.GetValueOrDefault(g.NodeId) >= ListShare * g.SpeciesCount;
+        bool MostlyListed(GroupRow g) => g.SpeciesCount > 0 && tally.TryGetValue(g.NodeId, out var t) && t.Species >= ListShare * g.SpeciesCount;
         bool Under(GroupRow g, GroupRow above) => pathOf(g.NodeId).Any(p => p.NodeId == above.NodeId);
         // The listed taxa outside the group found, with their group of its rank: the groups the text
         // lists at least half of, and the paths of the other taxa (or of taxa with no group of the rank).
@@ -435,36 +425,13 @@ public static partial class ListScope {
             if (strays.Any(p => p.Any(g => g.NodeId == above.NodeId))) {
                 break;
             }
-            if (beside.Any(b => Under(b, above) && !Under(b, raised)) && (!above.IsCol || holding[above.NodeId] == taxa.Count)) {
+            if (beside.Any(b => Under(b, above) && !Under(b, raised)) && (!above.IsCol || tally[above.NodeId].Taxa == taxa.Count)) {
                 raised = above;
             }
         }
         return raised;
     }
 
-    // The groups of the path, other than the scope, that the text may be a list of: the text lists at
-    // least half of the group's species, the group holds AlternativeShare of the listed species
-    // (PartialAlternativeShare when the comparison with the scope is partial: List of Corvus species
-    // is compared with Family Corvidae, of which it lists 48 of 134 species, and lists 45 of the 46
-    // species of Genus Corvus). A group above the scope must hold more listed species than the scope
-    // (with the same ones it adds only missing species), and the text must list at least half of its
-    // species outside the scope: List of Croton species lists 7 species that IUCN places in other
-    // genera of Subfamily Crotonoideae, which has over 300 species outside Genus Croton, so the text is
-    // not a list of the subfamily. A group below the scope may hold the same listed species (Tribe
-    // Amygdaleae holds all 185 listed species of Family Rosaceae in List of Prunus species, and has
-    // 196 species to Rosaceae's 933). Of groups that hold the same listed species, the deepest.
-    private static List<ScopeAlternative> Alternatives(IReadOnlyList<GroupRow> path, GroupRow scope, IReadOnlyDictionary<int, int> listedIn,
-        int speciesListed, bool partial) {
-        var share = partial ? PartialAlternativeShare : AlternativeShare;
-        var scopeListed = listedIn[scope.NodeId];
-        return [.. path.Where(g => g.NodeId != scope.NodeId && g.SpeciesCount > 0)
-            .Select(g => new ScopeAlternative(g, listedIn[g.NodeId], speciesListed - listedIn[g.NodeId]))
-            .Where(a => (a.Group.Depth > scope.Depth ? a.Group.SpeciesCount < scope.SpeciesCount
-                    : a.Listed > scopeListed && a.Listed - scopeListed >= ListShare * (a.Group.SpeciesCount - scope.SpeciesCount))
-                && a.Listed >= ListShare * a.Group.SpeciesCount && a.Listed >= share * speciesListed)
-            .GroupBy(a => a.Listed).Select(same => same.MaxBy(a => a.Group.Depth)!)
-            .OrderByDescending(a => a.Group.Depth)];
-    }
 
     /// Every taxon the comparison counts in the group, listed in the text or not: the group's taxa
     /// (of the area or region when the comparison is of one) with a latest assessment in the list's

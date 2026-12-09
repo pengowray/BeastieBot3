@@ -110,21 +110,14 @@ internal sealed partial class ListSections {
         if (taxa.Count == 0) {
             return (null, false);
         }
-        var holding = new Dictionary<int, int>();
-        var groups = new Dictionary<int, GroupRow>();
-        foreach (var taxon in taxa) {
-            foreach (var g in PathOf(taxon.NodeId!.Value)) {
-                holding[g.NodeId] = holding.GetValueOrDefault(g.NodeId) + 1;
-                groups[g.NodeId] = g;
-            }
-        }
+        var tally = ListScope.Tally(taxa, PathOf);
         var names = TitleNames(section.Title);
-        var named = groups.Values.Where(g => holding[g.NodeId] * 2 >= taxa.Count && Names(g).Any(names.Contains))
-            .OrderByDescending(g => holding[g.NodeId]).ThenByDescending(g => g.Depth).FirstOrDefault();
+        var named = tally.Values.Where(t => t.Taxa * 2 >= taxa.Count && Names(t.Group).Any(names.Contains))
+            .OrderByDescending(t => t.Taxa).ThenByDescending(t => t.Group.Depth).FirstOrDefault()?.Group;
         if (named is not null) {
             return (named, true);
         }
-        return (ListScope.GroupOf(taxa, holding, groups.Values, PathOf), false);
+        return (ListScope.GroupOf(taxa, tally, PathOf), false);
     }
 
     private static IEnumerable<string> Names(GroupRow g) => new[] { g.Name, g.CommonNameEn, g.EnwikiTitle }.OfType<string>();

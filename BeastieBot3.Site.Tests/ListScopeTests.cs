@@ -170,8 +170,6 @@ public sealed class ListScopeTests {
         Assert.Contains("{{IUCN status|LC|201/2010|1|year=2020}}", ListScope.MissingLines(result));
         // Groups above, and below it the genus that holds most of the listed taxa.
         Assert.Equal(["Animalia", "Mammalia", "Theria", "Felidae", "Panthera"], result.Path.Select(g => g.Name));
-        // Panthera holds 3 of the 4 listed species: not a close fit.
-        Assert.Empty(result.Alternatives);
     }
 
     [Fact]
@@ -190,60 +188,6 @@ public sealed class ListScopeTests {
         var missing = Assert.Single(result.Missing!);
         Assert.Equal((200L, "EN"), (missing.TaxonId, missing.Category));
         Assert.Contains("{{IUCN status|EN|200/2001|1|year=2021}}", ListScope.MissingLines(result));
-    }
-
-    [Fact]
-    public void APartListOffersAGroupItListsMostOf() {
-        // 9 of the 10 Panthera and 1 of the 30 Felis: 10 of Felidae's 40 species, and Panthera holds
-        // only 90% of the listed species.
-        var lookup = Tree().Species(4, 100, 10).Species(5, 200, 30);
-        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(100, 9).Select(i => (long)i), 200]), lookup)!;
-        Assert.Equal("Felidae", result.Scope.Name);
-        Assert.True(result.Partial);
-        var genus = Assert.Single(result.Alternatives);
-        Assert.Equal(("Panthera", 9, 1), (genus.Group.Name, genus.Listed, genus.Outside));
-    }
-
-    [Fact]
-    public void AComparisonOfSomeCategoriesOffersNoOtherGroup() {
-        // As APartListOffersAGroupItListsMostOf, but the Panthera species are CR and every line says CR:
-        // a list of CR cats, 9 of the 10.
-        var lookup = Tree().Species(4, 100, 10, "CR").Species(5, 200, 30);
-        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(100, 9).Select(i => (long)i), 200], code: "CR"), lookup)!;
-        Assert.Equal(new HashSet<string> { "CR" }, result.Categories);
-        Assert.Empty(result.Alternatives);
-    }
-
-    [Fact]
-    public void ASpeciesOfAnotherGenusIsNoReasonToOfferTheFamily() {
-        // All 30 Felis species and one of the 10 Panthera species: a list of Felis, which lists 31 of
-        // Felidae's 40 species but only 1 of its 10 species outside Felis.
-        var lookup = Tree().Species(4, 100, 10).Species(5, 200, 30);
-        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(200, 30).Select(i => (long)i), 100]), lookup)!;
-        Assert.Equal("Felis", result.Scope.Name);
-        Assert.Empty(result.Alternatives);
-    }
-
-    [Fact]
-    public void APartListOffersAGroupBelowWithTheSameListedSpecies() {
-        // Felidae > CoL subfamily Pantherinae > Panthera (19 of 20 listed), Neofelis (1 of 2); Felidae >
-        // Felis (none of 40); and one of ten echidnas. Pantherinae holds all the listed cats, but not
-        // the echidna, so the comparison is with Felidae: 20 of its 62 species.
-        var lookup = new FakeScopeLookup()
-            .Group(1, null, "kingdom", "Animalia")
-            .Group(2, 1, "class", "Mammalia")
-            .Group(3, 2, "family", "Felidae")
-            .Group(6, 3, "subfamily", "Pantherinae", GroupSources.Col)
-            .Group(4, 6, "genus", "Panthera")
-            .Group(10, 6, "genus", "Neofelis")
-            .Group(5, 3, "genus", "Felis")
-            .Group(8, 2, "family", "Tachyglossidae")
-            .Group(9, 8, "genus", "Zaglossus")
-            .Species(4, 100, 20).Species(10, 120, 2).Species(5, 200, 40).Species(9, 900, 10);
-        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(100, 19).Select(i => (long)i), 120, 900]), lookup)!;
-        Assert.Equal("Felidae", result.Scope.Name);
-        Assert.True(result.Partial);
-        Assert.Equal([("Panthera", 19, 2), ("Pantherinae", 20, 1)], result.Alternatives.Select(a => (a.Group.Name, a.Listed, a.Outside)));
     }
 
     [Fact]
@@ -462,14 +406,8 @@ public sealed class ListScopeTests {
         Assert.Empty(result.Outside);
         Assert.False(result.Partial);
         Assert.Equal(200, Assert.Single(result.Missing!).TaxonId);
-        // The family can still be chosen, and is offered: it holds 40 of the 42 listed species.
+        // The family can still be chosen.
         Assert.Equal(["Animalia", "Mammalia", "Dasyuromorphia", "Dasyuridae"], result.Path.Select(g => g.Name));
-        var family = Assert.Single(result.Alternatives);
-        Assert.Equal(("Dasyuridae", 40, 2), (family.Group.Name, family.Listed, family.Outside));
-        // Compared with the family, the order is offered.
-        var chosen = ListScope.Check(Members(lookup, [.. Dasyurids, 300, 400]), lookup, new ListScopeOptions("family/Dasyuridae"))!;
-        var order = Assert.Single(chosen.Alternatives);
-        Assert.Equal(("Dasyuromorphia", 42, 0), (order.Group.Name, order.Listed, order.Outside));
     }
 
     [Fact]
@@ -497,8 +435,6 @@ public sealed class ListScopeTests {
         Assert.Equal("Dasyuridae", result.Scope.Name);
         Assert.Empty(result.Outside);
         Assert.Equal(200, Assert.Single(result.Missing!).TaxonId);
-        // The order holds the same listed species: not offered.
-        Assert.Empty(result.Alternatives);
     }
 
     [Fact]

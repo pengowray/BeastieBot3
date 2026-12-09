@@ -34,15 +34,6 @@ public static partial class UpdateText {
             : $"Subspecies and varieties are not compared or listed as missing: the wikitext includes only {Count(r.Infra)} of the {Count(r.InfraInScope)} in {group}.";
     }
 
-    // Other groups the wikitext may be a list of (ListScopeResult.Alternatives).
-    public const string AlternativesIntro = "The wikitext may be a list of a different group:";
-    public static string AlternativeButton(GroupRow group) => $"Compare with {GroupList.HeadingText(group)}";
-    /// In the words of ScopeSummary, which says the same of the compared group once the button is
-    /// pressed. "N of M species in the wikitext" was read as the wikitext having M species.
-    public static string AlternativeCounts(ScopeAlternative a) => a.Outside == 0
-        ? $"The wikitext includes {Count(a.Listed)} of the {Count(a.Group.SpeciesCount)} species that IUCN has in {GroupList.HeadingText(a.Group)}."
-        : $"The wikitext includes {Count(a.Listed)} of the {Count(a.Group.SpeciesCount)} species that IUCN has in {GroupList.HeadingText(a.Group)}, and {Count(a.Outside)} species outside it.";
-
     public const string ScopeChooseLabel = "Compare with";
     public const string ScopeChooseButton = "Compare";
     public const string CategoriesChooseLabel = "Red List categories";
