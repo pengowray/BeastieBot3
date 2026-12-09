@@ -289,4 +289,28 @@ public static partial class SiteText {
     /// About page, Version cell of Crossref: `iucn resolve-dois` checks each assessment's DOI on its
     /// own date, so the date is the newest check.
     public static string DoisCheckedUpTo(string date) => $"DOIs checked on various dates up to {date}";
+
+    /// About page, Version cell of the IUCN Red List: the version, and where the details of the
+    /// assessments come from. apiDateRange is when the API payloads were downloaded ("between 16
+    /// November 2025 and 3 October 2026"); exportCount and exportDate are the assessments whose details
+    /// came from the CSV export, and when it was read ("9 December 2026").
+    public static string IucnVersionCell(string version, string? apiDateRange, int? exportCount, string? exportDate) {
+        var text = $"Version {version}.";
+        if (exportCount is { } count && exportDate is not null) {
+            if (apiDateRange is not null) text += $" Details of most assessments downloaded from the IUCN Red List API {apiDateRange}.";
+            return text + $" Details of {count.ToString("N0", CultureInfo.InvariantCulture)} assessments taken from IUCN's CSV download of {exportDate}.";
+        }
+        return apiDateRange is null ? text : text + $" Assessment details downloaded from the IUCN Red List API {apiDateRange}.";
+    }
+
+    /// About page, access date paragraph: the end of the sentence "By default, |access-date= is the
+    /// date this site downloaded the details of the assessment", up to its full stop.
+    public static string AccessDateSources(string? apiDateRange, string? exportDate) => exportDate is not null
+        ? ": " + (apiDateRange is null ? "" : $"a date {apiDateRange} for details from the IUCN Red List API, or ")
+            + $"{exportDate} for details from IUCN's CSV download"
+        : " from the IUCN Red List API" + (apiDateRange is null ? "" : ", " + apiDateRange);
+
+    /// About page, Version cell of JNCC: the date on the spreadsheet, when known, and the download date.
+    public static string JnccVersionCell(string downloaded, string? fileDate) =>
+        fileDate is null ? downloaded : $"Spreadsheet dated {fileDate}, downloaded on {downloaded}";
 }
