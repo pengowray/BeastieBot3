@@ -2527,9 +2527,10 @@ colspan and rowspan; `StatusUpdater` decides the edits, and `StatusTaxonResolver
     says where the counts come from. How many of them the text lists is only in the chosen
     group's own sentence. When a choice of the group, the categories or the area changes,
     `site.js` (`setUpLiveComparison`) sends the form after 400 ms and replaces `#result` in
-    place, so a reader can go through the groups; the Compare button is hidden, and comes back
-    with a line on screen when the server answers 429 (10 updates a minute). Without JavaScript,
-    Compare sends the form.
+    place, so a reader can go through the groups. The Compare button is hidden. The section dims
+    when an update takes more than half a second. When the server answers 429 (10 updates a
+    minute), a line says so and the choices go back to the ones the comparison on screen was made
+    with. Without JavaScript, Compare sends the form.
   - Categories: when every code the text writes (5 or more) is one category, or all are CR, EN or
     VU, or all EX or EW, only taxa in those categories are compared. A text with no codes is
     compared in the category (or with the threatened categories) that 80% of its species are in

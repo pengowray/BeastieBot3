@@ -204,9 +204,10 @@
     // old one, so a reader can go through the groups of the "Compare with" list without leaving the
     // list. Compare is hidden; without JavaScript it sends the form as before. The choice that had the
     // focus keeps it and stays where it was on the screen. A status line says "Comparison updated" to
-    // screen readers; when the server answers Too Many Requests it says so on screen and Compare comes
-    // back. Any other failure sends the form the usual way. The status texts come from the server, on
-    // the choices' paragraph.
+    // screen readers. When the server answers Too Many Requests, the line says so on screen and the
+    // choices go back to the ones the comparison on screen was made with, so the list never names a
+    // group the comparison is not for. Any other failure sends the form the usual way. The status
+    // texts come from the server, on the choices' paragraph.
     function setUpLiveComparison() {
         var form = document.getElementById("update-form");
         var first = document.querySelector("#result .update-scope-choice");
@@ -318,10 +319,11 @@
                         window.clearTimeout(statusTimer);
                         status.className = "live-status";
                         status.textContent = tooManyText;
-                        var button = section.querySelector(".update-scope-choice button[type=\"submit\"]");
-                        if (button) {
-                            button.hidden = false;
-                        }
+                        section.querySelectorAll(".update-scope-choice select").forEach(function (select) {
+                            Array.prototype.forEach.call(select.options, function (option) {
+                                option.selected = option.defaultSelected;
+                            });
+                        });
                         return;
                     }
                     form.submit();

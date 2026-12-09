@@ -239,7 +239,8 @@ public static partial class UpdateText {
     public const string ScopeCountsSource = "Species counts are from the IUCN Red List.";
     /// site.js runs the comparison again as soon as a choice changes, and says so in a status line.
     public const string ComparisonUpdated = "Comparison updated";
-    public const string ComparisonTooManyRequests = "Too many requests: the comparison was not updated. Wait a minute, then select Compare.";
+    /// After this, site.js puts the choices back to the ones the comparison on screen was made with.
+    public const string ComparisonTooManyRequests = "Too many requests: the comparison was not updated. Wait a minute, then choose again.";
 
     // Species of the Catalogue of Life that are not in the IUCN Red List (ListScopeResult.MissingExtra).
     public const string ExtraSpeciesOption = "Also compare with Catalogue of Life species not in the IUCN Red List";

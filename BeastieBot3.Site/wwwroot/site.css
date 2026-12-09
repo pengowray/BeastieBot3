@@ -1936,6 +1936,12 @@ th.num {
 .update-scope-choice select {
     max-width: 100%;
 }
+/* While site.js gets the comparison for a new choice. Most take a quarter of a second, so the
+   section dims only after half a second, and a quick update does not flash. */
+#result[aria-busy="true"] {
+    opacity: 0.55;
+    transition: opacity 0.2s 0.5s;
+}
 
 /* The rebuilt list's report and choices: one choice per line, the rank checkboxes in a row. */
 .update-rebuild {
