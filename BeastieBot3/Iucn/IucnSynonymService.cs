@@ -46,6 +46,19 @@ internal sealed class IucnSynonymService : IDisposable {
     public bool HasIucnSynonyms => _iucnNames.HasApiCache || _iucnNames.ExportHasNames;
     public bool HasColDatabase => _colRepository is not null;
 
+    /// Console lines (Spectre markup) for the sources that were not found, for the commands that
+    /// match taxa by these names. Empty when both sources are available.
+    public IEnumerable<string> MissingSourceWarnings() {
+        if (!HasIucnSynonyms) {
+            var others = HasColDatabase ? "IUCN's scientific names and Catalogue of Life names" : "IUCN's scientific names";
+            yield return "[yellow]No IUCN synonyms:[/] found neither the IUCN API cache nor an IUCN CSV export with synonyms "
+                + $"(exports from release 2026-2 on). Matching uses only {others}.";
+        }
+        if (!HasColDatabase) {
+            yield return "[yellow]No Catalogue of Life database:[/] Catalogue of Life synonyms and accepted names are not used in matching.";
+        }
+    }
+
     public IReadOnlyList<TaxonNameCandidate> GetCandidates(IucnTaxonomyRow row, CancellationToken cancellationToken) {
         if (row is null) {
             throw new ArgumentNullException(nameof(row));

@@ -124,12 +124,8 @@ public sealed class WikidataIucnBackfillCommand : AsyncCommand<WikidataIucnBackf
         using var synonymService = new IucnSynonymService(iucnApiCachePath, iucnPath, colPath);
         using var wikidataClient = new WikidataApiClient(WikidataConfiguration.FromEnvironment());
 
-        if (!synonymService.HasIucnSynonyms) {
-            AnsiConsole.MarkupLine("[yellow]No IUCN synonyms: found neither the IUCN API cache nor an IUCN CSV export with synonyms (exports from release 2026-2 on). Only local synonyms will be used.[/]");
-        }
-
-        if (!synonymService.HasColDatabase) {
-            AnsiConsole.MarkupLine("[yellow]COL SQLite database not available; COL synonyms will be skipped.[/]");
+        foreach (var warning in synonymService.MissingSourceWarnings()) {
+            AnsiConsole.MarkupLine(warning);
         }
 
         // Taxa a previous run searched for and did not find. Wikidata does not gain an item for

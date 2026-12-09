@@ -125,6 +125,9 @@ public sealed class WikipediaMatchTaxaCommand : AsyncCommand<WikipediaMatchTaxaC
         using var wikipediaStore = WikipediaCacheStore.Open(wikipediaCachePath);
         using var wikidataConnection = string.IsNullOrWhiteSpace(wikidataCachePath) ? null : OpenReadOnlyConnection(wikidataCachePath);
         using var synonymService = new IucnSynonymService(iucnApiCachePath, iucnPath, colPath);
+        foreach (var warning in synonymService.MissingSourceWarnings()) {
+            AnsiConsole.MarkupLine(warning);
+        }
         var wikidataLookup = new WikidataIucnMatchLookup(wikidataConnection);
         var repository = new IucnTaxonomyRepository(iucnConnection);
         var stats = new WikipediaMatchStats();

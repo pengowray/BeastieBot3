@@ -74,12 +74,8 @@ internal static class WikidataCoverageAnalysis {
         wikidataConnection.Open();
         using var synonymService = new IucnSynonymService(iucnApiCachePath, iucnDb, colDbPath);
 
-        if (!synonymService.HasIucnSynonyms) {
-            AnsiConsole.MarkupLine("[yellow]No IUCN synonyms: found neither the IUCN API cache nor an IUCN CSV export with synonyms (exports from release 2026-2 on). Only locally derived names will be used for synonyms.[/]");
-        }
-
-        if (!synonymService.HasColDatabase) {
-            AnsiConsole.MarkupLine("[yellow]Catalogue of Life database not available; COL synonyms will be skipped.[/]");
+        foreach (var warning in synonymService.MissingSourceWarnings()) {
+            AnsiConsole.MarkupLine(warning);
         }
 
         var repository = new IucnTaxonomyRepository(iucnConnection);
