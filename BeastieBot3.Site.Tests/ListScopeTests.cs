@@ -205,6 +205,16 @@ public sealed class ListScopeTests {
     }
 
     [Fact]
+    public void AComparisonOfSomeCategoriesOffersNoOtherGroup() {
+        // As APartListOffersAGroupItListsMostOf, but the Panthera species are CR and every line says CR:
+        // a list of CR cats, 9 of the 10.
+        var lookup = Tree().Species(4, 100, 10, "CR").Species(5, 200, 30);
+        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(100, 9).Select(i => (long)i), 200], code: "CR"), lookup)!;
+        Assert.Equal(new HashSet<string> { "CR" }, result.Categories);
+        Assert.Empty(result.Alternatives);
+    }
+
+    [Fact]
     public void ASpeciesOfAnotherGenusIsNoReasonToOfferTheFamily() {
         // All 30 Felis species and one of the 10 Panthera species: a list of Felis, which lists 31 of
         // Felidae's 40 species but only 1 of its 10 species outside Felis.

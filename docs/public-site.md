@@ -2512,8 +2512,9 @@ colspan and rowspan; `StatusUpdater` decides the edits, and `StatusTaxonResolver
     `ListSections`). The reader can choose a group above it, or below it when that group holds
     half the listed taxa (form field `scope`, "rank/name").
   - Other groups the text may be a list of are offered as buttons under the choices ("The wikitext
-    may be a list of a different group:", `ListScopeResult.Alternatives`; none for a comparison in
-    one area or with chosen categories). A group of the path is offered when the text lists at least
+    may be a list of a different group:", `ListScopeResult.Alternatives`; none for a comparison of
+    some categories, whether chosen or read from the codes or the title, of one area or of one IUCN
+    region, as for the choice of group). A group of the path is offered when the text lists at least
     half its species and it holds 95% of the listed species (80% when the comparison is partial: List
     of Corvus species is compared with family Corvidae and offers genus Corvus, 45 of its 46
     species). A group below the compared group may hold the same listed species; a group above it

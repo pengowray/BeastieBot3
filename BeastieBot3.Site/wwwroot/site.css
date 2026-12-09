@@ -1960,8 +1960,10 @@ th.num {
         grid-template-columns: 1fr;
         row-gap: 0.2rem;
     }
+    /* The space under the counts is three times the space above them, so each line of counts
+       reads as part of the button above it. */
     .update-scope-alternatives li > span {
-        margin-bottom: 0.4rem;
+        margin-bottom: 0.8rem;
     }
 }
 

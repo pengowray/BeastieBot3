@@ -37,10 +37,11 @@ public static partial class UpdateText {
     // Other groups the wikitext may be a list of (ListScopeResult.Alternatives).
     public const string AlternativesIntro = "The wikitext may be a list of a different group:";
     public static string AlternativeButton(GroupRow group) => $"Compare with {GroupList.HeadingText(group)}";
-    /// "81 of 81 species in the wikitext, plus 2 species outside Family Dasyuridae".
+    /// In the words of ScopeSummary, which says the same of the compared group once the button is
+    /// pressed. "N of M species in the wikitext" was read as the wikitext having M species.
     public static string AlternativeCounts(ScopeAlternative a) => a.Outside == 0
-        ? $"{Count(a.Listed)} of {Count(a.Group.SpeciesCount)} species in the wikitext"
-        : $"{Count(a.Listed)} of {Count(a.Group.SpeciesCount)} species in the wikitext, plus {Count(a.Outside)} species outside {GroupList.HeadingText(a.Group)}";
+        ? $"The wikitext includes {Count(a.Listed)} of the {Count(a.Group.SpeciesCount)} species that IUCN has in {GroupList.HeadingText(a.Group)}."
+        : $"The wikitext includes {Count(a.Listed)} of the {Count(a.Group.SpeciesCount)} species that IUCN has in {GroupList.HeadingText(a.Group)}, and {Count(a.Outside)} species outside it.";
 
     public const string ScopeChooseLabel = "Compare with";
     public const string ScopeChooseButton = "Compare";
