@@ -150,14 +150,16 @@ public sealed class IucnDoiScopeReaderTests : IDisposable {
     }
 
     [Fact]
-    public void History_TakesDoisFromThePreviousExportsDoiList() {
+    public void History_IgnoresThePreviousExportsDoiList() {
+        // site build-db reads only the current release's list, so an assessment that only the
+        // previous release's list has a DOI for stays a target and gets its DOI saved in the cache.
         AddExportDois(Path.Combine(_dir, "IUCN_2025-2.sqlite"), [
             (90, 3, "https://dx.doi.org/10.2305/IUCN.UK.2016-1.RLTS.T3A90.es"),
         ]);
         var result = Read(Sources(), DoiScope.History);
 
-        Assert.Empty(result.Targets);
-        Assert.Equal(1, result.Counts.FromExport);
+        Assert.Equal(90, Assert.Single(result.Targets).AssessmentId);
+        Assert.Equal(0, result.Counts.FromExport);
     }
 
     // ------------------------------------------------------------ fixtures

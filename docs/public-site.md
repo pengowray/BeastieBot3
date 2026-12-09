@@ -1305,7 +1305,7 @@ The site's option for this is "Full given names instead of initials" (see
 ### Missing DOIs (`iucn resolve-dois`)
 
 `iucn resolve-dois` works on the assessments in a scope that have no DOI from the CSV export's DOI
-list (`export_dois`; for the history scope also the previous release's list), IUCN's citation
+list (`export_dois`, the current release's only, as `site build-db` reads it), IUCN's citation
 text, GBIF or Wikidata (checked the way `site build-db` checks them), and saves what it finds in
 the DOI cache (`Datastore:IUCN_doi_cache_sqlite`). `--scope` takes `latest-global` (the default:
 the CSV export's global assessments, including subspecies, varieties and subpopulations),

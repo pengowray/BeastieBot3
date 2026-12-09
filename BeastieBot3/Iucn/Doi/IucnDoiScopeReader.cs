@@ -15,8 +15,9 @@ using TaxaHeader = BeastieBot3.SiteBuild.IucnAssessmentHeader;
 //
 // The export's DOI list (export_dois, in exports since 2026-2) is IUCN's own DOI for nearly every
 // current assessment (187,996 of 201,722 in 2026-2), including the 10.83278 DOIs that Crossref's
-// list does not have. The previous release's list gives the DOIs of assessments that were current
-// then (the history scope).
+// list does not have. Only the current release's list is read, because `site build-db` reads only
+// that one: a DOI that only the previous release's list has must reach the site through the DOI
+// cache.
 //
 // Scopes:
 //   latest-global    the CSV export's assessments whose scopes include Global, including
@@ -178,15 +179,10 @@ internal static class IucnDoiScopeReader {
             }
             report($"Read the {previousRelease} CSV export: {previousLanguages.Count:N0} assessments.");
         }
-        // The export's DOI lists: the current release's, then the previous release's.
+        // The current release's DOI list.
         var exportDois = ReadExportDois(sources.IucnDatabase, csv.Keys.ToHashSet(), cancellationToken);
-        if (sources.PreviousIucnDatabase is { } previousDoisPath && File.Exists(previousDoisPath)) {
-            foreach (var (id, doi) in ReadExportDois(previousDoisPath, previousLanguages.Keys.ToHashSet(), cancellationToken)) {
-                exportDois.TryAdd(id, doi);
-            }
-        }
         if (exportDois.Count > 0) {
-            report($"Read the CSV exports' DOI lists: {exportDois.Count:N0} assessments with a DOI.");
+            report($"Read the {release} CSV export's DOI list: {exportDois.Count:N0} assessments with a DOI.");
         }
 
         var pinsNewAssessments = previousRelease is not null
