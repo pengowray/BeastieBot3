@@ -19,7 +19,7 @@ using BeastieBot3.WikidataEdits;
 //
 // Routes (see WikidataAssessmentItemQueries for timings and the queries that didn't work):
 //   published-in  P1433 = IUCN Red List or one of its editions, on both graphs
-//   doi-search    search index, P356 prefix 10.2305/IUCN.UK, sliced by release year
+//   doi-search    search index, P356 prefixes 10.2305/IUCN.UK and 10.83278/IUCN.UK, sliced by release year
 //   doi-scan      P356 prefix scan, main graph only
 //   dataset-url   data set items linking iucnredlist.org, main graph
 // Then each item's statements are read from the graph it lives in.
@@ -210,7 +210,7 @@ public sealed class WikidataIucnAssessmentItemsCommand : AsyncCommand<WikidataIu
         }
 
         var slices = WikidataAssessmentItemQueries.DoiSearchSlices(DateTime.UtcNow.Year + 1)
-            .Append(IucnAssessmentRefParser.DoiPrefix.TrimEnd('.'))
+            .Concat(IucnAssessmentRefParser.DoiPrefixes.Select(prefix => prefix.TrimEnd('.')))
             .ToList();
         var searchFound = await RouteAsync(discovery, $"DOI search ({slices.Count} prefix slices)", async () => {
             var union = new HashSet<string>(StringComparer.Ordinal);

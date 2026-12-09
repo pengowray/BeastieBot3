@@ -45,6 +45,18 @@ public class IucnAssessmentItemParsingTests {
         Assert.Null(parsed.Language);
     }
 
+    [Theory]
+    [InlineData("10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385")]
+    [InlineData("https://dx.doi.org/10.83278/iucn.uk.2026-2.rlts.t3755a302397385")]
+    public void Doi_DataCitePrefix_ParsesWithNoLanguage(string doi) {
+        var parsed = IucnAssessmentRefParser.TryParseDoi(doi);
+
+        Assert.Equal(3755, parsed!.TaxonId);
+        Assert.Equal(302397385, parsed.AssessmentId);
+        Assert.Equal("2026-2", parsed.Release);
+        Assert.Null(parsed.Language);
+    }
+
     [Fact]
     public void Doi_SpanishSuffix_IsKept() {
         var parsed = IucnAssessmentRefParser.TryParseDoi("10.2305/IUCN.UK.2020-1.RLTS.T132874996A132875597.ES");
@@ -73,6 +85,7 @@ public class IucnAssessmentItemParsingTests {
     [InlineData("10.2305/IUCN.CH.2016.RA.1.en")]
     [InlineData("10.2305/IUCN.UK.2016-3.RLTS.T15951.EN")]
     [InlineData("10.2305/IUCN.UK.2016-3.RLTS.T0A107265605.EN")]
+    [InlineData("10.8327/IUCN.UK.2026-2.RLTS.T3755A302397385")]
     [InlineData("https://www.iucnredlist.org/species/15951/107265605")]
     public void Doi_NotAnAssessmentDoi_IsNull(string? doi) {
         Assert.Null(IucnAssessmentRefParser.TryParseDoi(doi));
@@ -82,7 +95,10 @@ public class IucnAssessmentItemParsingTests {
     [InlineData("10.2305/IUCN.UK.2016-3.RLTS.T15951A107265605.EN", true)]
     [InlineData("10.2305/iucn.uk.2016-3.RLTS.T15951.EN", true)]
     [InlineData("https://doi.org/10.2305/IUCN.UK.2016-3.RLTS.T15951A107265605.en", true)]
+    [InlineData("10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385", true)]
+    [InlineData("https://doi.org/10.83278/iucn.uk.2026-2.RLTS.T3755", true)]
     [InlineData("10.2305/IUCN.CH.2016.RA.1.en", false)]
+    [InlineData("10.83278/IUCN.CH.2026.RA.1", false)]
     [InlineData("10.1038/nature12345", false)]
     public void IsIucnAssessmentDoi_MatchesThePrefixEvenWhenIdsDontParse(string doi, bool expected) {
         Assert.Equal(expected, IucnAssessmentRefParser.IsIucnAssessmentDoi(doi));
@@ -247,6 +263,20 @@ public class IucnAssessmentItemParsingTests {
     }
 
     [Fact]
+    public void Build_ItemWithA10_83278Doi_GetsItsIds_AndNoLanguage() {
+        var row = WikidataAssessmentItemBuilder.Build("Q1", new[] {
+            new WikidataTriple("P356", "10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385", null),
+        }, new[] { "doi-search" }, "scholarly", DateTime.UtcNow);
+
+        Assert.Equal("10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385", row.Doi);
+        Assert.Equal(3755, row.TaxonId);
+        Assert.Equal(302397385, row.AssessmentId);
+        Assert.Equal("2026-2", row.DoiRelease);
+        Assert.Null(row.DoiLanguage);
+        Assert.Equal("doi", row.IdSource);
+    }
+
+    [Fact]
     public void Build_UnknownDateAndUrlIds_AreHandled() {
         var triples = WikidataAssessmentItemQueries.ParseDetails(DetailsJson);
 
@@ -350,8 +380,9 @@ public class IucnAssessmentItemParsingTests {
 
         Assert.Equal("10.2305/IUCN.UK.199", slices[0]);
         Assert.Equal("10.2305/IUCN.UK.2000", slices[1]);
-        Assert.Equal("10.2305/IUCN.UK.2027", slices[^1]);
-        Assert.Equal(29, slices.Count);
+        Assert.Equal("10.2305/IUCN.UK.2027", slices[28]);
+        Assert.Equal(new[] { "10.83278/IUCN.UK.2026", "10.83278/IUCN.UK.2027" }, slices.Skip(29));
+        Assert.Equal(31, slices.Count);
     }
 
     // ------------------------------------------------------------------ store and reader

@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 // Reads the IUCN taxon and assessment ids out of an assessment DOI or a Red List URL.
 //
 //   10.2305/IUCN.UK.2016-3.RLTS.T15951A107265605.en   (taxon 15951, assessment 107265605)
+//   10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385      (from release 2026-2: DataCite, no language)
 //   https://www.iucnredlist.org/species/15951/107265605
 //
 // Wikidata stores DOIs upper-cased (".EN"), items also carry them as doi.org URLs in P953/P856,
@@ -21,7 +23,8 @@ internal enum IucnAssessmentRefSource {
 }
 
 /// Ids parsed from one DOI or URL. Release is the DOI's Red List version token ("2016-3", "2008")
-/// and Language its suffix upper-cased ("EN"); both are null for a URL.
+/// and Language its suffix upper-cased ("EN"); both are null for a URL. Language is also null for a
+/// 10.83278 DOI, which has no suffix.
 internal sealed record IucnAssessmentRef(
     long TaxonId,
     long? AssessmentId,
@@ -30,10 +33,14 @@ internal sealed record IucnAssessmentRef(
     IucnAssessmentRefSource Source);
 
 internal static class IucnAssessmentRefParser {
-    public const string DoiPrefix = "10.2305/IUCN.UK.";
+    /// The start of the Red List DOIs IUCN registered with Crossref, up to release 2026-1.
+    public const string CrossrefDoiPrefix = "10.2305/IUCN.UK.";
+    /// The start of the Red List DOIs IUCN registers with DataCite, from release 2026-2.
+    public const string DataCiteDoiPrefix = "10.83278/IUCN.UK.";
+    public static readonly IReadOnlyList<string> DoiPrefixes = [CrossrefDoiPrefix, DataCiteDoiPrefix];
 
     private static readonly Regex DoiPattern = new(
-        @"^10\.2305/IUCN\.UK\.(?<release>[^./\s]+)\.RLTS\.T(?<taxon>\d+)A(?<assessment>\d+)(?:\.(?<lang>[A-Za-z]{2,3}))?$",
+        @"^10\.(?:2305|83278)/IUCN\.UK\.(?<release>[^./\s]+)\.RLTS\.T(?<taxon>\d+)A(?<assessment>\d+)(?:\.(?<lang>[A-Za-z]{2,3}))?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static readonly Regex RedListUrlPattern = new(
@@ -72,9 +79,9 @@ internal static class IucnAssessmentRefParser {
         return text.StartsWith("10.", StringComparison.Ordinal) ? text.ToUpperInvariant() : null;
     }
 
-    /// True for any DOI under IUCN's Red List assessment prefix, whether or not the ids parse.
+    /// True for any DOI under one of IUCN's Red List assessment prefixes, whether or not the ids parse.
     public static bool IsIucnAssessmentDoi(string? value) =>
-        NormalizeDoi(value)?.StartsWith(DoiPrefix, StringComparison.Ordinal) == true;
+        NormalizeDoi(value) is { } doi && DoiPrefixes.Any(prefix => doi.StartsWith(prefix, StringComparison.Ordinal));
 
     public static IucnAssessmentRef? TryParseDoi(string? value) {
         var doi = NormalizeDoi(value);

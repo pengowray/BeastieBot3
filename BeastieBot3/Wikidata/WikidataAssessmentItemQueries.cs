@@ -8,6 +8,11 @@ using System.Text.Json;
 // SPARQL for finding IUCN assessment publication items. Each query was timed against the live
 // endpoints (2026-09-13) before being written down here; the ones left out are as instructive:
 //
+// IUCN's Red List DOIs start "10.2305/IUCN.UK." up to release 2026-1 and "10.83278/IUCN.UK." from
+// release 2026-2 (registered with DataCite, no language suffix). The timings below are for
+// 10.2305 alone; the 10.83278 slices and the second prefix in the scan were added in December 2026
+// without new timings.
+//
 // - `?item wdt:P356 ?doi FILTER(STRSTARTS(?doi, "10.2305/IUCN.UK"))` answers in ~12s on the main
 //   graph but times out (504 after 67s) on the scholarly graph, where it has to read every DOI.
 //   Scholarly articles live only there since the graph split, so the DOI prefix is found through
@@ -95,24 +100,31 @@ SELECT DISTINCT ?title WHERE {
 """;
     }
 
-    /// The prefixes DoiSearch is run with: the 1990s as one slice (~420 items), then one per year
-    /// up to next year.
+    /// The prefixes DoiSearch is run with: for 10.2305, the 1990s as one slice (~420 items), then
+    /// one per year up to throughYear; for 10.83278, one per year from 2026 up to throughYear.
     public static IReadOnlyList<string> DoiSearchSlices(int throughYear) {
-        var slices = new List<string> { IucnPrefix + "199" };
+        var slices = new List<string> { CrossrefPrefix + "199" };
         for (var year = 2000; year <= throughYear; year++) {
-            slices.Add(IucnPrefix + year.ToString(CultureInfo.InvariantCulture));
+            slices.Add(CrossrefPrefix + year.ToString(CultureInfo.InvariantCulture));
+        }
+
+        for (var year = FirstDataCiteYear; year <= throughYear; year++) {
+            slices.Add(DataCitePrefix + year.ToString(CultureInfo.InvariantCulture));
         }
 
         return slices;
     }
 
-    private const string IucnPrefix = "10.2305/IUCN.UK.";
+    private const string CrossrefPrefix = WikidataEdits.IucnAssessmentRefParser.CrossrefDoiPrefix;
+    private const string DataCitePrefix = WikidataEdits.IucnAssessmentRefParser.DataCiteDoiPrefix;
+    private const int FirstDataCiteYear = 2026;
 
-    /// Main graph only (~12s): on the scholarly graph this scan times out.
+    /// Main graph only (~12s): on the scholarly graph this scan times out. Wikidata stores DOIs in
+    /// upper case.
     public static string DoiScan() => Prefixes + """
 SELECT ?item WHERE {
   ?item wdt:P356 ?doi .
-  FILTER(STRSTARTS(?doi, "10.2305/IUCN.UK"))
+  FILTER(STRSTARTS(?doi, "10.2305/IUCN.UK") || STRSTARTS(?doi, "10.83278/IUCN.UK"))
 }
 """;
 
