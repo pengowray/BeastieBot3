@@ -203,11 +203,11 @@ public static partial class SiteText {
     public const string TermsLink = "IUCN Red List Terms of Use";
     public const string FooterLine2Middle = ", and from the other sources listed on the ";
     public const string AboutPageLink = "About page";
-    public static string FooterUpdated(string date, string? apiDateRange, string? exportDate = null) => (apiDateRange, exportDate) switch {
+    public static string FooterUpdated(string date, IucnDownloadDates downloads) => (downloads.ApiRange, downloads.ExportDate) switch {
         (null, null) => $"Data last updated on {date}.",
-        (_, null) => $"Data last updated on {date}. Assessments downloaded from the IUCN Red List API {apiDateRange}.",
-        (null, _) => $"Data last updated on {date}. Assessments taken from IUCN's CSV download of {exportDate}.",
-        _ => $"Data last updated on {date}. Most assessments downloaded from the IUCN Red List API {apiDateRange}, and the rest taken from IUCN's CSV download of {exportDate}.",
+        ({ } api, null) => $"Data last updated on {date}. Assessments downloaded from the IUCN Red List API {api}.",
+        (null, { } csv) => $"Data last updated on {date}. Assessments taken from IUCN's CSV download of {csv}.",
+        ({ } api, { } csv) => $"Data last updated on {date}. Most assessments downloaded from the IUCN Red List API {api}, and the rest taken from IUCN's CSV download of {csv}.",
     };
 
     // Error pages
@@ -291,24 +291,22 @@ public static partial class SiteText {
     public static string DoisCheckedUpTo(string date) => $"DOIs checked on various dates up to {date}";
 
     /// About page, Version cell of the IUCN Red List: the version, and where the details of the
-    /// assessments come from. apiDateRange is when the API payloads were downloaded ("between 16
-    /// November 2025 and 3 October 2026"); exportCount and exportDate are the assessments whose details
-    /// came from the CSV export, and when it was read ("9 December 2026").
-    public static string IucnVersionCell(string version, string? apiDateRange, int? exportCount, string? exportDate) {
+    /// assessments come from.
+    public static string IucnVersionCell(string version, IucnDownloadDates downloads) {
         var text = $"Version {version}.";
-        if (exportCount is { } count && exportDate is not null) {
-            if (apiDateRange is not null) text += $" Details of most assessments downloaded from the IUCN Red List API {apiDateRange}.";
-            return text + $" Details of {count.ToString("N0", CultureInfo.InvariantCulture)} assessments taken from IUCN's CSV download of {exportDate}.";
+        if (downloads is { ExportCount: { } count, ExportDate: { } csv }) {
+            if (downloads.ApiRange is { } api) text += $" Details of most assessments downloaded from the IUCN Red List API {api}.";
+            return text + $" Details of {count.ToString("N0", CultureInfo.InvariantCulture)} assessments taken from IUCN's CSV download of {csv}.";
         }
-        return apiDateRange is null ? text : text + $" Assessment details downloaded from the IUCN Red List API {apiDateRange}.";
+        return downloads.ApiRange is { } apiOnly ? text + $" Assessment details downloaded from the IUCN Red List API {apiOnly}." : text;
     }
 
     /// About page, access date paragraph: the end of the sentence "By default, |access-date= is the
     /// date this site downloaded the details of the assessment", up to its full stop.
-    public static string AccessDateSources(string? apiDateRange, string? exportDate) => exportDate is not null
-        ? ": " + (apiDateRange is null ? "" : $"a date {apiDateRange} for details from the IUCN Red List API, or ")
-            + $"{exportDate} for details from IUCN's CSV download"
-        : " from the IUCN Red List API" + (apiDateRange is null ? "" : ", " + apiDateRange);
+    public static string AccessDateSources(IucnDownloadDates downloads) => downloads.ExportDate is { } csv
+        ? ": " + (downloads.ApiRange is { } api ? $"a date {api} for details from the IUCN Red List API, or " : "")
+            + $"{csv} for details from IUCN's CSV download"
+        : " from the IUCN Red List API" + (downloads.ApiRange is { } apiOnly ? ", " + apiOnly : "");
 
     /// About page, Version cell of JNCC: the date on the spreadsheet, when known, and the download date.
     public static string JnccVersionCell(string downloaded, string? fileDate) =>

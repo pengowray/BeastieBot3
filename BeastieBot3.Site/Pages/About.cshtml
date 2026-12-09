@@ -61,7 +61,7 @@
                     <th scope="row"><a href="@SiteText.IucnRedListUrl">IUCN Red List</a></th>
                     <td>Scientific names, common names, synonyms, classification, and global and regional assessments: category, criteria, population trend, dates, authors and IUCN's citation text</td>
                     <td><a href="@SiteText.TermsUrl">IUCN Red List Terms of Use</a></td>
-                    <td>@SiteText.IucnVersionCell(Model.Version, Model.ApiDateRange, Model.ExportDetailsCount, Model.ExportDetailsDate)</td>
+                    <td>@SiteText.IucnVersionCell(Model.Version, Model.IucnDownloads)</td>
                 </tr>
                 @if (Model.Table7Versions is not null || Model.Table9Versions is not null) {
                     <tr>
@@ -335,7 +335,7 @@
     </ol>
     <p>A note under the citation says when the DOI came from GBIF, Wikidata, Crossref or doi.org, or when no DOI was found. {{cite iucn}} works without a DOI.</p>
     <p>Since version 2026-2, IUCN's new DOIs start with 10.83278 instead of 10.2305 and have no language ending such as ".en". {{cite iucn}} accepts these DOIs since 6 December 2026.</p>
-    <p><strong>Access date.</strong> By default, <code>|access-date=</code> is the date this site downloaded the details of the assessment@(SiteText.AccessDateSources(Model.ApiDateRange, Model.ExportDetailsDate)). If you check the assessment on the IUCN Red List website yourself, choose today's date. This site gives today's date in UTC. You can also leave the access date out.</p>
+    <p><strong>Access date.</strong> By default, <code>|access-date=</code> is the date this site downloaded the details of the assessment@(SiteText.AccessDateSources(Model.IucnDownloads)). If you check the assessment on the IUCN Red List website yourself, choose today's date. This site gives today's date in UTC. You can also leave the access date out.</p>
     <p><strong>Citation options.</strong> On the English Wikipedia choice of each taxon's Citations tab you can choose:</p>
     <ul>
         <li>the author format: <code>|author=Surname, I.</code> with <code>|author2=</code>, <code>|author3=</code> and so on, which most articles use, or <code>|last1=</code> and <code>|first1=</code>, which the {{cite iucn}} documentation shows</li>
