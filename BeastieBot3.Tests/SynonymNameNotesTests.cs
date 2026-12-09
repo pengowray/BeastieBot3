@@ -87,6 +87,7 @@ public class SynonymNameNotesTests {
     [InlineData("Molossus ater É. Geoffroy Saint-Hilaire, 1805", "Molossus ater")]
     [InlineData("Ursus arctos horribilis Ord, 1815", "Ursus arctos horribilis")]
     [InlineData("Aralia franchetii J.Wen [illegit]", "Aralia franchetii")]
+    [InlineData("Phasis thyra fma. egrerides Riley, 1938", "Phasis thyra fma. egrerides")] // IUCN writes forma as "fma."
     public void An_authority_and_note_are_dropped_from_a_candidate_title(string stored, string expected) {
         Assert.Equal(expected, BareScientificName.Strip(stored));
     }

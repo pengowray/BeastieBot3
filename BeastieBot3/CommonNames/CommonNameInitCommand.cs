@@ -94,8 +94,10 @@ internal sealed class CommonNameInitCommand : AsyncCommand<CommonNameInitCommand
 
             var aggregateCommand = new CommonNameAggregateCommand();
             var aggregateSettings = new CommonNameAggregateCommand.Settings {
+                SettingsDir = settings.SettingsDir,
                 IniFile = settings.IniFile,
                 DatabasePath = commonNameDbPath,
+                IucnDatabasePath = settings.IucnDatabasePath,
                 Source = "all",
                 Limit = settings.Limit
             };

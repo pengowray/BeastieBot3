@@ -19,7 +19,7 @@ namespace BeastieBot3.Taxonomy;
 internal static class BareScientificName {
     // Rank markers that sit between epithets and stay part of the name.
     private static readonly HashSet<string> RankMarkers = new(StringComparer.OrdinalIgnoreCase) {
-        "var.", "var", "subsp.", "subsp", "ssp.", "ssp", "spp.", "f.", "fo.", "forma", "form",
+        "var.", "var", "subsp.", "subsp", "ssp.", "ssp", "spp.", "f.", "fo.", "fma.", "forma", "form",
         "subf.", "subvar.", "nothosubsp.", "nothovar.", "cv.", "sect.", "ser.", "subg.",
     };
 
