@@ -2504,7 +2504,12 @@ colspan and rowspan; `StatusUpdater` decides the edits, and `StatusTaxonResolver
   `IListScopeLookup` (`Data/SiteListScopeLookup.cs`):
   - The group is the deepest that holds 95% of the listed taxa; a Catalogue of Life group must hold
     all of them (a list of CR mammals with two monotremes is compared with class Mammalia, not
-    subclass Theria). The reader can choose a group above it, or below it when that group holds
+    subclass Theria). When the other listed species are in small families of the same order (or
+    other groups of the same rank, family or above) and the text lists at least half the species of
+    each, the group is the one above that holds them too, if the text lists at least half of its
+    species: List of dasyuromorphs (70 species of Dasyuridae, the numbat and the thylacine) is
+    compared with order Dasyuromorphia (`ListScope.GroupOf`, which also gives each section's group in
+    `ListSections`). The reader can choose a group above it, or below it when that group holds
     half the listed taxa (form field `scope`, "rank/name").
   - Categories: when every code the text writes (5 or more) is one category, or all are CR, EN or
     VU, or all EX or EW, only taxa in those categories are compared. A text with no codes is

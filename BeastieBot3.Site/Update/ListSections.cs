@@ -33,7 +33,7 @@ internal sealed class ListSection {
 
 /// The headings of a list of list lines (List of endangered birds: "==[[Galliformes]]==",
 /// "===[[Accipitridae]]===") and the group each section lists: the group its heading names that
-/// holds at least half its taxa, else the deepest group that holds nearly all of them. Sections
+/// holds at least half its taxa, else the group a list of its taxa is of (ListScope.GroupOf). Sections
 /// beside each other whose groups are of different ranks are raised to the rank most of them have (a
 /// family heading with one species is the family's, not the genus's; "== Landfowl ==" among order
 /// headings is the order's). A section titled "Other ..." is of its parent's group. Used to put
@@ -124,8 +124,7 @@ internal sealed partial class ListSections {
         if (named is not null) {
             return (named, true);
         }
-        return (groups.Values.Where(g => holding[g.NodeId] >= ListScope.ScopeShare * taxa.Count && (!g.IsCol || holding[g.NodeId] == taxa.Count))
-            .MaxBy(g => g.Depth), false);
+        return (ListScope.GroupOf(taxa, holding, groups.Values, PathOf), false);
     }
 
     private static IEnumerable<string> Names(GroupRow g) => new[] { g.Name, g.CommonNameEn, g.EnwikiTitle }.OfType<string>();

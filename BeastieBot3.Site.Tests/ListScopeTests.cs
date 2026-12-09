@@ -367,6 +367,105 @@ public sealed class ListScopeTests {
         Assert.Empty(family.Outside);
     }
 
+    // Animalia > Mammalia > order Dasyuromorphia > Dasyuridae (Antechinus 100-119, Sminthopsis 120-139, Planigale 200),
+    // Myrmecobiidae (Myrmecobius from 300), Thylacinidae (Thylacinus from 400); Mammalia > Carnivora >
+    // Felidae > Felis 500-509. col: a Catalogue of Life superfamily holds Dasyuridae and Myrmecobiidae.
+    internal static FakeScopeLookup Dasyuromorphs(int numbats = 1, int thylacines = 1, bool col = false) {
+        var tree = new FakeScopeLookup()
+            .Group(1, null, "kingdom", "Animalia")
+            .Group(2, 1, "class", "Mammalia")
+            .Group(10, 2, "order", "Dasyuromorphia");
+        if (col) {
+            tree.Group(19, 10, "superfamily", "Dasyuroidea", GroupSources.Col);
+        }
+        return tree
+            .Group(11, col ? 19 : 10, "family", "Dasyuridae")
+            .Group(12, 11, "genus", "Antechinus")
+            .Group(13, 11, "genus", "Planigale")
+            .Group(18, 11, "genus", "Sminthopsis")
+            .Group(14, col ? 19 : 10, "family", "Myrmecobiidae")
+            .Group(15, 14, "genus", "Myrmecobius")
+            .Group(16, 10, "family", "Thylacinidae")
+            .Group(17, 16, "genus", "Thylacinus")
+            .Group(20, 2, "order", "Carnivora")
+            .Group(21, 20, "family", "Felidae")
+            .Group(22, 21, "genus", "Felis")
+            .Species(12, 100, 20).Species(18, 120, 20).Species(13, 200, 1).Species(15, 300, numbats, "EN").Species(17, 400, thylacines, "EX").Species(22, 500, 10);
+    }
+
+    // The 40 species of Antechinus and Sminthopsis.
+    internal static readonly long[] Dasyurids = [.. Enumerable.Range(100, 40).Select(i => (long)i)];
+
+    [Fact]
+    public void AListOfAnOrderWithOneBigFamilyIsComparedWithTheOrder() {
+        // Dasyuridae holds 40 of the 42 listed species (95%); the numbat and the thylacine are the
+        // only species of their families.
+        var lookup = Dasyuromorphs();
+        var result = ListScope.Check(Members(lookup, [.. Dasyurids, 300, 400]), lookup)!;
+        Assert.Equal("Dasyuromorphia", result.Scope.Name);
+        Assert.Empty(result.Outside);
+        Assert.False(result.Partial);
+        Assert.Equal(200, Assert.Single(result.Missing!).TaxonId);
+        // The family can still be chosen.
+        Assert.Equal(["Animalia", "Mammalia", "Dasyuromorphia", "Dasyuridae"], result.Path.Select(g => g.Name));
+    }
+
+    [Fact]
+    public void AListOfAnOrderIsComparedWithTheOrderWhenACatalogueOfLifeGroupHoldsSomeOfItsFamilies() {
+        // Superfamily Dasyuroidea holds the numbat's family but not the thylacine's.
+        var lookup = Dasyuromorphs(col: true);
+        var result = ListScope.Check(Members(lookup, [.. Dasyurids, 300, 400]), lookup)!;
+        Assert.Equal("Dasyuromorphia", result.Scope.Name);
+        Assert.Empty(result.Outside);
+    }
+
+    [Fact]
+    public void ListingHalfOfAnotherSmallFamilyMakesItAListOfTheOrder() {
+        // Myrmecobiidae has two species; the text lists one.
+        var lookup = Dasyuromorphs(numbats: 2);
+        var result = ListScope.Check(Members(lookup, [.. Dasyurids, 300, 400]), lookup)!;
+        Assert.Equal("Dasyuromorphia", result.Scope.Name);
+        Assert.Equal([200L, 301L], result.Missing!.Select(t => t.TaxonId).Order());
+    }
+
+    [Fact]
+    public void AListOfAFamilyIsComparedWithTheFamily() {
+        var lookup = Dasyuromorphs();
+        var result = ListScope.Check(Members(lookup, Dasyurids), lookup)!;
+        Assert.Equal("Dasyuridae", result.Scope.Name);
+        Assert.Empty(result.Outside);
+        Assert.Equal(200, Assert.Single(result.Missing!).TaxonId);
+    }
+
+    [Fact]
+    public void OneSpeciesOfAnotherBigFamilyIsOutsideAListOfAFamily() {
+        // Myrmecobiidae has ten species and the text lists one, as a list of a family does when IUCN
+        // has moved one of its species to another family.
+        var lookup = Dasyuromorphs(numbats: 10);
+        var result = ListScope.Check(Members(lookup, [.. Dasyurids, 300]), lookup)!;
+        Assert.Equal("Dasyuridae", result.Scope.Name);
+        Assert.Equal(300, Assert.Single(result.Outside).Taxon.TaxonId);
+    }
+
+    [Fact]
+    public void AListOfAFamilyIsNotComparedWithAnOrderItListsLittleOf() {
+        // The text lists the only species of Myrmecobiidae, but less than half of the order:
+        // Thylacinidae has 60 species.
+        var lookup = Dasyuromorphs(thylacines: 60);
+        var result = ListScope.Check(Members(lookup, [.. Dasyurids, 300]), lookup)!;
+        Assert.Equal("Dasyuridae", result.Scope.Name);
+        Assert.Equal(300, Assert.Single(result.Outside).Taxon.TaxonId);
+    }
+
+    [Fact]
+    public void ASpeciesOfAnotherOrderStaysOutsideAListOfAnOrder() {
+        // Dasyuridae holds 40 of the 42 listed species; the text also lists one of the ten species of Felidae.
+        var lookup = Dasyuromorphs();
+        var result = ListScope.Check(Members(lookup, [.. Dasyurids, 300, 500]), lookup)!;
+        Assert.Equal("Dasyuromorphia", result.Scope.Name);
+        Assert.Equal(500, Assert.Single(result.Outside).Taxon.TaxonId);
+    }
+
     [Fact]
     public void OneTaxonUnderTwoNamesIsReportedOnlyWhenTheNamesDiffer() {
         var lookup = Tree().Species(4, 100, 4);

@@ -201,13 +201,7 @@ public static partial class ListScope {
                 groups[group.NodeId] = group;
             }
         }
-        // The deepest group that holds nearly all the listed taxa, so that a taxon IUCN has moved to
-        // another genus is reported, not a reason to compare with the family. A Catalogue of Life
-        // group (subclass Theria) must hold all of them: a list of mammals with two monotremes is a
-        // list of class Mammalia.
-        var found = groups.Values
-            .Where(g => holding[g.NodeId] >= ScopeShare * listed.Count && (!g.IsCol || holding[g.NodeId] == listed.Count))
-            .MaxBy(g => g.Depth);
+        var found = GroupOf([.. listed.Select(t => t.First().Taxon)], holding, groups.Values, PathOf);
         if (found is null) {
             return null;
         }
@@ -376,6 +370,53 @@ public static partial class ListScope {
                 .Select(ExtraRow).ToList(),
             ExtraTotal = extras?.Count ?? 0,
         };
+    }
+
+    /// The group a list of these taxa is of, or null (holding: how many of the taxa each group in
+    /// groups holds, by node id). It is the deepest group that holds 95% of the taxa (ScopeShare), so
+    /// that a taxon IUCN has moved to another genus is reported as outside the genus, and the list is
+    /// still compared with the genus. A Catalogue of Life group (subclass Theria) must hold all the
+    /// taxa: a list of mammals with two monotremes is a list of class Mammalia.
+    /// A list of an order can have 95% of its species in one family and the rest in small families of
+    /// the same order (List of dasyuromorphs: 70 species of Dasyuridae, the numbat of Myrmecobiidae
+    /// and the thylacine of Thylacinidae). So when the text lists at least half the species of each
+    /// other group of the same rank (the other families), the group found is replaced by the group
+    /// above it that holds them too, if the text lists at least half of that group's species. A taxon
+    /// of another family of which the text lists less than half is still reported as outside. Groups
+    /// below family rank are not replaced: a list of a genus that names a species IUCN has moved to a
+    /// small genus of the same family is still a list of the genus.
+    internal static GroupRow? GroupOf(IReadOnlyCollection<StatusTaxon> taxa, IReadOnlyDictionary<int, int> holding, IEnumerable<GroupRow> groups,
+        Func<int, IReadOnlyList<GroupRow>> pathOf) {
+        var found = groups
+            .Where(g => holding[g.NodeId] >= ScopeShare * taxa.Count && (!g.IsCol || holding[g.NodeId] == taxa.Count))
+            .MaxBy(g => g.Depth);
+        if (found is null) {
+            return null;
+        }
+        var path = pathOf(found.NodeId);
+        if (path.Any(g => g.Rank == "family" && g.Depth < found.Depth)) {
+            return found;
+        }
+        var species = new Dictionary<int, int>();
+        foreach (var taxon in taxa.Where(t => t.Kind == TaxonKinds.Species)) {
+            foreach (var g in pathOf(taxon.NodeId!.Value)) {
+                species[g.NodeId] = species.GetValueOrDefault(g.NodeId) + 1;
+            }
+        }
+        bool MostlyListed(GroupRow g) => g.SpeciesCount > 0 && species.GetValueOrDefault(g.NodeId) >= ListShare * g.SpeciesCount;
+        bool Under(GroupRow g, GroupRow above) => pathOf(g.NodeId).Any(p => p.NodeId == above.NodeId);
+        var beside = taxa.Select(t => pathOf(t.NodeId!.Value))
+            .Where(p => !p.Any(g => g.NodeId == found.NodeId))
+            .Select(p => p.FirstOrDefault(g => g.Rank == found.Rank))
+            .OfType<GroupRow>().DistinctBy(g => g.NodeId).Where(MostlyListed).ToList();
+        var raised = found;
+        for (var i = path.Count - 2; i >= 0 && beside.Count > 0 && MostlyListed(path[i]); i--) {
+            var above = path[i];
+            if (beside.Any(b => Under(b, above) && !Under(b, raised)) && (!above.IsCol || holding[above.NodeId] == taxa.Count)) {
+                raised = above;
+            }
+        }
+        return raised;
     }
 
     /// Every taxon the comparison counts in the group, listed in the text or not: the group's taxa

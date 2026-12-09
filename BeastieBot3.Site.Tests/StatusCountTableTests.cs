@@ -39,7 +39,9 @@ public sealed class StatusCountTableTests {
 
     [Fact]
     public void Taxa_outside_the_group_are_left_out() {
-        var lookup = Tree().Species(4, 100, 10).Species(5, 200, 10).Species(9, 900, 1, "CR");
+        // Tachyglossidae has three species and the text lists one. If it had only one species, the
+        // text would list at least half of both families of this small class and be compared with the class.
+        var lookup = Tree().Species(4, 100, 10).Species(5, 200, 10).Species(9, 900, 3, "CR");
         var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(100, 10).Concat(Enumerable.Range(200, 10)).Select(i => (long)i), 900]), lookup)!;
         Assert.Equal("Felidae", result.Scope.Name);
         var table = StatusCountTable.For(result);

@@ -125,6 +125,37 @@ public sealed class ListPlacementSectionTests {
     }
 
     [Fact]
+    public void InAListOfAnOrderAMissingSpeciesGoesUnderItsFamily() {
+        // List of dasyuromorphs: one heading for the whole order, with a heading for each family
+        // under it. The text has no Planigale species; the missing one goes in the Dasyuridae section.
+        var tree = ListScopeTests.Dasyuromorphs();
+        (string Genus, int Node, long First, int Count, string Category)[] genera = [
+            ("Antechinus", 12, 100, 20, "LC"), ("Sminthopsis", 18, 120, 20, "LC"), ("Planigale", 13, 200, 1, "LC"),
+            ("Myrmecobius", 15, 300, 1, "EN"), ("Thylacinus", 17, 400, 1, "EX")];
+        var statuses = new FakeStatusLookup();
+        foreach (var (genus, node, first, count, category) in genera) {
+            for (var id = first; id < first + count; id++) {
+                statuses.Taxon(id, $"{genus} {FakeScopeLookup.Epithet(id)}", category, 2020, id * 10, node: node);
+            }
+        }
+        string Lines(IEnumerable<long> ids) =>
+            string.Join("\n", ids.Select(id => $"*[[{genera.Single(g => id >= g.First && id < g.First + g.Count).Genus} {FakeScopeLookup.Epithet(id)}]]"));
+        var text = "==Dasyuromorphs==\n===[[Dasyuridae]]===\n" + Lines(ListScopeTests.Dasyurids)
+            + "\n\n===[[Myrmecobiidae]]===\n" + Lines([300]) + "\n\n===[[Thylacinidae]]===\n" + Lines([400]) + "\n\n" + End;
+        var updater = new StatusUpdater(statuses, new DateOnly(2026, 10, 8));
+        var update = updater.Update(text);
+        var scope = ListScope.Check(update.Members!, tree)!;
+        Assert.Equal("Dasyuromorphia", scope.Scope.Name);
+        Assert.Empty(scope.Outside);
+        var placement = ListPlacement.Place(text, update.Members!, scope, new ListPlacementOptions { AddMissing = true }, tree);
+        var placed = Assert.Single(placement.Placed);
+        Assert.Equal((200L, "Dasyuridae", false), (placed.Taxon.TaxonId, placed.Heading, placed.NewHeading));
+        var result = updater.TextWith(ListPlacement.Insertions(text, placement), placement.Removals);
+        var at = result.IndexOf("Planigale " + FakeScopeLookup.Epithet(200), StringComparison.Ordinal);
+        Assert.InRange(at, result.IndexOf("===[[Dasyuridae]]===", StringComparison.Ordinal), result.IndexOf("===[[Myrmecobiidae]]===", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AGroupWithNoSectionGoesInTheSectionForTheOthers() {
         // Columbiformes has no section; "Other bird species" takes it, not a new heading.
         var text = Section("Galliformes", 100, 101, 102, 110, 111, 120, 121) + "==Other bird species==\n" + Line(130) + "\n" + Line(131) + "\n" + Line(132)
