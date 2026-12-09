@@ -142,11 +142,17 @@ internal sealed class SiteDbBuild {
             return $"{_stats.DoiChecksRead:N0} assessments checked, {_stats.DoiChecksWithDoi:N0} with a DOI, newest check {newest}";
         });
 
-        // 5. Payloads; the assessment rows are written here.
-        Phase("Reading IUCN API assessment payloads", () => {
+        // 5. Assessment details from the API payloads and the CSV export; the assessment rows are written here.
+        Phase("Reading assessment details (API payloads and CSV export)", () => {
             assessments.ReadApiNotFound(cache);
-            assessments.WriteAll(cache, writer, dois, ct);
-            return $"{_stats.CitationsParsed:N0} citations parsed, {_stats.AssessmentsGlobalLatest + _stats.AssessmentsRegionalLatest + _stats.AssessmentsHistory:N0} assessments written";
+            using var export = SiteIucnCsvReader.OpenReadOnly(_inputs.IucnDatabase);
+            if (!Iucn.Sources.IucnExportAssessmentDetails.HasExportTables(export)) {
+                _stats.Warnings.Add("The IUCN CSV export database has no export_ tables (iucn import since 2026-2), so assessments with no cached API payload have no credits, countries or DOI.");
+            }
+            var details = new Iucn.Sources.IucnAssessmentDetailSource(cache, export, _inputs.AssessmentDetails);
+            assessments.WriteAll(details, writer, dois, ct);
+            return $"{_stats.PayloadsRead:N0} from API payloads, {_stats.DetailsFromExport:N0} from the CSV export ({_inputs.AssessmentDetails}); "
+                + $"{_stats.CitationsParsed:N0} citations parsed, {_stats.AssessmentsGlobalLatest + _stats.AssessmentsRegionalLatest + _stats.AssessmentsHistory:N0} assessments written";
         });
         var notesTaxa = SiteNotesTaxa.Find(taxonList, assessments.NotesNames, _stats);
 

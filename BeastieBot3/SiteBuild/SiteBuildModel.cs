@@ -65,6 +65,9 @@ internal sealed record SiteBuildInputs {
     public int? Limit { get; init; }
     /// Species from the Catalogue of Life and Wikidata that are not IUCN taxa (extra_species).
     public ExtraSpecies.ExtraPlacement ExtraSpecies { get; init; } = SiteBuild.ExtraSpecies.ExtraPlacement.Family;
+    /// Which source gives an assessment's credits, citation, countries and other details when both
+    /// the API cache and the CSV export have them (IucnAssessmentDetailSource).
+    public Iucn.Sources.IucnSourceOrder AssessmentDetails { get; init; } = Iucn.Sources.IucnSourceOrder.ApiFirst;
 }
 
 /// One taxon row, filled in phase by phase. The name lists are only kept until the names are written.
@@ -268,7 +271,11 @@ internal sealed class SiteBuildStats {
 
     public int PayloadsRead;
     public int PayloadsUnreadable;
+    /// Assessments whose detail came from the CSV export's extra tables (IucnAssessmentDetailSource).
+    public int DetailsFromExport;
     public int CitationsParsed;
+    /// Citations made from an export detail, which has no citation text.
+    public int CitationsWithoutCitationText;
     public int CitationsNotCached;
     /// Payloads whose documentation.taxonomic_notes has text.
     public int PayloadsWithTaxonomicNotes;

@@ -88,14 +88,19 @@ internal static partial class AssessorGivenNames {
     };
 
     /// The entries of every assessor credit's value[], cleaned, distinct, email-only entries left out.
-    public static IReadOnlyList<ValueName> ReadValues(IEnumerable<JsonElement> credits) {
+    public static IReadOnlyList<ValueName> ReadValues(IEnumerable<JsonElement> credits) =>
+        ReadValues(credits.Select(c => Sources.IucnApiAssessmentDetails.Values(c)));
+
+    /// The same for credits blocks from either source.
+    public static IReadOnlyList<ValueName> ReadValues(IEnumerable<Sources.IucnCredit> credits) => ReadValues(credits.Select(c => c.Values));
+
+    private static IReadOnlyList<ValueName> ReadValues(IEnumerable<IReadOnlyList<string?>?> blocks) {
         var list = new List<ValueName>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var credit in credits) {
-            if (!credit.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Array) continue;
-            foreach (var entry in value.EnumerateArray()) {
-                if (entry.ValueKind != JsonValueKind.String) continue;
-                if (Clean(entry.GetString()) is not { } cleaned || !seen.Add(cleaned.Name)) continue;
+        foreach (var values in blocks) {
+            if (values is null) continue;
+            foreach (var entry in values) {
+                if (Clean(entry) is not { } cleaned || !seen.Add(cleaned.Name)) continue;
                 list.Add(cleaned);
             }
         }

@@ -1,13 +1,15 @@
-using System.Text.Json;
 using BeastieBot3.Infrastructure;
 using BeastieBot3.Iucn.Citations;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.Shared.SiteData;
 using BeastieBot3.Shared.Wikitext;
 using Microsoft.Data.Sqlite;
 
 // The assessment rows of the site database: which ones there are (Plan), and then one pass over the
-// cached /api/v4/assessment payloads that adds what only the payload has (the citation parts, and
-// the trend and criteria version of earlier assessments) and writes each row (WriteAll).
+// assessments' details (IucnAssessmentDetailSource: the cached /api/v4/assessment payloads and the
+// CSV export's extra tables) that adds what the CSV's assessment rows lack (the citation parts,
+// credits, countries, population size, and the trend and criteria version of earlier assessments)
+// and writes each row (WriteAll).
 //
 // Rules (see also SiteDbSchema):
 //   - The CSV's rows are the latest assessments of release 2026-1, one per taxon and scope set.
@@ -19,19 +21,20 @@ using Microsoft.Data.Sqlite;
 //     header of its record is stored as an earlier one, including any flagged latest.
 //   - Headers for another taxon id, with no scope, with no year published (unpublished drafts) or
 //     with no category are left out and counted.
-//   - The citation parts are parsed from every cached payload. The DOI is IUCN's own when its
-//     citation has one that fits; otherwise GBIF's, only for the assessment GBIF's checklist names
+//   - The citation parts are parsed from every assessment's detail. The DOI is IUCN's own when its
+//     citation (or, for a detail from the export, the export's DOI list) has one that fits; otherwise GBIF's, only for the assessment GBIF's checklist names
 //     as the taxon's current global one; otherwise Wikidata's; otherwise the one `iucn resolve-dois`
 //     found in Crossref's list of IUCN DOIs or at doi.org (IucnDoiSelector checks each).
-//     Assessments with no cached payload (the CSV's subpopulations) keep citation_json NULL.
+//     A detail from the export has no citation text, so no title annotations (IucnCitationPartsParser).
+//     Assessments with no detail in either source keep citation_json NULL.
 //   - An author name with a letter lost to an encoding error ("Kry?tufek, B.") is repaired from the
 //     other assessor credits (AssessorNamePool). The pool is complete only after every payload has
 //     been read, so the few rows with such a name are parsed again and written at the end.
-//   - credits holds the payload's credits[] groups (AssessmentCreditsReader) as ids into credit_name,
+//   - credits holds the detail's credit groups (AssessmentCreditsReader) as ids into credit_name,
 //     which lists each distinct name or "full" string once and is written after the last row.
-//     NULL for a row with no cached payload or a payload with no credits.
-//   - has_taxonomic_notes says whether the payload's taxonomic notes have text (SiteBuildRules.HasText);
-//     the notes are narrative text and are never stored. NULL for a row with no cached payload.
+//     NULL for a row with no detail or a detail with no credits.
+//   - has_taxonomic_notes says whether the detail's taxonomic notes have text (SiteBuildRules.HasText);
+//     the notes are narrative text and are never stored. NULL for a row with no detail.
 //   - The citation's RegisteredName is the name part of the title Crossref registered for its DOI
 //     ("Canis mesomelas: Hoffmann, M." gives "Canis mesomelas"), which the Wikidata item commands
 //     use when the item has no title of its own. Only when the DOI names this
@@ -92,7 +95,7 @@ internal sealed class SiteAssessmentPass {
     // credit_name: each distinct credit entry or "full" string, with its id.
     private readonly Dictionary<string, long> _creditNames = new(StringComparer.Ordinal);
     // Rows with a damaged author name, parsed again once _names is complete.
-    private readonly List<(SiteAssessment Assessment, byte[] Json, DateTime? Downloaded, SiteDoiSources Dois)> _waitingForNames = new();
+    private readonly List<(SiteAssessment Assessment, IucnAssessmentDetail Detail, SiteDoiSources Dois)> _waitingForNames = new();
 
     public SiteAssessmentPass(IReadOnlyDictionary<long, SiteTaxon> taxa, IReadOnlyDictionary<long, ApiTaxonRecord> records,
         SiteBuildStats stats) {
@@ -223,59 +226,30 @@ internal sealed class SiteAssessmentPass {
             .Select(a => (a.TaxonId, new SiteHistoryEntry(a.AssessmentId, a.Category, a.PossiblyExtinct, a.PossiblyExtinctInTheWild,
                 a.YearPublished, a.AssessmentDate))));
 
-    /// Reads the payloads in row order, adds what they give and writes every planned row.
-    public void WriteAll(SqliteConnection cache, SiteDbWriter writer, SiteDoiSources dois, CancellationToken cancellationToken) {
-        // Map the planned ids to row ids over the unique index, then read the rows in row order, so
-        // the JSON is read front to back rather than at random.
-        var rows = new List<(long RowId, long AssessmentId)>();
-        using (var index = cache.CreateCommand()) {
-            index.CommandText = "SELECT id, assessment_id FROM assessments";
-            index.CommandTimeout = 0;
-            using var reader = index.ExecuteReader();
-            while (reader.Read()) {
-                var assessmentId = reader.GetInt64(1);
-                if (_plan.ContainsKey(assessmentId)) {
-                    rows.Add((reader.GetInt64(0), assessmentId));
-                }
-            }
-        }
-        rows.Sort((a, b) => a.RowId.CompareTo(b.RowId));
-
-        using var command = cache.CreateCommand();
-        command.CommandText = "SELECT downloaded_at, json FROM assessments WHERE id = @id";
-        var idParameter = command.Parameters.Add("@id", SqliteType.Integer);
-        ProgressConsole.Run("Reading assessment payloads", rows.Count, progress => {
-            foreach (var (rowId, assessmentId) in rows) {
-                cancellationToken.ThrowIfCancellationRequested();
+    /// Reads each planned row's detail, adds what it gives and writes every planned row.
+    public void WriteAll(IucnAssessmentDetailSource details, SiteDbWriter writer, SiteDoiSources dois, CancellationToken cancellationToken) {
+        var wanted = _plan.Keys.ToHashSet();
+        ProgressConsole.Run("Reading assessment details", wanted.Count, progress => {
+            foreach (var detail in details.Read(wanted, cancellationToken)) {
                 progress.Increment();
-                idParameter.Value = rowId;
-                string downloadedAt;
-                byte[] json;
-                using (var reader = command.ExecuteReader()) {
-                    if (!reader.Read()) {
-                        continue;
-                    }
-                    downloadedAt = reader.GetString(0);
-                    json = reader.GetFieldValue<byte[]>(1);
+                if (!_plan.Remove(detail.AssessmentId, out var assessment)) {
+                    continue;
                 }
-                var assessment = _plan[assessmentId];
-                _plan.Remove(assessmentId);
-                if (AddFromPayload(assessment, json, downloadedAt, dois)) {
+                if (AddFromDetail(assessment, detail, dois)) {
                     Write(writer, assessment);
                 }
             }
         });
+        _stats.PayloadsUnreadable += details.UnreadablePayloads;
 
         // Rows with a damaged author name, now that every other name is known.
-        foreach (var (assessment, json, downloaded, rowDois) in _waitingForNames) {
-            using (var document = JsonDocument.Parse(json)) {
-                AddCitation(assessment, document.RootElement, downloaded, rowDois, _names.Repair);
-            }
+        foreach (var (assessment, detail, rowDois) in _waitingForNames) {
+            AddCitation(assessment, detail, rowDois, _names.Repair);
             Write(writer, assessment);
         }
         _waitingForNames.Clear();
 
-        // Planned rows with no cached payload: the CSV's subpopulations.
+        // Planned rows with no detail in either source.
         foreach (var assessment in _plan.Values.OrderBy(a => a.AssessmentId)) {
             _stats.CitationsNotCached++;
             Write(writer, assessment);
@@ -303,65 +277,60 @@ internal sealed class SiteAssessmentPass {
         }
     }
 
-    // Adds what the payload gives. False when the row has a damaged author name and waits for the
+    // Adds what the detail gives. False when the row has a damaged author name and waits for the
     // name pool; it is then written at the end of WriteAll.
-    private bool AddFromPayload(SiteAssessment assessment, byte[] json, string downloadedAt, SiteDoiSources dois) {
-        JsonDocument document;
-        try {
-            document = JsonDocument.Parse(json);
-        } catch (JsonException) {
-            _stats.PayloadsUnreadable++;
-            return true;
-        }
-        using (document) {
-            var root = document.RootElement;
+    private bool AddFromDetail(SiteAssessment assessment, IucnAssessmentDetail detail, SiteDoiSources dois) {
+        if (detail.Source == IucnDetailSource.ApiPayload) {
             _stats.PayloadsRead++;
-            DateTime? downloaded = StoredUtc.Parse(downloadedAt);
-            if (downloaded is { } at) {
+            if (detail.RetrievedAtUtc is { } at) {
                 if (_stats.DownloadedFrom is null || at < _stats.DownloadedFrom) _stats.DownloadedFrom = at;
                 if (_stats.DownloadedTo is null || at > _stats.DownloadedTo) _stats.DownloadedTo = at;
             }
+        } else {
+            _stats.DetailsFromExport++;
+        }
 
-            if (!assessment.FromCsv && root.ValueKind == JsonValueKind.Object) {
-                assessment.PopulationTrend = PopulationTrend(root);
-                assessment.CriteriaVersion = CriteriaVersion(root);
-            }
-            assessment.PopulationSize = PopulationSize(root);
-            assessment.GenerationLength = GenerationLength(root);
-            if (_taxa.TryGetValue(assessment.TaxonId, out var taxon) && taxon.LatestGlobalAssessmentId == assessment.AssessmentId) {
-                _areas.Add(assessment.TaxonId, root);
-            }
-            assessment.CreditsJson = Credits(root);
-            assessment.HasTaxonomicNotes = HasTaxonomicNotes(root);
-            if (assessment.HasTaxonomicNotes == true) {
-                _stats.PayloadsWithTaxonomicNotes++;
-                if (string.Equals(assessment.Scope.Trim(), "Global", StringComparison.OrdinalIgnoreCase)
-                    && _taxa.TryGetValue(assessment.TaxonId, out var notesTaxon)) {
-                    var notesNames = TaxonomicNotesNames.Read(TaxonomicNotes(root), notesTaxon.Genus, notesTaxon.SpeciesEpithet);
-                    if (notesNames.Count > 0) {
-                        if (!_notesNames.TryGetValue(assessment.TaxonId, out var list)) {
-                            _notesNames[assessment.TaxonId] = list = [];
-                        }
-                        list.Add((assessment.AssessmentId, notesNames));
+        if (!assessment.FromCsv) {
+            assessment.PopulationTrend = SiteBuildRules.NullIfBlank(detail.PopulationTrend);
+            assessment.CriteriaVersion = SiteBuildRules.CriteriaVersion(detail.CriteriaVersion);
+        }
+        // The CSV's assessments table has no population size or generation length, so they are read
+        // for CSV rows too.
+        assessment.PopulationSize = SiteBuildRules.NullIfBlank(detail.PopulationSize?.Trim());
+        assessment.GenerationLength = SiteBuildRules.NullIfBlank(detail.GenerationLength?.Trim());
+        if (_taxa.TryGetValue(assessment.TaxonId, out var taxon) && taxon.LatestGlobalAssessmentId == assessment.AssessmentId) {
+            _areas.Add(assessment.TaxonId, detail.Locations);
+        }
+        assessment.CreditsJson = Credits(detail.Credits);
+        assessment.HasTaxonomicNotes = SiteBuildRules.HasText(detail.TaxonomicNotes);
+        if (assessment.HasTaxonomicNotes == true) {
+            _stats.PayloadsWithTaxonomicNotes++;
+            if (string.Equals(assessment.Scope.Trim(), "Global", StringComparison.OrdinalIgnoreCase)
+                && _taxa.TryGetValue(assessment.TaxonId, out var notesTaxon)) {
+                var notesNames = TaxonomicNotesNames.Read(detail.TaxonomicNotes, notesTaxon.Genus, notesTaxon.SpeciesEpithet);
+                if (notesNames.Count > 0) {
+                    if (!_notesNames.TryGetValue(assessment.TaxonId, out var list)) {
+                        _notesNames[assessment.TaxonId] = list = [];
                     }
+                    list.Add((assessment.AssessmentId, notesNames));
                 }
             }
-            if (!AddCitation(assessment, root, downloaded, dois, repairAuthorName: null)) {
-                _waitingForNames.Add((assessment, json, downloaded, dois));
-                return false;
-            }
-            return true;
         }
+        if (!AddCitation(assessment, detail, dois, repairAuthorName: null)) {
+            _waitingForNames.Add((assessment, detail, dois));
+            return false;
+        }
+        return true;
     }
 
     // Parses the citation into the row. Without a repair function, a parse with a damaged author
     // name is not used and false is returned.
-    private bool AddCitation(SiteAssessment assessment, JsonElement root, DateTime? downloaded, SiteDoiSources dois,
+    private bool AddCitation(SiteAssessment assessment, IucnAssessmentDetail detail, SiteDoiSources dois,
         Func<string, string?>? repairAuthorName) {
         var predecessors = _records.TryGetValue(assessment.TaxonId, out var record)
             ? IucnTaxaHeaders.PredecessorIds(record.Headers, assessment.AssessmentId)
             : Array.Empty<long>();
-        var parse = IucnCitationPartsParser.Parse(root, downloaded, predecessors, repairAuthorName);
+        var parse = IucnCitationPartsParser.Parse(detail, predecessors, repairAuthorName);
         if (repairAuthorName is null && parse.DamagedAuthorNames.Count > 0) {
             return false;
         }
@@ -408,6 +377,7 @@ internal sealed class SiteAssessmentPass {
             }
         }
         _stats.CitationsParsed++;
+        if (parse.WithoutCitationText) _stats.CitationsWithoutCitationText++;
         assessment.CitationJson = parts.ToJson();
         SetWikidataItem(assessment, parts.Doi);
         LinkReplaced(assessment, parse, predecessors, doiNamedPredecessor);
@@ -519,8 +489,8 @@ internal sealed class SiteAssessmentPass {
     }
 
     // The credits as stored: each group's entries (or its "full" string) as credit_name ids.
-    private string? Credits(JsonElement root) {
-        var groups = AssessmentCreditsReader.Read(root);
+    private string? Credits(IReadOnlyList<IucnCredit> credits) {
+        var groups = AssessmentCreditsReader.Read(credits);
         if (groups.Count == 0) {
             return null;
         }
@@ -542,47 +512,5 @@ internal sealed class SiteAssessmentPass {
             _creditNames[text] = id;
         }
         return id;
-    }
-
-    // documentation.taxonomic_notes: HTML text, or null. Only whether it has text, and the names in a
-    // global assessment's (TaxonomicNotesNames), are kept; the notes are narrative text, which
-    // the site database must not hold.
-    private static bool HasTaxonomicNotes(JsonElement root) => SiteBuildRules.HasText(TaxonomicNotes(root));
-
-    private static string? TaxonomicNotes(JsonElement root) =>
-        root.ValueKind == JsonValueKind.Object
-        && root.TryGetProperty("documentation", out var documentation) && documentation.ValueKind == JsonValueKind.Object
-            ? SiteApiTaxaReader.ReadString(documentation, "taxonomic_notes")
-            : null;
-
-    // population_trend: {"description": {"en": "Unknown"}, "code": "3"}
-    private static string? PopulationTrend(JsonElement root) {
-        if (!root.TryGetProperty("population_trend", out var trend) || trend.ValueKind != JsonValueKind.Object
-            || !trend.TryGetProperty("description", out var description) || description.ValueKind != JsonValueKind.Object) {
-            return null;
-        }
-        return SiteBuildRules.NullIfBlank(SiteApiTaxaReader.ReadString(description, "en"));
-    }
-
-    // supplementary_info.population_size: '1000-1200', '500000-999999,800000', 'U', or null. The CSV
-    // export does not have it, so it is read for CSV rows too.
-    private static string? PopulationSize(JsonElement root) =>
-        root.ValueKind == JsonValueKind.Object
-        && root.TryGetProperty("supplementary_info", out var info) && info.ValueKind == JsonValueKind.Object
-            ? SiteBuildRules.NullIfBlank(SiteApiTaxaReader.ReadString(info, "population_size")?.Trim())
-            : null;
-
-    private static string? GenerationLength(JsonElement root) =>
-        root.ValueKind == JsonValueKind.Object
-        && root.TryGetProperty("supplementary_info", out var info) && info.ValueKind == JsonValueKind.Object
-            ? SiteBuildRules.NullIfBlank(SiteApiTaxaReader.ReadString(info, "generational_length")?.Trim())
-            : null;
-
-    // red_list_category: {"version": "3.1", "description": {...}, "code": "VU"}
-    private static string? CriteriaVersion(JsonElement root) {
-        if (!root.TryGetProperty("red_list_category", out var category) || category.ValueKind != JsonValueKind.Object) {
-            return null;
-        }
-        return SiteBuildRules.CriteriaVersion(SiteApiTaxaReader.ReadString(category, "version"));
     }
 }

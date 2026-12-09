@@ -178,12 +178,16 @@ internal static class CreditNameSplitter {
     /// The number of distinct non-blank entries in a credit's value[] (one per credited person or
     /// organisation), or null when the credit has no value[] array. Entries are compared after
     /// trimming; IUCN sometimes repeats one person's entry word for word.
-    internal static int? DistinctValueCount(JsonElement credit) {
-        if (!credit.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Array) return null;
+    internal static int? DistinctValueCount(JsonElement credit) => DistinctValueCount(Sources.IucnApiAssessmentDetails.Values(credit));
+
+    /// The same for a credits block from either source.
+    internal static int? DistinctValueCount(Sources.IucnCredit credit) => DistinctValueCount(credit.Values);
+
+    private static int? DistinctValueCount(IReadOnlyList<string?>? values) {
+        if (values is null) return null;
         var distinct = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var entry in value.EnumerateArray()) {
-            if (entry.ValueKind != JsonValueKind.String) continue;
-            var text = entry.GetString()?.Trim();
+        foreach (var entry in values) {
+            var text = entry?.Trim();
             if (!string.IsNullOrEmpty(text)) distinct.Add(text);
         }
         return distinct.Count;

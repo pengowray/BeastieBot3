@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using BeastieBot3.Iucn.Citations;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.Shared.SiteData;
 
 // The credits of an assessment for the site's taxon page: the payload's credits[] array, one group
@@ -30,27 +31,24 @@ namespace BeastieBot3.SiteBuild;
 internal sealed record CreditGroup(string Type, IReadOnlyList<string> Names, bool IsFullOnly, int EmailsLeftOut = 0);
 
 internal static partial class AssessmentCreditsReader {
-    public static IReadOnlyList<CreditGroup> Read(JsonElement root) {
-        if (root.ValueKind != JsonValueKind.Object
-            || !root.TryGetProperty("credits", out var credits) || credits.ValueKind != JsonValueKind.Array) {
-            return [];
-        }
+    public static IReadOnlyList<CreditGroup> Read(JsonElement root) => Read(IucnApiAssessmentDetails.Credits(root));
+
+    /// The groups of credits blocks from either source (IucnAssessmentDetail.Credits).
+    public static IReadOnlyList<CreditGroup> Read(IReadOnlyList<IucnCredit> credits) {
         var byType = new Dictionary<string, (int First, List<string> Names, HashSet<string> Seen, List<string> Fulls, HashSet<string> Emails)>(StringComparer.Ordinal);
-        foreach (var credit in credits.EnumerateArray()) {
-            if (credit.ValueKind != JsonValueKind.Object) continue;
-            var type = ReadString(credit, "credit_type_name")?.Trim();
-            if (string.IsNullOrEmpty(type)) continue;
+        foreach (var credit in credits) {
+            var type = credit.Type.Trim();
+            if (type.Length == 0) continue;
             if (!byType.TryGetValue(type, out var group)) {
                 group = (byType.Count, new List<string>(), new HashSet<string>(StringComparer.Ordinal), new List<string>(),
                     new HashSet<string>(StringComparer.OrdinalIgnoreCase));
                 byType[type] = group;
             }
-            var full = IucnCitationPartsParser.CleanText(ReadString(credit, "full"));
+            var full = IucnCitationPartsParser.CleanText(credit.Full);
             if (full.Length > 0) group.Fulls.Add(full);
-            if (!credit.TryGetProperty("value", out var value) || value.ValueKind != JsonValueKind.Array) continue;
-            foreach (var entry in value.EnumerateArray()) {
-                if (entry.ValueKind != JsonValueKind.String) continue;
-                var raw = entry.GetString();
+            if (credit.Values is null) continue;
+            foreach (var raw in credit.Values) {
+                if (raw is null) continue;
                 if (CleanEntry(raw) is { } cleaned) {
                     if (group.Seen.Add(cleaned)) group.Names.Add(cleaned);
                 } else if (raw is not null && raw.Contains('@')) {

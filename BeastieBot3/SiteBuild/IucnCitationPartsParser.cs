@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using BeastieBot3.Iucn.Citations;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.Shared.Wikitext;
 
 // Reads one cached /api/v4/assessment/{id} payload into the IucnCitationParts the public site
@@ -100,6 +101,10 @@ internal sealed record IucnCitationParse {
     /// U+FFFD gives a visible CS1 error.
     public IReadOnlyList<string> DamagedAuthorNames { get; init; } = [];
 
+    /// The parts were made from an export record, which has no citation text: no title annotations,
+    /// and the DOI is the export's.
+    public bool WithoutCitationText { get; init; }
+
     /// "(amended version of … assessment)" present, with or without a year.
     public bool HasAmendedAnnotation { get; init; }
     /// "(errata version published in …)" present, with or without a year.
@@ -136,35 +141,42 @@ internal static class IucnCitationPartsParser {
     /// repairAuthorName gets an author name with a lost character and returns the repaired name, or
     /// null to keep it as it is.
     public static IucnCitationParse Parse(JsonElement assessment, DateTime? downloadedAtUtc,
+        IReadOnlyCollection<long>? predecessorAssessmentIds = null, Func<string, string?>? repairAuthorName = null) =>
+        IucnApiAssessmentDetails.FromPayload(assessment, downloadedAtUtc) is { } detail
+            ? Parse(detail, predecessorAssessmentIds, repairAuthorName)
+            : Fail(CitationParseFailure.MissingIds);
+
+    /// The same for an assessment from either source. An API payload needs its citation text; an
+    /// export record has none, and its parts are made without it (PartsWithoutCitationText).
+    public static IucnCitationParse Parse(IucnAssessmentDetail detail,
         IReadOnlyCollection<long>? predecessorAssessmentIds = null, Func<string, string?>? repairAuthorName = null) {
-        if (assessment.ValueKind != JsonValueKind.Object) return Fail(CitationParseFailure.MissingIds);
-
-        var taxon = assessment.TryGetProperty("taxon", out var t) && t.ValueKind == JsonValueKind.Object ? t : (JsonElement?)null;
-        var assessmentId = ReadLong(assessment, "assessment_id");
-        var taxonId = ReadLong(assessment, "sis_taxon_id") ?? (taxon is { } t1 ? ReadLong(t1, "sis_id") : null);
-        if (assessmentId is null || taxonId is null) return Fail(CitationParseFailure.MissingIds);
-
+        var assessmentId = detail.AssessmentId;
+        var taxonId = detail.TaxonId;
         var result = new IucnCitationParse {
             AssessmentId = assessmentId,
             TaxonId = taxonId,
         };
-        var scientificName = CollapseWhitespace(taxon is { } t2 ? ReadString(t2, "scientific_name") : null);
+        var scientificName = CollapseWhitespace(detail.ScientificName);
         if (scientificName.Length == 0) return result with { Failure = CitationParseFailure.MissingName };
         result = result with { ScientificName = scientificName };
 
-        var yearText = ReadString(assessment, "year_published")?.Trim();
+        var yearText = detail.YearPublished?.Trim();
         if (string.IsNullOrEmpty(yearText)
             || !int.TryParse(yearText, NumberStyles.None, CultureInfo.InvariantCulture, out var year)) {
             return result with { Failure = CitationParseFailure.Unpublished };
         }
 
-        var citation = ReadString(assessment, "citation");
-        if (string.IsNullOrWhiteSpace(citation)) return result with { Failure = CitationParseFailure.NoCitation };
+        var citation = detail.Citation;
+        if (string.IsNullOrWhiteSpace(citation)) {
+            return detail.Source == IucnDetailSource.CsvExport
+                ? PartsWithoutCitationText(detail, result, scientificName, year, predecessorAssessmentIds, repairAuthorName)
+                : result with { Failure = CitationParseFailure.NoCitation };
+        }
 
         var tail = Tail.Match(citation);
         if (!tail.Success) return result with { Failure = CitationParseFailure.CitationFormat, FailureDetail = citation };
-        if (tail.Groups["pt"].Value != taxonId.Value.ToString(CultureInfo.InvariantCulture)
-            || tail.Groups["pa"].Value != assessmentId.Value.ToString(CultureInfo.InvariantCulture)) {
+        if (tail.Groups["pt"].Value != taxonId.ToString(CultureInfo.InvariantCulture)
+            || tail.Groups["pa"].Value != assessmentId.ToString(CultureInfo.InvariantCulture)) {
             return result with { Failure = CitationParseFailure.IdMismatch, FailureDetail = citation };
         }
 
@@ -178,27 +190,25 @@ internal static class IucnCitationPartsParser {
         var region = NullIfEmpty(annotations.Groups["scope"].Value);
         // "(Europe assessment)" names one of the assessment's scopes; anything else in that place
         // ("(Green Status assessment)") is not a region.
-        if (!annotations.Success || (region is not null && !ScopeDescriptions(assessment).Contains(region, StringComparer.Ordinal))) {
+        if (!annotations.Success || (region is not null && !detail.ScopeDescriptions.Contains(region, StringComparer.Ordinal))) {
             return result with { Failure = CitationParseFailure.UnknownTitleSuffix, FailureDetail = annotationText };
         }
 
-        var authors = ReadAuthors(assessment, authorPrefix, repairAuthorName);
+        var authors = ReadAuthors(detail.Credits, authorPrefix, repairAuthorName);
         var citationText = CleanText(IucnCitationText.StripAccessedOn(citation));
         var parts = new IucnCitationParts {
-            TaxonId = taxonId.Value,
-            AssessmentId = assessmentId.Value,
+            TaxonId = taxonId,
+            AssessmentId = assessmentId,
             Year = year,
             ScientificName = scientificName,
-            SubpopulationName = SubpopulationName(taxon),
+            SubpopulationName = SubpopulationName(detail.SubpopulationName),
             RegionalScope = region,
             ErrataYear = ParseYear(annotations.Groups["errata"].Value),
             AmendsYear = ParseYear(annotations.Groups["amends"].Value),
-            Authors = authors.Names.Select((n, i) => authors.GivenNames[i].IsMatch
-                ? n.Author with { GivenNames = authors.GivenNames[i].GivenNames }
-                : n.Author).ToList(),
+            Authors = AuthorsWithGivenNames(authors),
             AuthorsEtAl = authors.EtAl,
             IucnCitationText = citationText,
-            DownloadedAtUtc = downloadedAtUtc,
+            DownloadedAtUtc = detail.RetrievedAtUtc,
         };
 
         var rawDoi = NullIfEmpty(tail.Groups["doi"].Value);
@@ -226,6 +236,52 @@ internal static class IucnCitationPartsParser {
         };
     }
 
+    // The parts of an export record, which has no citation text: the title is the scientific name,
+    // with the region of a regional assessment (its first scope, as ScopeFromApi takes it); the
+    // authors are the assessor credit's; the DOI is the export's, when IucnDoiSelector accepts it. An
+    // errata or amended version has no annotation, since only the citation text gives it.
+    private static IucnCitationParse PartsWithoutCitationText(IucnAssessmentDetail detail, IucnCitationParse result,
+        string scientificName, int year, IReadOnlyCollection<long>? predecessorAssessmentIds, Func<string, string?>? repairAuthorName) {
+        var region = detail.ScopeDescriptions.Any(s => string.Equals(s, "Global", StringComparison.OrdinalIgnoreCase))
+            ? null
+            : detail.ScopeDescriptions.FirstOrDefault();
+        var authors = ReadAuthors(detail.Credits, authorPrefix: string.Empty, repairAuthorName);
+        var parts = new IucnCitationParts {
+            TaxonId = detail.TaxonId,
+            AssessmentId = detail.AssessmentId,
+            Year = year,
+            ScientificName = scientificName,
+            SubpopulationName = SubpopulationName(detail.SubpopulationName),
+            RegionalScope = region,
+            Authors = AuthorsWithGivenNames(authors),
+            AuthorsEtAl = authors.EtAl,
+            DownloadedAtUtc = detail.RetrievedAtUtc,
+        };
+        var rawDoi = NullIfEmpty(detail.Doi);
+        var verdict = IucnDoiSelector.Check(parts, rawDoi, predecessorAssessmentIds);
+        if (IucnDoiSelector.IsAccepted(verdict)) {
+            parts = parts with { Doi = IucnDoiSelector.Normalise(rawDoi), DoiSource = DoiSource.Citation };
+        }
+        return result with {
+            Parts = parts,
+            WithoutCitationText = true,
+            AuthorSource = authors.Source,
+            SplitRule = authors.Rule,
+            AuthorShapes = authors.Names.Select(n => n.Shape).ToList(),
+            GivenNameMatches = authors.GivenNames,
+            ExtraAssessorBlocksAddingNames = authors.ExtraBlocksAddingNames,
+            RepairedAuthorNames = authors.Repaired,
+            DamagedAuthorNames = authors.Damaged,
+            CitationDoi = rawDoi is null ? null : IucnDoiSelector.Normalise(rawDoi) ?? rawDoi,
+            CitationDoiVerdict = verdict,
+        };
+    }
+
+    private static List<CitationAuthor> AuthorsWithGivenNames(AuthorRead authors) =>
+        authors.Names.Select((n, i) => authors.GivenNames[i].IsMatch
+            ? n.Author with { GivenNames = authors.GivenNames[i].GivenNames }
+            : n.Author).ToList();
+
     private static IucnCitationParse Fail(CitationParseFailure failure) => new() { Failure = failure };
 
     // ------------------------------------------------------------ title
@@ -245,9 +301,8 @@ internal static class IucnCitationPartsParser {
         return -1;
     }
 
-    private static string? SubpopulationName(JsonElement? taxon) {
-        if (taxon is not { } t) return null;
-        var name = CollapseWhitespace(ReadString(t, "subpopulation_name"));
+    private static string? SubpopulationName(string? subpopulationName) {
+        var name = CollapseWhitespace(subpopulationName);
         if (name.Length == 0) return null;
         return NullIfEmpty(SubpopulationWord.Replace(name, string.Empty).Trim());
     }
@@ -268,13 +323,13 @@ internal static class IucnCitationPartsParser {
         IReadOnlyList<AuthorNameRepair> Repaired,
         IReadOnlyList<string> Damaged);
 
-    private static AuthorRead ReadAuthors(JsonElement assessment, string authorPrefix, Func<string, string?>? repairAuthorName) {
-        var blocks = AssessorCredits(assessment);
+    private static AuthorRead ReadAuthors(IReadOnlyList<IucnCredit> credits, string authorPrefix, Func<string, string?>? repairAuthorName) {
+        var blocks = AssessorCredits(credits);
         string text;
         int? count;
         CitationAuthorSource source;
         if (blocks.Count > 0) {
-            text = ReadString(blocks[0], "full")!;
+            text = blocks[0].Full!;
             count = CreditNameSplitter.DistinctValueCount(blocks[0]);
             source = CitationAuthorSource.AssessorCredit;
         } else if (authorPrefix.Length > 0) {
@@ -304,7 +359,7 @@ internal static class IucnCitationPartsParser {
             foreach (var block in blocks.Skip(1)) {
                 var before = names.Count;
                 var blockCount = CreditNameSplitter.DistinctValueCount(block);
-                var blockSplit = CreditNameSplitter.SplitWithRule(ReadString(block, "full")!, blockCount);
+                var blockSplit = CreditNameSplitter.SplitWithRule(block.Full!, blockCount);
                 if (ConfirmsGivenNames(blockSplit.Rule, blockCount)) givenNamesConfirmed.UnionWith(blockSplit.Names);
                 CreditNameSplitter.AddNamesNotYetHeld(names, blockSplit.Names);
                 if (names.Count > before) extraBlocks++;
@@ -347,18 +402,9 @@ internal static class IucnCitationPartsParser {
             ? new ParsedAuthorName(new CitationAuthor(CitationAuthorKind.Verbatim, parsed.Author.Display), AuthorNameShape.SurnameGivenNamesUnconfirmed)
             : parsed;
 
-    private static List<JsonElement> AssessorCredits(JsonElement assessment) {
-        var blocks = new List<JsonElement>();
-        if (!assessment.TryGetProperty("credits", out var credits) || credits.ValueKind != JsonValueKind.Array) return blocks;
-        foreach (var credit in credits.EnumerateArray()) {
-            if (credit.ValueKind != JsonValueKind.Object) continue;
-            var type = ReadString(credit, "credit_type_name")?.Trim();
-            if (!string.Equals(type, "assessor", StringComparison.OrdinalIgnoreCase)) continue;
-            if (string.IsNullOrWhiteSpace(ReadString(credit, "full"))) continue;
-            blocks.Add(credit);
-        }
-        return blocks;
-    }
+    private static List<IucnCredit> AssessorCredits(IReadOnlyList<IucnCredit> credits) =>
+        credits.Where(c => string.Equals(c.Type.Trim(), "assessor", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(c.Full))
+            .ToList();
 
     // ------------------------------------------------------------ text helpers
 
@@ -373,39 +419,6 @@ internal static class IucnCitationPartsParser {
         string.IsNullOrEmpty(text) ? string.Empty : Whitespace.Replace(text, " ").Trim();
 
     private static string? NullIfEmpty(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-
-    // scopes[].description.en: "Global", "Europe", "Gulf of Mexico".
-    private static List<string> ScopeDescriptions(JsonElement assessment) {
-        var descriptions = new List<string>();
-        if (!assessment.TryGetProperty("scopes", out var scopes) || scopes.ValueKind != JsonValueKind.Array) return descriptions;
-        foreach (var scope in scopes.EnumerateArray()) {
-            if (scope.ValueKind == JsonValueKind.Object
-                && scope.TryGetProperty("description", out var description)
-                && description.ValueKind == JsonValueKind.Object
-                && NullIfEmpty(ReadString(description, "en")) is { } text) {
-                descriptions.Add(text);
-            }
-        }
-        return descriptions;
-    }
-
-    private static long? ReadLong(JsonElement element, string property) {
-        if (!element.TryGetProperty(property, out var value)) return null;
-        return value.ValueKind switch {
-            JsonValueKind.Number when value.TryGetInt64(out var n) => n,
-            JsonValueKind.String when long.TryParse(value.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) => n,
-            _ => null,
-        };
-    }
-
-    private static string? ReadString(JsonElement element, string property) {
-        if (!element.TryGetProperty(property, out var value)) return null;
-        return value.ValueKind switch {
-            JsonValueKind.String => value.GetString(),
-            JsonValueKind.Number => value.GetRawText(),
-            _ => null,
-        };
-    }
 }
 
 internal static class AssessorNamePoolExtensions {

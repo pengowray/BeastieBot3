@@ -212,8 +212,11 @@ public sealed class SiteDbBuildTests : IDisposable {
         Assert.Equal("Tester & Other, 1999", taxa[Subspecies][5]);
         Assert.Equal(("subpopulation", PolarBear), ((string)taxa[Subpopulation][1]!, (long)taxa[Subpopulation][3]!));
 
-        // The subpopulation's assessment is in the CSV only: no payload, so no citation.
-        Assert.Equal("1", Scalar(db, $"SELECT COUNT(*) FROM assessment WHERE assessment_id = {SubpopulationLatest} AND citation_json IS NULL"));
+        // The subpopulation's assessment is in the CSV only: its citation is made from the export,
+        // which has no citation text.
+        var citation = Shared.Wikitext.IucnCitationParts.FromJson(Scalar(db, $"SELECT citation_json FROM assessment WHERE assessment_id = {SubpopulationLatest}"));
+        Assert.NotNull(citation);
+        Assert.Null(citation.IucnCitationText);
         // Its names come from the record that lists it.
         Assert.Contains(Rows(db, $"SELECT name, language FROM name WHERE taxon_id = {Subpopulation} AND name_type = 'common'"),
             r => (string)r[0]! == "Test Bear" && (string)r[1]! == "en");

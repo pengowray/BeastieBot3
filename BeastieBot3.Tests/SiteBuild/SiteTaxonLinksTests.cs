@@ -174,8 +174,9 @@ public sealed class SiteTaxonLinksTests : IDisposable {
         Assert.Equal((2, 2, 1), (stats.NotInReleaseWithCurrentTaxon, stats.NotInReleaseSynonymLinks, stats.NotInReleaseSynonymOfSeveral));
     }
 
-    // 1 when the payload's taxonomic notes have text, 0 when they are empty markup or missing, NULL
-    // when the assessment has no cached payload. The notes' text is not stored anywhere.
+    // 1 when the taxonomic notes have text, 0 when they are empty markup or missing. An assessment
+    // with no cached payload takes the taxon's notes from the CSV export's taxonomy table (empty for
+    // the woylie). The notes' text is not stored anywhere.
     [Fact]
     public void Build_RecordsWhetherTheTaxonomicNotesHaveText_WithoutTheirText() {
         var (db, stats) = Build();
@@ -184,7 +185,7 @@ public sealed class SiteTaxonLinksTests : IDisposable {
             Assert.Equal("1", Notes(PalmeraeLatest));
             Assert.Equal("0", Notes(Minuta2008));
             Assert.Equal("0", Notes(WoylieOld2008));
-            Assert.Null(Notes(WoylieLatest));
+            Assert.Equal("0", Notes(WoylieLatest));
             foreach (var table in new[] { "assessment", "taxon", "name", "meta" }) {
                 Assert.Equal("0", Scalar(db, $"SELECT COUNT(*) FROM {table} WHERE {RowText(db, table)} LIKE '%NOTES-TEXT%'"));
             }

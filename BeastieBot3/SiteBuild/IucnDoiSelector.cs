@@ -6,7 +6,9 @@ using BeastieBot3.Shared.Wikitext;
 // each against the assessment before trusting it.
 //
 // An IUCN Red List DOI names a release, a taxon id and an assessment id:
-// 10.2305/IUCN.UK.2016-2.RLTS.T712A45033386.en. The release ("2016-2", sometimes a bare "2012") is
+// 10.2305/IUCN.UK.2016-2.RLTS.T712A45033386.en. From release 2026-2, IUCN registers new DOIs with
+// DataCite under the prefix 10.83278, without the language: 10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385.
+// The release ("2016-2", sometimes a bare "2012") is
 // not in the API payload and cannot be worked out from the year: assessment ids overlap between the
 // releases of one year, and a missing DOI does not mean there is none. So a DOI is never built from
 // a year here; it is only taken from a source that states it, and accepted when its ids fit:
@@ -38,7 +40,8 @@ internal enum DoiVerdict {
     AcceptedPredecessor,
     /// No DOI offered.
     Missing,
-    /// Not an IUCN Red List DOI of the form 10.2305/IUCN.UK.<release>.RLTS.T<taxon>A<assessment>.<lang>.
+    /// Not an IUCN Red List DOI of the form 10.2305/IUCN.UK.<release>.RLTS.T<taxon>A<assessment>.<lang>
+    /// or 10.83278/IUCN.UK.<release>.RLTS.T<taxon>A<assessment>.
     Malformed,
     /// The DOI names another taxon.
     TaxonMismatch,
@@ -48,18 +51,25 @@ internal enum DoiVerdict {
     PredecessorWithoutErrata,
 }
 
-/// The parts of an IUCN Red List DOI.
-internal readonly record struct IucnDoi(string Release, long TaxonId, long AssessmentId, string Language) {
-    /// The canonical spelling: 10.2305/IUCN.UK.{release}.RLTS.T{taxon}A{assessment}.{lang}.
+/// The parts of an IUCN Red List DOI. Prefix is "10.2305" or "10.83278"; Language is null in a DOI
+/// that has none (all of 10.83278's).
+internal readonly record struct IucnDoi(string Release, long TaxonId, long AssessmentId, string? Language, string Prefix = IucnDoi.CrossrefPrefix) {
+    /// The prefix of the DOIs IUCN registered with Crossref, up to release 2026-1.
+    public const string CrossrefPrefix = "10.2305";
+    /// The prefix of the DOIs IUCN registers with DataCite, from release 2026-2.
+    public const string DataCitePrefix = "10.83278";
+
+    /// The canonical spelling: {prefix}/IUCN.UK.{release}.RLTS.T{taxon}A{assessment}, then .{lang} when there is one.
     public override string ToString() =>
-        string.Create(CultureInfo.InvariantCulture, $"10.2305/IUCN.UK.{Release}.RLTS.T{TaxonId}A{AssessmentId}.{Language}");
+        string.Create(CultureInfo.InvariantCulture, $"{Prefix}/IUCN.UK.{Release}.RLTS.T{TaxonId}A{AssessmentId}")
+        + (Language is null ? string.Empty : "." + Language);
 }
 
 internal readonly record struct DoiChoice(string? Doi, DoiSource Source);
 
 internal static class IucnDoiSelector {
     private static readonly Regex DoiPattern = new(
-        @"^10\.2305/IUCN\.UK\.(?<rel>\d{4}(?:-\d)?)\.RLTS\.T(?<t>\d+)A(?<a>\d+)\.(?<lang>[a-z]{2})$",
+        @"^(?<prefix>10\.2305|10\.83278)/IUCN\.UK\.(?<rel>\d{4}(?:-\d)?)\.RLTS\.T(?<t>\d+)A(?<a>\d+)(?:\.(?<lang>[a-z]{2}))?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly string[] ResolverPrefixes = {
@@ -84,11 +94,12 @@ internal static class IucnDoiSelector {
             || !long.TryParse(match.Groups["a"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var assessmentId)) {
             return null;
         }
-        return new IucnDoi(match.Groups["rel"].Value, taxonId, assessmentId, match.Groups["lang"].Value.ToLowerInvariant());
+        var language = match.Groups["lang"].Success ? match.Groups["lang"].Value.ToLowerInvariant() : null;
+        return new IucnDoi(match.Groups["rel"].Value, taxonId, assessmentId, language, match.Groups["prefix"].Value);
     }
 
-    /// The canonical spelling of an IUCN Red List DOI ("10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490.en"),
-    /// or null when the text is not one.
+    /// The canonical spelling of an IUCN Red List DOI ("10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490.en",
+    /// "10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385"), or null when the text is not one.
     public static string? Normalise(string? doi) => TryParse(doi)?.ToString();
 
     /// Checks one DOI against the assessment. Only TaxonId, AssessmentId and ErrataYear of parts are read.

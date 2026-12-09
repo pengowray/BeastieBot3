@@ -101,6 +101,10 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
         [Description("DOIs that iucn resolve-dois found in Crossref's list of IUCN DOIs or at doi.org. Default: Datastore:IUCN_doi_cache_sqlite in paths.ini.")]
         public string? DoiCache { get; init; }
 
+        [CommandOption("--assessment-details <ORDER>")]
+        [Description("Where an assessment's credits, citation, countries, population size and generation length come from when both the IUCN API cache and the CSV export have them: api-first (the default) or export-first. Either way the other source fills in the assessments the first lacks.")]
+        public string? AssessmentDetails { get; init; }
+
         [CommandOption("--extra-species <PLACEMENT>")]
         [Description("Species from the Catalogue of Life and Wikidata that IUCN does not have, for the group pages' lists: family (the default: species whose genus IUCN has, under that genus, and species whose family IUCN has, under that family), genus (only species whose genus IUCN has) or none.")]
         public string? ExtraSpecies { get; init; }
@@ -116,6 +120,18 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
         if (!TryParseExtraSpecies(settings.ExtraSpecies, out var extraSpecies)) {
             AnsiConsole.MarkupLine("[red]--extra-species must be genus, family or none.[/]");
             return -1;
+        }
+        Iucn.Sources.IucnSourceOrder detailsOrder;
+        switch (settings.AssessmentDetails?.Trim().ToLowerInvariant()) {
+            case null or "" or "api-first":
+                detailsOrder = Iucn.Sources.IucnSourceOrder.ApiFirst;
+                break;
+            case "export-first":
+                detailsOrder = Iucn.Sources.IucnSourceOrder.ExportFirst;
+                break;
+            default:
+                AnsiConsole.MarkupLine("[red]--assessment-details must be api-first or export-first.[/]");
+                return -1;
         }
         SiteBuildInputs inputs;
         try {
@@ -156,6 +172,7 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
                 Output = Path.GetFullPath(output),
                 Limit = settings.Limit,
                 ExtraSpecies = extraSpecies,
+                AssessmentDetails = detailsOrder,
             };
         } catch (InvalidOperationException ex) {
             AnsiConsole.MarkupLineInterpolated($"[red]{ex.Message}[/]");
@@ -289,8 +306,11 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
         }
 
         Section("Citations");
-        Row("Citations parsed from cached API assessments", s.CitationsParsed);
-        Row("Assessments not in the API cache (no citation)", s.CitationsNotCached);
+        Row("Assessment details from cached API payloads", s.PayloadsRead);
+        Row("Assessment details from the CSV export", s.DetailsFromExport);
+        Row("Citations parsed", s.CitationsParsed);
+        Row("Citations made from the CSV export (no title annotations)", s.CitationsWithoutCitationText);
+        Row("Assessments with no details in either source (no citation)", s.CitationsNotCached);
         Row("Cached assessments with taxonomic notes (has_taxonomic_notes = 1)", s.PayloadsWithTaxonomicNotes);
         Row("Taxa with names from the Mammal Diversity Database or AmphibiaWeb", s.ChecklistTaxa);
         Row("Taxa whose latest global assessment codes countries or areas", s.TaxaWithAreas);
@@ -300,7 +320,7 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
         Row("Credit entries in those assessments", s.CreditEntries);
         Row("Distinct credit entries (credit_name rows)", s.CreditNames);
         Row("Citations that could not be parsed", s.CitationFailures.Values.Sum() + s.PayloadsUnreadable);
-        Row("DOIs from IUCN's citation text", s.DoisBySource.GetValueOrDefault(DoiSource.Citation));
+        Row("DOIs from IUCN (citation text or the export's DOI list)", s.DoisBySource.GetValueOrDefault(DoiSource.Citation));
         Row("DOIs from GBIF", s.DoisBySource.GetValueOrDefault(DoiSource.Gbif));
         Row("DOIs from Wikidata", s.DoisBySource.GetValueOrDefault(DoiSource.Wikidata));
         Row("DOIs from Crossref's list or doi.org (iucn resolve-dois)", s.DoisBySource.GetValueOrDefault(DoiSource.Resolved));

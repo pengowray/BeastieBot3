@@ -1,4 +1,5 @@
 using System.Text.Json;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.Shared.SiteData;
 
 // The countries and areas of each taxon's latest global assessment, for the site database's area and
@@ -19,25 +20,24 @@ internal sealed class SiteAreaCollector {
 
     /// Reads the payload's locations for the taxon. A location whose origin or presence IUCN does
     /// not name, or whose code is not an area (a hash-coded region), is left out.
-    public void Add(long taxonId, JsonElement root) {
-        if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("locations", out var locations)
-            || locations.ValueKind != JsonValueKind.Array) {
-            return;
-        }
+    public void Add(long taxonId, JsonElement root) => Add(taxonId, IucnApiAssessmentDetails.Locations(root));
+
+    /// The same for the locations of either source (IucnAssessmentDetail.Locations). The CSV export
+    /// has no endemic flag.
+    public void Add(long taxonId, IReadOnlyList<IucnLocation> locations) {
         var codes = new List<string>();
-        foreach (var location in locations.EnumerateArray()) {
-            var code = String(location, "code")?.Trim().ToUpperInvariant();
-            if (!AreaCodes.IsAreaCode(code) || AreaCodes.Origin(String(location, "origin")) is not { } origin
-                || AreaCodes.Presence(String(location, "presence")) is not { } presence) {
+        foreach (var location in locations) {
+            var code = location.Code?.Trim().ToUpperInvariant();
+            if (!AreaCodes.IsAreaCode(code) || AreaCodes.Origin(location.Origin) is not { } origin
+                || AreaCodes.Presence(location.Presence) is not { } presence) {
                 continue;
             }
-            var endemic = location.TryGetProperty("is_endemic", out var e) && e.ValueKind == JsonValueKind.True;
+            var endemic = location.IsEndemic;
             var key = (code!, taxonId);
             _rows[key] = _rows.TryGetValue(key, out var known)
                 ? ((AreaOrigin)Math.Min((int)known.Origin, (int)origin), (AreaPresence)Math.Min((int)known.Presence, (int)presence), known.Endemic || endemic)
                 : (origin, presence, endemic);
-            if (location.TryGetProperty("description", out var description) && description.ValueKind == JsonValueKind.Object
-                && String(description, "en") is { Length: > 0 } name) {
+            if (location.Name is { Length: > 0 } name) {
                 _names.TryAdd(code!, name.Trim());
             }
             codes.Add(code!);
@@ -84,7 +84,4 @@ internal sealed class SiteAreaCollector {
                 r.Value.Endemic || (r.Key.Area.Contains('-') && EndemicToPart(r.Key.Area, r.Key.TaxonId)) ? 1 : 0,
             });
     }
-
-    private static string? String(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 }
