@@ -2509,8 +2509,20 @@ colspan and rowspan; `StatusUpdater` decides the edits, and `StatusTaxonResolver
     each, the group is the one above that holds them too, if the text lists at least half of its
     species: List of dasyuromorphs (70 species of Dasyuridae, the numbat and the thylacine) is
     compared with order Dasyuromorphia (`ListScope.GroupOf`, which also gives each section's group in
-    `ListSections`). The reader can choose a group above it, or below it when that group holds
-    half the listed taxa (form field `scope`, "rank/name").
+    `ListSections`). A Catalogue of Life subfamily needs only 95% when the text lists 80% of its
+    species (`ListScope.FitShare`): List of murines is compared with subfamily Murinae (614 of its
+    621 species), and List of molossids with family Molossidae, as the one species of subfamily
+    Tomopeatinae is listed beside Molossinae. List of Proteales of South Africa lists 352 of the 553
+    species of subfamily Proteoideae and stays a part list of family Proteaceae.
+  - When the text lists less than half the group found, nothing was chosen and every category of the
+    whole world is compared, the group is the deepest one below it on the path that holds 80% of
+    the listed species and of whose species the text lists 80%: List of Corvus species is compared
+    with genus Corvus (45 of its 46 species), not family Corvidae (48 of 134). A regional list stays a
+    part list: List of cycads of South Africa lists 37 of the 66 species of genus Encephalartos. Of
+    the 3,383 cached Wikipedia species lists, the two rules changed the group of 52 in December 2026
+    (9 of them had no comparison before: genus articles with fewer than 10 listed species).
+  - The reader can choose a group above it, or below it when that group holds half the listed taxa
+    (form field `scope`, "rank/name").
   - Categories: when every code the text writes (5 or more) is one category, or all are CR, EN or
     VU, or all EX or EW, only taxa in those categories are compared. A text with no codes is
     compared in the category (or with the threatened categories) that 80% of its species are in

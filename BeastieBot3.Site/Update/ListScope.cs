@@ -171,6 +171,12 @@ public sealed record ListScopeResult(
 public static partial class ListScope {
     /// The share of the listed taxa a group must hold to be the list's group.
     public const double ScopeShare = 0.95;
+    /// A text that lists this share of a group's species is taken for a list of the whole group by
+    /// two rules: a part list of the group found is compared with the group below it that holds this
+    /// share of the listed species and of whose species the text lists this share (Check), and a
+    /// Catalogue of Life subfamily can be the list's group when the text lists this share of its
+    /// species (GroupOf).
+    public const double FitShare = 0.8;
     /// The share of a group's taxa (in the list's categories, when it has some) that a text must list
     /// to be a list of the whole group.
     public const double ListShare = 0.5;
@@ -296,6 +302,20 @@ public static partial class ListScope {
         if (categories is null) {
             partial = species.Count < ListShare * scopeSpecies;
         }
+        // A part list of the group found can be a whole list of a group below it: List of Corvus
+        // species lists 48 of the 134 species of family Corvidae, and 45 of the 46 species of genus
+        // Corvus, which holds 45 of the 48. A list of one region stays a part list: List of cycads of
+        // South Africa lists 37 of the 66 species of genus Encephalartos. Only when nothing was chosen
+        // and the comparison is of every category of the whole world.
+        if (partial && options.Scope is null && categories is null && area is null && region is null) {
+            var speciesListed = listedTaxa.Count(t => t.Kind == TaxonKinds.Species);
+            var fit = path.Where(g => g.Depth > scope.Depth && tally.TryGetValue(g.NodeId, out var t)
+                    && t.Species >= FitShare * speciesListed && t.Species >= FitShare * g.SpeciesCount)
+                .MaxBy(g => g.Depth);
+            if (fit is not null) {
+                return Check(members, lookup, options with { Scope = Key(fit) });
+            }
+        }
         if (partial && listed.Count < MinMembersForPartial) {
             return null;
         }
@@ -390,25 +410,36 @@ public static partial class ListScope {
     /// group that holds 95% of the taxa (ScopeShare), so that a taxon IUCN has moved to another genus
     /// is reported as outside the genus, and the list is still compared with the genus. A Catalogue of
     /// Life group (subclass Theria) must hold all the taxa: a list of mammals with two monotremes is a
-    /// list of class Mammalia.
+    /// list of class Mammalia. A Catalogue of Life subfamily of an IUCN family needs only 95% when the
+    /// text lists 80% of its species (FitShare): IUCN has no subfamilies, and Wikipedia has lists of
+    /// them (List of murines: subfamily Murinae holds 614 of the 644 listed species, and the text
+    /// lists 614 of its 621). A list of one region can list most of one big subfamily of a family
+    /// without being a list of it: List of Proteales of South Africa lists 352 of the 553 species of
+    /// subfamily Proteoideae, which holds 352 of its 369 listed species, and is compared with family
+    /// Proteaceae. Tribes and other groups of the Catalogue of Life between a family and a genus still
+    /// need all the taxa.
     /// A list of an order can have 95% of its species in one family and the rest in small families of
     /// the same order (List of dasyuromorphs: 70 species of Dasyuridae, the numbat of Myrmecobiidae
     /// and the thylacine of Thylacinidae). So when the text lists at least half the species of each
     /// other group of the same rank (the other families), the group found is replaced by the group
     /// above it that holds them too, if the text lists at least half of that group's species and the
-    /// group holds no listed taxon of a family of which the text lists less than half. Groups
-    /// below family rank are not replaced: a list of a genus that names a species IUCN has moved to a
-    /// small genus of the same family is still a list of the genus.
+    /// group holds no listed taxon of a family of which the text lists less than half. A subfamily is
+    /// replaced the same way (List of molossids: the one species of subfamily Tomopeatinae beside
+    /// Molossinae). Other groups below family rank are not replaced: a list of a genus that names a
+    /// species IUCN has moved to a small genus of the same family is still a list of the genus.
     internal static GroupRow? GroupOf(IReadOnlyCollection<StatusTaxon> taxa, IReadOnlyDictionary<int, GroupTally> tally,
         Func<int, IReadOnlyList<GroupRow>> pathOf) {
+        bool BelowFamily(GroupRow g) => pathOf(g.NodeId).Any(p => p.Rank == "family" && p.Depth < g.Depth);
+        bool ColSubfamily(GroupRow g) => g.IsCol && g.Rank == "subfamily" && BelowFamily(g);
+        bool WholeColSubfamily(GroupTally t) => ColSubfamily(t.Group) && t.Species >= FitShare * t.Group.SpeciesCount;
         var found = tally.Values
-            .Where(t => t.Taxa >= ScopeShare * taxa.Count && (!t.Group.IsCol || t.Taxa == taxa.Count))
+            .Where(t => t.Taxa >= ScopeShare * taxa.Count && (!t.Group.IsCol || t.Taxa == taxa.Count || WholeColSubfamily(t)))
             .MaxBy(t => t.Group.Depth)?.Group;
         if (found is null) {
             return null;
         }
         var path = pathOf(found.NodeId);
-        if (path.Any(g => g.Rank == "family" && g.Depth < found.Depth)) {
+        if (BelowFamily(found) && !ColSubfamily(found)) {
             return found;
         }
         bool MostlyListed(GroupRow g) => g.SpeciesCount > 0 && tally.TryGetValue(g.NodeId, out var t) && t.Species >= ListShare * g.SpeciesCount;

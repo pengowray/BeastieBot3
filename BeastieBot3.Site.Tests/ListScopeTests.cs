@@ -190,6 +190,142 @@ public sealed class ListScopeTests {
         Assert.Contains("{{IUCN status|EN|200/2001|1|year=2021}}", ListScope.MissingLines(result));
     }
 
+    // 9 of the 10 Panthera species and 1 of the 30 Felis species: 10 of Felidae's 40 species, so a
+    // part list of the family, and Panthera holds 9 of the 10 listed species.
+    private static readonly long[] NinePantheraOneFelis = [.. Enumerable.Range(100, 9).Select(i => (long)i), 200];
+
+    [Fact]
+    public void APartListIsComparedWithTheGroupBelowThatItListsMostOf() {
+        var lookup = Tree().Species(4, 100, 10).Species(5, 200, 30);
+        var result = ListScope.Check(Members(lookup, NinePantheraOneFelis), lookup)!;
+        Assert.Equal("Panthera", result.Scope.Name);
+        Assert.False(result.Partial);
+        Assert.Equal(109, Assert.Single(result.Missing!).TaxonId);
+        Assert.Equal(200, Assert.Single(result.Outside).Taxon.TaxonId);
+        // The family can still be chosen.
+        Assert.Contains(result.Path, g => g.Name == "Felidae");
+    }
+
+    [Fact]
+    public void APartListOfMoreThanOneGenusStaysAPartList() {
+        // 18 of the 30 Panthera species and 2 of the 60 Felis species: Panthera holds 90% of the listed
+        // species, but the text lists only 60% of Panthera (a list of the cats of one region, say).
+        var lookup = Tree().Species(4, 100, 30).Species(5, 200, 60);
+        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(100, 18).Select(i => (long)i), 200, 201]), lookup)!;
+        Assert.Equal("Felidae", result.Scope.Name);
+        Assert.True(result.Partial);
+        Assert.Null(result.Missing);
+    }
+
+    [Fact]
+    public void AChosenGroupIsComparedEvenWhenTheListIsAPartListOfIt() {
+        var lookup = Tree().Species(4, 100, 10).Species(5, 200, 30);
+        var result = ListScope.Check(Members(lookup, NinePantheraOneFelis), lookup, new ListScopeOptions("family/Felidae"))!;
+        Assert.Equal("Felidae", result.Scope.Name);
+        Assert.True(result.Partial);
+    }
+
+    [Fact]
+    public void APartListOfChosenCategoriesIsComparedWithTheGroupFound() {
+        var lookup = Tree().Species(4, 100, 10, "EN").Species(5, 200, 30, "EN");
+        var result = ListScope.Check(Members(lookup, NinePantheraOneFelis), lookup, new ListScopeOptions { Categories = ListCategories.Threatened })!;
+        Assert.Equal("Felidae", result.Scope.Name);
+        Assert.True(result.Partial);
+    }
+
+    [Fact]
+    public void APartListOfAnAreaIsComparedWithTheGroupFound() {
+        var lookup = Tree().Species(4, 100, 10).Species(5, 200, 30).Area("BR", 100, 10).Area("BR", 200, 30);
+        var result = ListScope.Check(Members(lookup, NinePantheraOneFelis), lookup, new ListScopeOptions { Area = "BR" })!;
+        Assert.Equal("Felidae", result.Scope.Name);
+        Assert.True(result.Partial);
+    }
+
+    // Family Muridae (IUCN) with subfamilies from the Catalogue of Life: Murinae (Mus, 15 species from
+    // 600, and Rattus, 15 from 615), Deomyinae (Acomys, 40 from 700) and Leimacomyinae (Leimacomys, 1
+    // species, 800).
+    private static FakeScopeLookup Murids() => new FakeScopeLookup()
+        .Group(1, null, "kingdom", "Animalia")
+        .Group(2, 1, "class", "Mammalia")
+        .Group(30, 2, "family", "Muridae")
+        .Group(31, 30, "subfamily", "Murinae", GroupSources.Col)
+        .Group(32, 31, "genus", "Mus")
+        .Group(37, 31, "genus", "Rattus")
+        .Group(33, 30, "subfamily", "Deomyinae", GroupSources.Col)
+        .Group(34, 33, "genus", "Acomys")
+        .Group(35, 30, "subfamily", "Leimacomyinae", GroupSources.Col)
+        .Group(36, 35, "genus", "Leimacomys")
+        .Species(32, 600, 15).Species(37, 615, 15).Species(34, 700, 40).Species(36, 800, 1);
+
+    [Fact]
+    public void AListOfASubfamilyIsComparedWithTheSubfamily() {
+        // All 30 species of Murinae and one Acomys species: Murinae, a Catalogue of Life subfamily,
+        // holds 30 of the 31 listed species, and neither of its genera holds 95% of them.
+        var lookup = Murids();
+        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(600, 30).Select(i => (long)i), 700]), lookup)!;
+        Assert.Equal("Murinae", result.Scope.Name);
+        Assert.Equal(700, Assert.Single(result.Outside).Taxon.TaxonId);
+    }
+
+    [Fact]
+    public void ASmallSubfamilyBesideMakesItAListOfTheFamily() {
+        // As List of molossids: family Molossidae with CoL subfamilies Molossinae (Molossus and
+        // Tadarida, 15 species each) and Tomopeatinae (Tomopeas, 1 species), and the text lists all 31.
+        var lookup = new FakeScopeLookup()
+            .Group(1, null, "kingdom", "Animalia")
+            .Group(2, 1, "class", "Mammalia")
+            .Group(50, 2, "family", "Molossidae")
+            .Group(51, 50, "subfamily", "Molossinae", GroupSources.Col)
+            .Group(52, 51, "genus", "Molossus")
+            .Group(55, 51, "genus", "Tadarida")
+            .Group(53, 50, "subfamily", "Tomopeatinae", GroupSources.Col)
+            .Group(54, 53, "genus", "Tomopeas")
+            .Species(52, 600, 15).Species(55, 615, 15).Species(54, 700, 1);
+        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(600, 30).Select(i => (long)i), 700]), lookup)!;
+        Assert.Equal("Molossidae", result.Scope.Name);
+        Assert.Empty(result.Outside);
+    }
+
+    [Fact]
+    public void ASmallSubfamilyBesideKeepsItAListOfTheSubfamilyWhenTheFamilyIsMostlyUnlisted() {
+        // All 30 species of Murinae and the one Leimacomys species, but none of the 40 Acomys species:
+        // the text lists 31 of the family's 71 species.
+        var lookup = Murids();
+        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(600, 30).Select(i => (long)i), 800]), lookup)!;
+        Assert.Equal("Murinae", result.Scope.Name);
+        Assert.Equal(800, Assert.Single(result.Outside).Taxon.TaxonId);
+    }
+
+    [Fact]
+    public void ASubfamilyTheTextListsLittleOfIsNotTheGroup() {
+        // 20 of the 30 species of Murinae (66%) and one Acomys species, as List of Proteales of South
+        // Africa lists 352 of the 553 species of subfamily Proteoideae: compared with the family.
+        var lookup = Murids();
+        var result = ListScope.Check(Members(lookup, [.. Enumerable.Range(600, 10).Select(i => (long)i),
+            .. Enumerable.Range(615, 10).Select(i => (long)i), 700]), lookup)!;
+        Assert.Equal("Muridae", result.Scope.Name);
+        Assert.True(result.Partial);
+    }
+
+    [Fact]
+    public void ATribeOfTheCatalogueOfLifeMustHoldEveryListedTaxon() {
+        // Family Rosaceae: CoL tribe Amygdaleae (Prunus, 20 species from 600; Padus, 5 from 650) and
+        // Rosa (50 from 700). The text lists 15 Prunus, 4 Padus and 1 Rosa: the tribe holds 19 of the
+        // 20, Prunus only 15.
+        var lookup = new FakeScopeLookup()
+            .Group(1, null, "kingdom", "Plantae")
+            .Group(40, 1, "family", "Rosaceae")
+            .Group(41, 40, "tribe", "Amygdaleae", GroupSources.Col)
+            .Group(42, 41, "genus", "Prunus")
+            .Group(43, 41, "genus", "Padus")
+            .Group(44, 40, "genus", "Rosa")
+            .Species(42, 600, 20).Species(43, 650, 5).Species(44, 700, 50);
+        var listed = Enumerable.Range(600, 15).Concat(Enumerable.Range(650, 4)).Concat([700]).Select(i => (long)i);
+        var result = ListScope.Check(Members(lookup, listed), lookup)!;
+        Assert.Equal("Rosaceae", result.Scope.Name);
+        Assert.True(result.Partial);
+    }
+
     [Fact]
     public void TooFewTaxaGiveNoComparison() {
         var lookup = Tree().Species(4, 100, 3);
