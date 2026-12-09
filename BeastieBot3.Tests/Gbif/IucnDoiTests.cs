@@ -14,6 +14,8 @@ public class IucnDoiTests {
     [InlineData("See doi:10.2305/IUCN.UK.2012.RLTS.T12345A6789.en)", "10.2305/IUCN.UK.2012.RLTS.T12345A6789.en")]
     [InlineData("10.2305/IUCN.UK.2025-1.RLTS.T201631A2709621.es", "10.2305/IUCN.UK.2025-1.RLTS.T201631A2709621.es")]
     [InlineData("http://doi.org/10.15468/0qnb58", "10.15468/0qnb58")]
+    [InlineData("https://dx.doi.org/10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385. Accessed on 4 December 2026.",
+        "10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385")]
     public void Extract_ReturnsTheDoiWithoutItsResolver(string text, string expected) =>
         Assert.Equal(expected, IucnDoi.Extract(text));
 
@@ -30,6 +32,13 @@ public class IucnDoiTests {
         Assert.Equal(
             new IucnDoiParts(15955, 214862019, "2022-1", "en"),
             IucnDoi.Parse("10.2305/IUCN.UK.2022-1.RLTS.T15955A214862019.en"));
+
+    [Fact]
+    public void Parse_DataCiteDoi_HasNoLanguage() {
+        Assert.Equal(new IucnDoiParts(3755, 302397385, "2026-2", null), IucnDoi.Parse("10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385"));
+        // The 2026-2 export writes one in lower case.
+        Assert.Equal(new IucnDoiParts(65135062, 287311973, "2026-2", null), IucnDoi.Parse("10.83278/iucn.uk.2026-2.rlts.t65135062a287311973"));
+    }
 
     [Fact]
     public void Parse_BareYearRelease() =>

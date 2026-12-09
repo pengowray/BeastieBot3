@@ -130,7 +130,7 @@ public class PublicSiteProbeTests {
 
         var counted = PublicSiteProbes.DoiStep(Site() with { DoiCacheExists = false, DoiCount = Dois(notChecked: 1_892) with { Found = 0, NotFound = 0 } })!;
         Assert.Equal("todo", counted.Status);
-        Assert.Equal("Not run yet: there is no DOI cache at /data/iucn_doi_cache.sqlite. 1,892 latest global assessments have no DOI from IUCN's citation, the GBIF checklist or Wikidata.", counted.Detail);
+        Assert.Equal("Not run yet: there is no DOI cache at /data/iucn_doi_cache.sqlite. 1,892 latest global assessments have no DOI from IUCN, the GBIF checklist or Wikidata.", counted.Detail);
     }
 
     // The count is made in the background. Until it is, the light must not claim there is nothing
@@ -145,21 +145,21 @@ public class PublicSiteProbeTests {
     public void Dois_not_checked_yet_is_backlog_with_the_count() {
         var r = PublicSiteProbes.DoiStep(Site() with { DoiCount = Dois(notChecked: 412) })!;
         Assert.Equal("backlog", r.Status);
-        Assert.Equal("Not checked yet: 412 of the 1,892 latest global assessments that have no DOI from IUCN's citation, the GBIF checklist or Wikidata.", r.Detail);
+        Assert.Equal("Not checked yet: 412 of the 1,892 latest global assessments that have no DOI from IUCN, the GBIF checklist or Wikidata.", r.Detail);
     }
 
     [Fact]
     public void Dois_all_checked_is_ok_with_what_was_found() {
         var r = PublicSiteProbes.DoiStep(Site() with { DoiCount = Dois() })!;
         Assert.Equal("ok", r.Status);
-        Assert.Equal("Checked the 1,892 latest global assessments that have no DOI from IUCN's citation, the GBIF checklist or Wikidata: found a DOI for 1,702 and none for 190.", r.Detail);
+        Assert.Equal("Checked the 1,892 latest global assessments that have no DOI from IUCN, the GBIF checklist or Wikidata: found a DOI for 1,702 and none for 190.", r.Detail);
     }
 
     [Fact]
     public void Dois_every_assessment_with_a_source_doi_is_ok() {
         var r = PublicSiteProbes.DoiStep(Site() with { DoiCount = Dois() with { WithoutSourceDoi = 0, Found = 0, NotFound = 0 } })!;
         Assert.Equal("ok", r.Status);
-        Assert.Equal("Every latest global assessment has a DOI from IUCN's citation, the GBIF checklist or Wikidata.", r.Detail);
+        Assert.Equal("Every latest global assessment has a DOI from IUCN, the GBIF checklist or Wikidata.", r.Detail);
     }
 
     // ---- site database ----

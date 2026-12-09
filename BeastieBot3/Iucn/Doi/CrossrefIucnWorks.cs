@@ -3,9 +3,11 @@ using System.Text.Json;
 using BeastieBot3.SiteBuild;
 using GbifDoi = BeastieBot3.Iucn.Gbif.IucnDoi;
 
-// Crossref's list of every DOI under IUCN's prefix 10.2305. IUCN registers its Red List DOIs with
-// Crossref (doi.org/ra/<doi> answers "Crossref"), and Crossref's REST API lists a prefix's works
-// 1,000 at a time with a cursor:
+// Crossref's list of every DOI under IUCN's prefix 10.2305. IUCN registered its Red List DOIs with
+// Crossref up to release 2026-1 (doi.org/ra/<doi> answers "Crossref"). From release 2026-2 IUCN
+// registers new DOIs with DataCite under 10.83278, which this list does not have; `iucn resolve-dois`
+// takes those from the CSV export's DOI list or checks them at doi.org. Crossref's REST API lists a
+// prefix's works 1,000 at a time with a cursor:
 //
 //   https://api.crossref.org/prefixes/10.2305/works?rows=1000&select=DOI,resource,title,created&cursor=*
 //

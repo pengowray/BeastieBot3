@@ -6,8 +6,9 @@ using BeastieBot3.SiteBuild;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
-// `iucn resolve-dois`: finds the DOIs of assessments that IUCN's citation text, GBIF's checklist
-// and Wikidata give none for, and saves them in the DOI cache (IucnDoiCacheStore).
+// `iucn resolve-dois`: finds the DOIs of assessments that the CSV export's DOI list, IUCN's citation
+// text, GBIF's checklist and Wikidata give none for, and saves them in the DOI cache
+// (IucnDoiCacheStore).
 //
 //   1. IucnDoiScopeReader lists the assessments in the scope with no DOI from those sources.
 //   2. Crossref's list of every DOI under IUCN's prefix (CrossrefIucnWorks, about 260 requests) is
@@ -16,7 +17,10 @@ using Spectre.Console.Cli;
 //      registered, for the name in the titles of new Wikidata items). An assessment whose DOI is
 //      in it is settled with no further request.
 //   3. For the rest, likely DOIs (IucnDoiCandidates) are checked one by one at doi.org's handle API
-//      until one exists (IucnDoiResolution). By default only assessments published in the year the
+//      until one exists (IucnDoiResolution). Crossref's list has only the 10.2305 DOIs; the 10.83278
+//      DOIs that IUCN registers with DataCite from release 2026-2 are in the export's DOI list, and
+//      the few assessments of those releases the list leaves out are checked at doi.org, which
+//      answers for DataCite DOIs too. By default only assessments published in the year the
 //      list was downloaded or the year before, or new in this release, are checked there
 //      (DoiOrgMode.Recent); the others are saved with no DOI and no lookups.
 //
@@ -27,7 +31,7 @@ using Spectre.Console.Cli;
 namespace BeastieBot3.Iucn.Doi;
 
 [CommandInfo("iucn resolve-dois", CommandKind.Mutates,
-    "Find the DOIs of IUCN Red List assessments that have no DOI in IUCN's citation, GBIF's checklist or Wikidata, and save them in Datastore:IUCN_doi_cache_sqlite. Looks each assessment up in Crossref's list of IUCN DOIs. For recent assessments missing from that list, checks likely DOIs at doi.org.",
+    "Find the DOIs of IUCN Red List assessments that have no DOI in the CSV export's DOI list, IUCN's citation, GBIF's checklist or Wikidata, and save them in Datastore:IUCN_doi_cache_sqlite. Looks each assessment up in Crossref's list of IUCN DOIs. For recent assessments missing from that list, checks likely DOIs at doi.org.",
     Rerun = RerunEffect.IdempotentAdd,
     RerunNote = "Skips assessments already checked. --recheck checks every assessment in the scope again, and --recheck-missing-after <DAYS> checks again the assessments whose last check, at least that many days ago, found no DOI.",
     ReportOnlyWith = new[] { "--status" },
@@ -149,7 +153,7 @@ internal sealed class IucnResolveDoisCommand : AsyncCommand<IucnResolveDoisComma
             GbifIucnChecklistReader.FindNewest(paths.GetGbifIucnDir()),
             paths.GetWikidataCachePath());
 
-        AnsiConsole.MarkupLineInterpolated($"[grey]Finding assessments in scope {scopeName} with no DOI from IUCN's citation, GBIF or Wikidata...[/]");
+        AnsiConsole.MarkupLineInterpolated($"[grey]Finding assessments in scope {scopeName} with no DOI from the export's DOI list, IUCN's citation, GBIF or Wikidata...[/]");
         var found = await Task.Run(() => IucnDoiScopeReader.Read(sources, scope,
             line => AnsiConsole.MarkupLineInterpolated($"[grey]  {line}[/]"), cancellationToken), cancellationToken).ConfigureAwait(false);
         foreach (var source in found.Skipped) {
@@ -333,6 +337,7 @@ internal sealed class IucnResolveDoisCommand : AsyncCommand<IucnResolveDoisComma
         var counts = found.Counts;
         var table = new Table().Title($"DOIs for scope {scopeName}, release {found.Release}").AddColumn("Assessments").AddColumn(new TableColumn("Count").RightAligned());
         table.AddRow("In scope", $"{counts.InScope:N0}");
+        table.AddRow("DOI in the export's DOI list", $"{counts.FromExport:N0}");
         if (found.GbifRead) {
             table.AddRow("DOI from GBIF's checklist", $"{counts.FromGbif:N0}");
         }
@@ -348,7 +353,7 @@ internal sealed class IucnResolveDoisCommand : AsyncCommand<IucnResolveDoisComma
         if (counts.NoPayload > 0) {
             table.AddRow("  of which with no cached API payload", $"{counts.NoPayload:N0}");
         }
-        table.Caption("Each assessment is counted once, under the first source with a DOI for it: GBIF's checklist, then Wikidata, then IUCN's citation.");
+        table.Caption("Each assessment is counted once, under the first source with a DOI for it: the export's DOI list, GBIF's checklist, Wikidata, then IUCN's citation.");
         AnsiConsole.Write(table);
         if (listing?.CompletedAtUtc is { } completed) {
             AnsiConsole.MarkupLineInterpolated($"Crossref's list of IUCN DOIs: downloaded {completed:yyyy-MM-dd HH:mm} UTC, {crossrefWorks:N0} assessment DOIs.");

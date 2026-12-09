@@ -5,7 +5,8 @@ using Microsoft.Data.Sqlite;
 // The DOI cache written by `iucn resolve-dois` (Datastore:IUCN_doi_cache_sqlite, default
 // iucn_doi_cache.sqlite). Tables:
 //
-//   doi_check          one row per assessment checked: the DOI found, or NULL when none was found.
+//   doi_check          one row per assessment checked: the DOI found (10.2305, or 10.83278 from
+//                      release 2026-2 on), or NULL when none was found.
 //                      candidates_tried counts the doi.org lookups made for it (0 when Crossref's
 //                      list of IUCN DOIs had it). Read by other commands; keep its columns as they are.
 //   doi_check_detail   how each doi_check row was decided: found_by ("crossref" or "doi.org"), the

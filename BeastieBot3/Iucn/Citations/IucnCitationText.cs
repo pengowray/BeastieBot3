@@ -21,8 +21,9 @@ internal static class IucnCitationText {
     public static string StripAccessedOn(string citation) =>
         AccessedOnPattern.Replace(citation ?? string.Empty, string.Empty).Trim();
 
-    /// The DOI a citation links to ("10.2305/IUCN.UK.2025-2.RLTS.T22732931A250382422.en"), or null.
-    /// The DOI's own last segment is ".en"/".es"; a dot after that is the sentence's.
+    /// The DOI a citation links to ("10.2305/IUCN.UK.2025-2.RLTS.T22732931A250382422.en", or from
+    /// release 2026-2 "10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385" with no language), or null.
+    /// A dot after the DOI is the sentence's.
     public static string? ExtractDoi(string? citation) {
         if (string.IsNullOrWhiteSpace(citation)) return null;
         var match = DoiPattern.Match(citation);

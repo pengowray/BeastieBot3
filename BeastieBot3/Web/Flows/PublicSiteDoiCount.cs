@@ -11,9 +11,9 @@ using BeastieBot3.Iucn.Gbif;
 using Microsoft.Data.Sqlite;
 
 // The count behind the light of the public site workflow's DOI step: of the latest global
-// assessments with no DOI from IUCN's citation, the GBIF checklist or Wikidata (the assessments
-// `iucn resolve-dois` works on with its default --scope), how many the DOI cache has checked, and
-// what it found. These are the numbers `iucn resolve-dois --status` prints.
+// assessments with no DOI from IUCN (its citation text or the export's DOI list), the GBIF
+// checklist or Wikidata (the assessments `iucn resolve-dois` works on with its default --scope),
+// how many the DOI cache has checked, and what it found. These are the numbers `iucn resolve-dois --status` prints.
 //
 // The count has two parts with very different costs:
 //   1. Which assessments have no DOI from those sources. IucnDoiScopeReader decides that, the same
@@ -41,7 +41,7 @@ public sealed record SiteDoiCount {
     public required string Release { get; init; }
     /// Latest global assessments in the CSV export.
     public int InScope { get; init; }
-    /// Of those, the assessments with no DOI from IUCN's citation, the GBIF checklist or Wikidata.
+    /// Of those, the assessments with no DOI from IUCN (its citation text or the export's DOI list), the GBIF checklist or Wikidata.
     public int WithoutSourceDoi { get; init; }
     /// Of those, the assessments the DOI cache found a DOI for.
     public int Found { get; init; }
@@ -150,8 +150,8 @@ public static class SiteDoiCountReader {
     }
 
     /// <summary>
-    /// Part 1, on the calling thread: the latest global assessments with no DOI from IUCN's
-    /// citation, the GBIF checklist or Wikidata. A failure is kept in the result, never thrown.
+    /// Part 1, on the calling thread: the latest global assessments with no DOI from IUCN (its
+    /// citation text or the export's DOI list), the GBIF checklist or Wikidata. A failure is kept in the result, never thrown.
     /// </summary>
     internal static TargetCount CountTargets(PublicSitePaths paths, string fastKey, string slowKey, DateTime nowUtc) {
         try {

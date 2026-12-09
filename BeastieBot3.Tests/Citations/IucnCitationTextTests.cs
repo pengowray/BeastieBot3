@@ -20,4 +20,12 @@ public class IucnCitationTextTests {
         Assert.Null(IucnCitationText.ExtractDoi("BirdLife International 2025. Turdoides leucopygia. The IUCN Red List of Threatened Species 2025: e.T22716443A280957797. Accessed on 18 August 2026."));
         Assert.Null(IucnCitationText.ExtractDoi(null));
     }
+
+    [Fact]
+    public void ExtractDoi_ReadsA10_83278DoiWithNoLanguage() {
+        // From release 2026-2 IUCN registers DOIs with DataCite under 10.83278, with no language.
+        Assert.Equal(
+            "10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385",
+            IucnCitationText.ExtractDoi("Hoffmann, M. 2026. Lupulella mesomelas. The IUCN Red List of Threatened Species 2026: e.T3755A302397385. https://dx.doi.org/10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385. Accessed on 4 December 2026."));
+    }
 }

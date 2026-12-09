@@ -130,7 +130,45 @@ public sealed class IucnDoiScopeReaderTests : IDisposable {
         Assert.Equal(1, result.Counts.HistoryUnpublished);
     }
 
+    [Fact]
+    public void TheExportsDoiList_SettlesAssessmentsWhoseDoiFits() {
+        AddExportDois(Path.Combine(_dir, "IUCN_2026-1.sqlite"), [
+            (104, 4, "https://dx.doi.org/10.83278/IUCN.UK.2026-2.RLTS.T4A104"),
+            // Written in lower case in the 2026-2 export.
+            (107, 7, "https://dx.doi.org/10.83278/iucn.uk.2026-2.rlts.t7a107"),
+            // The errata version 103 keeps the DOI of the assessment it replaced, 90.
+            (103, 3, "https://dx.doi.org/10.2305/IUCN.UK.2016-2.RLTS.T3A90.en"),
+            // A DOI naming another assessment does not count.
+            (105, 5, "https://dx.doi.org/10.2305/IUCN.UK.2020-1.RLTS.T5A999.en"),
+        ]);
+        var result = Read(Sources(), DoiScope.LatestGlobal);
+
+        Assert.Equal(3, result.Counts.FromExport);
+        Assert.Equal(1, result.Counts.FromWikidata);
+        Assert.Equal(1, result.Counts.FromCitation);
+        Assert.Equal(new long[] { 105 }, result.Targets.Select(t => t.AssessmentId));
+    }
+
+    [Fact]
+    public void History_TakesDoisFromThePreviousExportsDoiList() {
+        AddExportDois(Path.Combine(_dir, "IUCN_2025-2.sqlite"), [
+            (90, 3, "https://dx.doi.org/10.2305/IUCN.UK.2016-1.RLTS.T3A90.es"),
+        ]);
+        var result = Read(Sources(), DoiScope.History);
+
+        Assert.Empty(result.Targets);
+        Assert.Equal(1, result.Counts.FromExport);
+    }
+
     // ------------------------------------------------------------ fixtures
+
+    private static void AddExportDois(string path, (long Aid, long Tid, string Doi)[] rows) {
+        using var connection = Create(path);
+        Execute(connection, "CREATE TABLE export_dois (import_id INTEGER, assessmentId INTEGER, scientificName TEXT, taxonId INTEGER, doi TEXT)");
+        foreach (var row in rows) {
+            Execute(connection, "INSERT INTO export_dois VALUES (1, @a, NULL, @t, @d)", ("@a", row.Aid), ("@t", row.Tid), ("@d", row.Doi));
+        }
+    }
 
     private static void Execute(SqliteConnection connection, string sql, params (string Name, object? Value)[] parameters) {
         using var command = connection.CreateCommand();

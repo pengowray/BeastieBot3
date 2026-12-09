@@ -1047,7 +1047,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "site-resolve-dois",
                     Title = "Find missing DOIs",
-                    Description = "`iucn resolve-dois` finds DOIs for assessments that have no DOI from IUCN's citation text, the GBIF checklist or Wikidata. It looks each assessment up in Crossref's list of IUCN DOIs, and for recent assessments that are not in that list, it checks likely DOIs at doi.org. It saves the results in the DOI cache (Datastore:IUCN_doi_cache_sqlite), which `site build-db` reads.",
+                    Description = "`iucn resolve-dois` finds DOIs for assessments that have no DOI from IUCN (its citation text or the CSV export's DOI list), the GBIF checklist or Wikidata. It looks each assessment up in Crossref's list of IUCN DOIs, and for recent assessments that are not in that list, it checks likely DOIs at doi.org. It saves the results in the DOI cache (Datastore:IUCN_doi_cache_sqlite), which `site build-db` reads.",
                     Commands = new[] { "iucn resolve-dois", "iucn resolve-dois --scope latest-regional", "iucn resolve-dois --status" },
                     // The GBIF checklist is read when it is there, so it is not an input: a missing
                     // input blocks the step.

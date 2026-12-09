@@ -139,7 +139,7 @@ public static class PublicSiteProbes {
 
     // ---- DOIs ----
 
-    private const string OtherSources = "IUCN's citation, the GBIF checklist or Wikidata";
+    private const string OtherSources = "IUCN, the GBIF checklist or Wikidata";
 
     // "todo" without a DOI cache, "backlog" while some of the assessments that need a DOI have no
     // result in it, "ok" once every one has. Null (the step shows its last run) until the background

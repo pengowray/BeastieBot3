@@ -17,6 +17,18 @@ public class DoiHttpTests {
     }
 
     [Fact]
+    public void Interpret_DataCiteDoi_ExistsWithItsUrl() {
+        // doi.org's answer for a DOI registered with DataCite (checked 2026-12-09).
+        const string doi = "10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385";
+        var body = $$$"""{"responseCode":1,"handle":"{{{doi}}}","values":[{"index":1,"type":"URL","data":{"format":"string","value":"https://www.iucnredlist.org/species/3755/302397385"},"ttl":86400,"timestamp":"2026-12-04T14:07:37Z"}]}""";
+        var result = DoiHandleClient.Interpret(doi, 200, body);
+        Assert.Equal(DoiHandleStatus.Exists, result.Status);
+        Assert.Equal("https://www.iucnredlist.org/species/3755/302397385", result.Url);
+        Assert.Equal("https://doi.org/api/handles/10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385?type=URL",
+            new DoiHandleClient(new PoliteHttpGetter(new HttpClient(), TimeSpan.Zero)).UrlFor(doi));
+    }
+
+    [Fact]
     public void Interpret_NotFound() {
         var result = DoiHandleClient.Interpret(PolarBear, 404, """{"responseCode":100,"handle":"x"}""");
         Assert.Equal(DoiHandleStatus.NotFound, result.Status);

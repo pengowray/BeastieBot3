@@ -21,7 +21,7 @@ using GbifDoi = BeastieBot3.Iucn.Gbif.IucnDoi;
 
 namespace BeastieBot3.Iucn.Doi;
 
-/// One assessment that has no DOI from IUCN's citation text, GBIF or Wikidata.
+/// One assessment that has no DOI from the export's DOI list, IUCN's citation text, GBIF or Wikidata.
 internal sealed record DoiTarget {
     public required long AssessmentId { get; init; }
     public required long TaxonId { get; init; }

@@ -26,7 +26,7 @@ public class IucnDoiCandidatesTests {
     [InlineData(2018, "2018-2,2018-1,2018")]
     [InlineData(2023, "2023-1")]
     [InlineData(2025, "2025-2,2025-1")]
-    [InlineData(2026, "2026-1,2026-2,2026-3")]
+    [InlineData(2026, "2026-2,2026-1,2026-3")]
     [InlineData(2027, "2027-1,2027-2,2027-3")]
     public void ReleasesFor_ListsTheYearsReleasesMostCommonFirst(int year, string expected) {
         Assert.Equal(expected.Split(','), IucnDoiCandidates.ReleasesFor(year));
@@ -90,6 +90,30 @@ public class IucnDoiCandidatesTests {
         var dois = Dois(Request(2026) with { NewInRelease = "2026-1" });
         Assert.Equal("10.2305/IUCN.UK.2026-1.RLTS.T22823A14871490.en", dois[0]);
         Assert.Equal(3, dois.Count);
+    }
+
+    [Fact]
+    public void For_NewIn2026_2_TriesThe10_83278DoiFirst_WithNoLanguage() {
+        var dois = Dois(Request(2026, 3755, 302397385) with { NewInRelease = "2026-2", Language = "es" });
+        Assert.Equal(new[] {
+            "10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385",
+            "10.2305/IUCN.UK.2026-1.RLTS.T3755A302397385.es",
+            "10.83278/IUCN.UK.2026-3.RLTS.T3755A302397385",
+        }, dois);
+    }
+
+    [Theory]
+    [InlineData("2026-2", true)]
+    [InlineData("2026-3", true)]
+    [InlineData("2027-1", true)]
+    [InlineData("2027", true)]
+    [InlineData("2026-1", false)]
+    [InlineData("2026", false)]
+    [InlineData("2016-3", false)]
+    [InlineData("2008", false)]
+    [InlineData("x", false)]
+    public void IsDataCiteRelease_From2026_2(string release, bool expected) {
+        Assert.Equal(expected, IucnDoiCandidates.IsDataCiteRelease(release));
     }
 
     [Fact]

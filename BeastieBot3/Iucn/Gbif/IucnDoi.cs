@@ -3,7 +3,8 @@ using System.Text.RegularExpressions;
 
 // DOIs and assessment page URLs of IUCN Red List assessments, as they appear in citation text:
 // "... The IUCN Red List of Threatened Species 2013: https://doi.org/10.2305/IUCN.UK.2013-1.RLTS.T133722A512509.en"
-// and "https://www.iucnredlist.org/species/133722/512509". The DOI names the taxon id and the
+// and "https://www.iucnredlist.org/species/133722/512509". DOIs from release 2026-2 are under
+// 10.83278 and have no language suffix ("10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385"). The DOI names the taxon id and the
 // assessment id after "RLTS.T"; for an errata version published 2015 to 2018 the assessment id is
 // the predecessor's, so the two ids can differ from the assessment page's.
 

@@ -3,13 +3,20 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using BeastieBot3.Iucn.Gbif;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.SiteBuild;
 using Microsoft.Data.Sqlite;
 using TaxaHeader = BeastieBot3.SiteBuild.IucnAssessmentHeader;
 
 // Finds the assessments `iucn resolve-dois` works on: those in the chosen scope that have no DOI from
-// IUCN's citation text, GBIF's checklist or Wikidata (the sources `site build-db` uses, checked the
-// same way by IucnDoiSelector). Every source database is opened read-only.
+// the CSV export's DOI list, IUCN's citation text, GBIF's checklist or Wikidata (the sources
+// `site build-db` uses, checked the same way by IucnDoiSelector). Every source database is opened
+// read-only.
+//
+// The export's DOI list (export_dois, in exports since 2026-2) is IUCN's own DOI for nearly every
+// current assessment (187,996 of 201,722 in 2026-2), including the 10.83278 DOIs that Crossref's
+// list does not have. The previous release's list gives the DOIs of assessments that were current
+// then (the history scope).
 //
 // Scopes:
 //   latest-global    the CSV export's assessments whose scopes include Global, including
@@ -20,8 +27,8 @@ using TaxaHeader = BeastieBot3.SiteBuild.IucnAssessmentHeader;
 //                    export: earlier assessments (168,971 in 2026-1) and a few for taxa the export
 //                    leaves out. Unpublished drafts (no year published) are left out.
 //
-// Reading order keeps the cost down: an assessment whose GBIF or Wikidata DOI names its own ids is
-// settled without reading its payload. The others' cached /api/v4/assessment payloads are read in
+// Reading order keeps the cost down: an assessment whose export, GBIF or Wikidata DOI names its own
+// ids is settled without reading its payload. The others' cached /api/v4/assessment payloads are read in
 // row order and parsed (IucnCitationPartsParser) for the citation's DOI, the year published and the
 // errata and amended years. An assessment with no cached payload (the CSV's subpopulations) keeps
 // the CSV's year and has no errata or amended year.
@@ -49,6 +56,7 @@ internal sealed record DoiScopeSources(
 
 internal sealed class DoiScopeCounts {
     public int InScope { get; set; }
+    public int FromExport { get; set; }
     public int FromCitation { get; set; }
     public int FromGbif { get; set; }
     public int FromWikidata { get; set; }
@@ -170,6 +178,17 @@ internal static class IucnDoiScopeReader {
             }
             report($"Read the {previousRelease} CSV export: {previousLanguages.Count:N0} assessments.");
         }
+        // The export's DOI lists: the current release's, then the previous release's.
+        var exportDois = ReadExportDois(sources.IucnDatabase, csv.Keys.ToHashSet(), cancellationToken);
+        if (sources.PreviousIucnDatabase is { } previousDoisPath && File.Exists(previousDoisPath)) {
+            foreach (var (id, doi) in ReadExportDois(previousDoisPath, previousLanguages.Keys.ToHashSet(), cancellationToken)) {
+                exportDois.TryAdd(id, doi);
+            }
+        }
+        if (exportDois.Count > 0) {
+            report($"Read the CSV exports' DOI lists: {exportDois.Count:N0} assessments with a DOI.");
+        }
+
         var pinsNewAssessments = previousRelease is not null
             && ReleaseKey(previousRelease) is { } previousKey && ReleaseKey(release) is { } currentKey
             && previousKey.CompareTo(currentKey) < 0;
@@ -274,6 +293,10 @@ internal static class IucnDoiScopeReader {
         // 5. Settle what GBIF or Wikidata gives for the assessment's own ids, then read payloads.
         var needPayload = new Dictionary<long, Candidate>();
         foreach (var item in inScope) {
+            if (exportDois.TryGetValue(item.AssessmentId, out var exportDoi) && NamesOwnIds(exportDoi, item)) {
+                counts.FromExport++;
+                continue;
+            }
             string? gbifDoi = gbif.TryGetValue(item.TaxonId, out var g) && g.AssessmentId == item.AssessmentId ? g.Doi : null;
             if (NamesOwnIds(gbifDoi, item)) {
                 counts.FromGbif++;
@@ -314,7 +337,7 @@ internal static class IucnDoiScopeReader {
                 var predecessors = headersByTaxon.TryGetValue(item.TaxonId, out var headers)
                     ? IucnTaxaHeaders.PredecessorIds(headers, assessmentId)
                     : Array.Empty<long>();
-                var target = FromPayload(item, value, predecessors, gbif, wikidata, counts);
+                var target = FromPayload(item, value, predecessors, exportDois, gbif, wikidata, counts);
                 if (target is not null) {
                     targets.Add(target);
                 }
@@ -339,10 +362,11 @@ internal static class IucnDoiScopeReader {
         return result;
     }
 
-    // The payload's citation DOI, or GBIF's or Wikidata's DOI checked against the payload's errata
-    // year and predecessors; when none fits, the assessment is a target.
+    // The payload's citation DOI, or the export's, GBIF's or Wikidata's DOI checked against the
+    // payload's errata year and predecessors; when none fits, the assessment is a target. An errata
+    // version published 2015 to 2018 has its predecessor's DOI in the export too.
     private static DoiTarget? FromPayload(Candidate item, object value, IReadOnlyList<long> predecessors,
-        Dictionary<long, (long? AssessmentId, string Doi)> gbif, Dictionary<long, List<string>> wikidata, DoiScopeCounts counts) {
+        Dictionary<long, string> exportDois, Dictionary<long, (long? AssessmentId, string Doi)> gbif, Dictionary<long, List<string>> wikidata, DoiScopeCounts counts) {
         IucnCitationParse parse;
         try {
             using var document = value switch {
@@ -359,12 +383,18 @@ internal static class IucnDoiScopeReader {
             counts.CitationUnreadable++;
             return TargetOf(item, null, predecessors) with { HasPayload = true };
         }
-        // Counted in the same order as before the payload was read: GBIF, Wikidata, then the citation.
+        // Counted in the same order as before the payload was read: the export, GBIF, Wikidata, then
+        // the citation. The export's DOI goes in as Select's citation DOI, since both are IUCN's.
+        exportDois.TryGetValue(item.AssessmentId, out var exportDoi);
         string? gbifDoi = gbif.TryGetValue(item.TaxonId, out var g) && g.AssessmentId == item.AssessmentId ? g.Doi : null;
         wikidata.TryGetValue(item.AssessmentId, out var wikidataDois);
-        var choice = IucnDoiSelector.Select(parts, citationDoi: null, gbifDoi, wikidataDois, predecessors);
+        var choice = IucnDoiSelector.Select(parts, exportDoi, gbifDoi, wikidataDois, predecessors);
         if (choice.Doi is not null) {
-            if (choice.Source == BeastieBot3.Shared.Wikitext.DoiSource.Gbif) counts.FromGbif++; else counts.FromWikidata++;
+            switch (choice.Source) {
+                case BeastieBot3.Shared.Wikitext.DoiSource.Citation: counts.FromExport++; break;
+                case BeastieBot3.Shared.Wikitext.DoiSource.Gbif: counts.FromGbif++; break;
+                default: counts.FromWikidata++; break;
+            }
             return null;
         }
         if (parts.Doi is not null) {
@@ -389,6 +419,11 @@ internal static class IucnDoiScopeReader {
 
     private static bool NamesOwnIds(string? doi, Candidate item) =>
         IucnDoiSelector.TryParse(doi) is { } parsed && parsed.TaxonId == item.TaxonId && parsed.AssessmentId == item.AssessmentId;
+
+    private static Dictionary<long, string> ReadExportDois(string path, IReadOnlySet<long> assessmentIds, CancellationToken cancellationToken) {
+        using var connection = SiteIucnCsvReader.OpenReadOnly(path);
+        return IucnExportAssessmentDetails.ReadDois(connection, assessmentIds, cancellationToken);
+    }
 
     private static void ReadWikidataDois(string path, Dictionary<long, List<string>> into) {
         using var connection = SiteIucnCsvReader.OpenReadOnly(path);

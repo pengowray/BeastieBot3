@@ -128,6 +128,18 @@ public class IucnDoiResolutionTests {
     }
 
     [Fact]
+    public async Task Probe_NewIn2026_2_FindsThe10_83278Doi() {
+        // Lupulella mesomelas, new in 2026-2: IUCN registered its DOI with DataCite, with no language.
+        var target = Target(3755, 302397385, 2026) with { NewInRelease = "2026-2" };
+        var lookup = new FakeLookup(new() { ["10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385"] = "https://www.iucnredlist.org/species/3755/302397385" });
+        var result = await IucnDoiResolution.ProbeAsync(target, IucnDoiCandidates.For(target.CandidateRequest()), lookup, () => Now, CancellationToken.None);
+
+        Assert.True(result.Complete);
+        Assert.Equal("10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385", result.Doi);
+        Assert.Equal(1, result.Tried);
+    }
+
+    [Fact]
     public async Task Probe_NothingExists_IsCompleteWithNoDoi() {
         var target = Target(1, 2, 2019);
         var result = await IucnDoiResolution.ProbeAsync(target, IucnDoiCandidates.For(target.CandidateRequest()), new FakeLookup(new()), () => Now, CancellationToken.None);

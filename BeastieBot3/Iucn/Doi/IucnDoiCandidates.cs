@@ -1,8 +1,15 @@
 using System.Globalization;
+using BeastieBot3.SiteBuild;
 
 // The DOIs an assessment may have, most likely first, for checking one by one at doi.org.
 //
-// An IUCN Red List DOI is 10.2305/IUCN.UK.<release>.RLTS.T<taxon id>A<assessment id>.<language>.
+// An IUCN Red List DOI is 10.2305/IUCN.UK.<release>.RLTS.T<taxon id>A<assessment id>.<language>
+// up to release 2026-1, registered with Crossref. From release 2026-2 IUCN registers DOIs with
+// DataCite under 10.83278, with no language: 10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385. Every
+// assessment new in the 2026-2 export with a DOI has a 10.83278 DOI naming 2026-2, and no 10.83278
+// DOI names an earlier release, so the prefix follows from the release (Doi). doi.org's handle API
+// answers for DataCite DOIs in the same way as for Crossref DOIs.
+//
 // The release is the Red List version the assessment was first published in, which is not in the
 // API payload or the CSV export, and assessment ids overlap between the releases of one year. So
 // the candidates are the releases of the assessment's year published, ordered by how many known
@@ -29,7 +36,7 @@ using System.Globalization;
 //   2023          2023-1 330
 //   2024          2024-2 1,087; 2024-1 381
 //   2025          2025-2 752; 2025-1 351
-//   2026          2026-1 753
+//   2026          2026-2 7,358; 2026-1 5,593 (the 2026-2 export's DOI list, December 2026)
 //
 // For 2026 and later years the releases not yet seen are added after the known ones (up to -3),
 // since a new release can be published at any time.
@@ -45,8 +52,9 @@ using System.Globalization;
 //   - A release the local CSV exports pin goes first: an assessment id in this release's CSV but
 //     not the previous release's was new in this release.
 //
-// The language suffix is the CSV export's language for the assessment: English en, Spanish es,
-// Portuguese pt, French fr. It matched the DOI's suffix for all 24,538 assessments checked.
+// The language suffix of a 10.2305 DOI is the CSV export's language for the assessment: English en,
+// Spanish es, Portuguese pt, French fr. It matched the DOI's suffix for all 24,538 assessments
+// checked. A 10.83278 DOI has no language suffix.
 
 namespace BeastieBot3.Iucn.Doi;
 
@@ -102,7 +110,7 @@ internal static class IucnDoiCandidates {
         [2023] = ["2023-1"],
         [2024] = ["2024-2", "2024-1"],
         [2025] = ["2025-2", "2025-1"],
-        [2026] = ["2026-1"],
+        [2026] = ["2026-2", "2026-1"],
     };
 
     /// The release tokens of one year, most likely first.
@@ -149,8 +157,25 @@ internal static class IucnDoiCandidates {
         return null;
     }
 
+    /// The first release whose DOIs IUCN registered with DataCite under 10.83278.
+    public const string FirstDataCiteRelease = "2026-2";
+
+    /// Whether DOIs naming this release are under 10.83278 (2026-2 and later) rather than 10.2305.
+    /// A bare year ("2026") counts as before 2026-2.
+    public static bool IsDataCiteRelease(string release) {
+        var year = YearOf(release);
+        if (year is null) return false;
+        if (year > 2026) return true;
+        if (year < 2026 || release.Length == 4) return false;
+        return int.TryParse(release.AsSpan(5), NumberStyles.None, CultureInfo.InvariantCulture, out var number) && number >= 2;
+    }
+
+    /// The DOI of an assessment in a release: 10.2305/IUCN.UK.{release}.RLTS.T{taxon}A{assessment}.{language}
+    /// up to 2026-1, 10.83278/IUCN.UK.{release}.RLTS.T{taxon}A{assessment} from 2026-2.
     public static string Doi(string release, long taxonId, long assessmentId, string language) =>
-        string.Create(CultureInfo.InvariantCulture, $"10.2305/IUCN.UK.{release}.RLTS.T{taxonId}A{assessmentId}.{language}");
+        IsDataCiteRelease(release)
+            ? string.Create(CultureInfo.InvariantCulture, $"{IucnDoi.DataCitePrefix}/IUCN.UK.{release}.RLTS.T{taxonId}A{assessmentId}")
+            : string.Create(CultureInfo.InvariantCulture, $"{IucnDoi.CrossrefPrefix}/IUCN.UK.{release}.RLTS.T{taxonId}A{assessmentId}.{language}");
 
     /// Whether an errata version published this year kept its predecessor's DOI (2015 to 2018).
     public static bool ErrataKeepsPredecessorDoi(int? errataYear) => errataYear is >= 2015 and <= 2018;
