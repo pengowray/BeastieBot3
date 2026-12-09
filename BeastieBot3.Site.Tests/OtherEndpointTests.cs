@@ -168,6 +168,8 @@ public sealed class OtherEndpointTests(SiteFactory factory) : IClassFixture<Site
             + "IUCN's CSV download, GBIF or Wikidata. For recent assessments missing from Crossref's list, this site checks possible DOIs at doi.org.", text);
         Assert.Contains("DOIs checked on various dates up to 30 September 2026", text);
         Assert.Contains("IUCN's citation text or IUCN's CSV download, which together have a DOI for about 93% of latest assessments", text);
+        Assert.Contains("By default, |access-date= is the date this site downloaded the details of the assessment from the IUCN Red List API, "
+            + "between 18 August and 1 September 2026. If you check", text);
         Assert.DoesNotContain("subpopulation assessments have no citation", text);
 
         // Citations with links to the material.

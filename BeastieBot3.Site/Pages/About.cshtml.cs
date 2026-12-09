@@ -28,6 +28,13 @@ public sealed class AboutModel : PageModel {
     /// ("9 December 2026"); null when every assessment's details came from the API.
     public int? ExportDetailsCount { get; private set; }
     public string? ExportDetailsDate { get; private set; }
+
+    /// The end of the access-date sentence, after "the date this site downloaded the details of the
+    /// assessment": where the details came from and when.
+    public string AccessDateSources => ExportDetailsDate is not null
+        ? ": " + (ApiDateRange is null ? "" : $"a date {ApiDateRange} for details from the IUCN Red List API, or ")
+            + $"{ExportDetailsDate} for details from IUCN's CSV download"
+        : " from the IUCN Red List API" + (ApiDateRange is null ? "" : ", " + ApiDateRange);
     public string? GbifVersion { get; private set; }
     public string? ColRelease { get; private set; }
     /// The GBIF Backbone Taxonomy's date ("28 August 2023"), its recommended citation and its DOI

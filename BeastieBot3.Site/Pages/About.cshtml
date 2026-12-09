@@ -338,7 +338,7 @@
     </ol>
     <p>A note under the citation says when the DOI came from GBIF, Wikidata, Crossref or doi.org, or when no DOI was found. {{cite iucn}} works without a DOI.</p>
     <p>Since version 2026-2, IUCN's new DOIs start with 10.83278 instead of 10.2305 and have no language ending such as ".en". {{cite iucn}} accepts these DOIs since 6 December 2026.</p>
-    <p><strong>Access date.</strong> By default, <code>|access-date=</code> is the date this site downloaded the details of the assessment@if (Model.ExportDetailsDate is not null) {<text>: @(Model.ApiDateRange is null ? "" : "a date " + Model.ApiDateRange + " for details from the IUCN Red List API, or ")@Model.ExportDetailsDate for details from IUCN's CSV download</text>} else {<text> from the IUCN Red List API@(Model.ApiDateRange is null ? "" : ", " + Model.ApiDateRange)</text>}. If you check the assessment on the IUCN Red List website yourself, choose today's date. This site gives today's date in UTC. You can also leave the access date out.</p>
+    <p><strong>Access date.</strong> By default, <code>|access-date=</code> is the date this site downloaded the details of the assessment@(Model.AccessDateSources). If you check the assessment on the IUCN Red List website yourself, choose today's date. This site gives today's date in UTC. You can also leave the access date out.</p>
     <p><strong>Citation options.</strong> On the English Wikipedia choice of each taxon's Citations tab you can choose:</p>
     <ul>
         <li>the author format: <code>|author=Surname, I.</code> with <code>|author2=</code>, <code>|author3=</code> and so on, which most articles use, or <code>|last1=</code> and <code>|first1=</code>, which the {{cite iucn}} documentation shows</li>
