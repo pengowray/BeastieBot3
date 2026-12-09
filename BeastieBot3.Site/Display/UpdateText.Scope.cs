@@ -34,6 +34,14 @@ public static partial class UpdateText {
             : $"Subspecies and varieties are not compared or listed as missing: the wikitext includes only {Count(r.Infra)} of the {Count(r.InfraInScope)} in {group}.";
     }
 
+    // Other groups the wikitext may be a list of (ListScopeResult.Alternatives).
+    public const string AlternativesIntro = "The wikitext may be a list of a different group:";
+    public static string AlternativeButton(GroupRow group) => $"Compare with {GroupList.HeadingText(group)}";
+    /// "81 of 81 species in the wikitext, plus 2 species outside Family Dasyuridae".
+    public static string AlternativeCounts(ScopeAlternative a) => a.Outside == 0
+        ? $"{Count(a.Listed)} of {Count(a.Group.SpeciesCount)} species in the wikitext"
+        : $"{Count(a.Listed)} of {Count(a.Group.SpeciesCount)} species in the wikitext, plus {Count(a.Outside)} species outside {GroupList.HeadingText(a.Group)}";
+
     public const string ScopeChooseLabel = "Compare with";
     public const string ScopeChooseButton = "Compare";
     public const string CategoriesChooseLabel = "Red List categories";

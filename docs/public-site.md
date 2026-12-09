@@ -2511,6 +2511,18 @@ colspan and rowspan; `StatusUpdater` decides the edits, and `StatusTaxonResolver
     compared with order Dasyuromorphia (`ListScope.GroupOf`, which also gives each section's group in
     `ListSections`). The reader can choose a group above it, or below it when that group holds
     half the listed taxa (form field `scope`, "rank/name").
+  - Other groups the text may be a list of are offered as buttons under the choices ("The wikitext
+    may be a list of a different group:", `ListScopeResult.Alternatives`; none for a comparison in
+    one area or with chosen categories). A group of the path is offered when the text lists at least
+    half its species and it holds 95% of the listed species (80% when the comparison is partial: List
+    of Corvus species is compared with family Corvidae and offers genus Corvus, 45 of its 46
+    species). A group below the compared group may hold the same listed species; a group above it
+    must hold more, and the text must list at least half of its species outside the compared group,
+    so List of dasyuromorphs offers family Dasyuridae and, compared with Dasyuridae, the order, but
+    List of Croton species (7 species that IUCN places in other genera) does not offer subfamily
+    Crotonoideae. Of groups that hold the same listed species, only the deepest is offered. Of the
+    2,008 cached Wikipedia lists with a comparison, 67 get an offer in December 2026, 52 of them
+    with a partial comparison.
   - Categories: when every code the text writes (5 or more) is one category, or all are CR, EN or
     VU, or all EX or EW, only taxa in those categories are compared. A text with no codes is
     compared in the category (or with the threatened categories) that 80% of its species are in

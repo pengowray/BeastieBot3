@@ -83,6 +83,17 @@
     @if (r.Partial && Model.AddMissing) {
         <p>@UpdateText.AddMissingPartial</p>
     }
+    @if (r.Alternatives.Count > 0) {
+        @* After the "Compare with" select: the form's last scope value is the one used. *@
+        <div class="update-scope-alternatives">
+            <p>@UpdateText.AlternativesIntro</p>
+            <ul>
+                @foreach (var a in r.Alternatives) {
+                    <li><button type="submit" form="update-form" name="@UpdateModel.ScopeField" value="@ListScope.Key(a.Group)">@UpdateText.AlternativeButton(a.Group)</button> <span>@UpdateText.AlternativeCounts(a)</span></li>
+                }
+            </ul>
+        </div>
+    }
     @if (r.Missing is { } missing) {
         @if (missing.Count == 0) {
             <p>@UpdateText.MissingNone</p>

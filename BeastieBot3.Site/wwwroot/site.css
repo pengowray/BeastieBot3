@@ -1937,6 +1937,34 @@ th.num {
     max-width: 100%;
 }
 
+/* Other groups the wikitext may be a list of: a button that compares with the group, then its counts,
+   one group per row, with the counts of two groups lined up. On a phone the counts go under the button. */
+.update-scope-alternatives p {
+    margin: 0.8rem 0 0.3rem;
+}
+.update-scope-alternatives ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: max-content auto;
+    justify-items: start;
+    align-items: center;
+    gap: 0.4rem 0.6rem;
+}
+.update-scope-alternatives li {
+    display: contents;
+}
+@media (max-width: 40rem) {
+    .update-scope-alternatives ul {
+        grid-template-columns: 1fr;
+        row-gap: 0.2rem;
+    }
+    .update-scope-alternatives li > span {
+        margin-bottom: 0.4rem;
+    }
+}
+
 /* The rebuilt list's report and choices: one choice per line, the rank checkboxes in a row. */
 .update-rebuild {
     margin: 0.5rem 0 1.25rem;
