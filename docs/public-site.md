@@ -233,23 +233,60 @@ Rules the site depends on (pinned by `SiteDbBuildTests` and the site tests):
   empty notes as markup such as `<em><br/></em>`), 0 when it has none, and NULL when the payload is
   not cached. The notes are narrative text, so the database holds only this flag. In the build of
   3 October 2026, 93,587 of the 366,258 assessments have notes.
-- `notes_taxon` (schema 29) lists the other taxa in the release named in the taxonomic notes of a
-  taxon's global assessments, one row per assessment whose notes name the taxon (`SiteNotesTaxa`).
-  The taxon may be in the release or not: an old id's notes often name the taxa it was split into.
-  Only the names are read from the notes: `TaxonomicNotesNames` takes the text in italics (`<i>`,
-  `<em>`) that is a whole name ("Cebuella pygmaea niveiventris", "Callithrix (Cebuella) pygmaea")
-  or a name with the genus, or the genus and species, abbreviated ("C. niveiventris", "C. p.
-  niveiventris"), which it expands from the latest whole name with those initials (before the first
-  one, from the assessed taxon's own name). A name is the taxon in the release, in the same kingdom,
-  with that scientific name (rank markers ignored), else the one taxon whose IUCN synonyms have it.
-  A name is left out when it is the taxon's own name or one of its own IUCN synonyms, when it fits
-  two or more taxa, and when it is the taxon's own species or one of its own subspecies, varieties
-  or subpopulations (the page lists those already). `name_in_notes` keeps the name as that
-  assessment's notes write it when it is not the named taxon's own name; `position` keeps the order
-  of first mention in that assessment's notes. The build summary rows are "Taxa whose global
-  assessments' taxonomic notes name another taxon in the release", "Taxa named in another taxon's
-  taxonomic notes (pairs of taxa)", "Taxa named in an assessment's taxonomic notes (notes_taxon
-  rows)" and "Names in taxonomic notes that fit two or more taxa (left out)". In the build of 10 October 2026, the notes of 17,441 taxa name 25,041 other taxa, in 44,194 rows (1,372 of them from the notes of old ids); 46 names fit two or more taxa.
+- `notes_name` (schema 34; it replaces schema 29's `notes_taxon`) lists the names of other taxa in
+  the taxonomic notes of a taxon's global assessments, one row per name in an assessment's notes
+  (`SiteNotesNames`). The list shows which taxonomy the notes talk about (splits, merges, synonyms,
+  subspecies), so it also has names that are not IUCN taxa. The taxon may be in the release or not: an
+  old id's notes often name the taxa it was split into. Only the names are read from the notes. No
+  language model reads them, so some names are missed and a few rows are wrong.
+  - `TaxonomicNotesNames` reads the scientific names in one pass over the notes: a whole name
+    ("Cebuella pygmaea niveiventris", "Callithrix (Cebuella) pygmaea"); a name with the genus, or the
+    genus and species, abbreviated ("B. brydei", "B. b. schlegelii"), expanded from the latest whole
+    name with those initials (before the first one, from the assessed taxon's own name; when no
+    source knows that expansion, the earlier genera and species with those initials are tried); and
+    a lone epithet in italics ("brydei"), only when a source has it as a species of the taxon's genus
+    or a subspecies of the taxon's species. A name that is all the text of one `<i>` or `<em>`
+    element is kept whether or not a source has it. A name in plain text, or inside a longer run of
+    italics, is kept only when a source has it for a taxon of the same family or genus, because
+    "Data are" has the form of a name too. About 3 in 10 notes have no italics.
+  - `SiteNotesNames` finds what each name is, in the taxon's kingdom, and stores it in `match`:
+    `taxon` (the scientific name of a taxon in the release, rank markers ignored), `iucn-synonym`
+    (an IUCN synonym of one taxon only), `subspecies` (a subspecies or variety another source lists
+    under a species in the release, `infraspecific_name`), `extra` (a Catalogue of Life species IUCN
+    does not have, `extra_species`), `synonym` (another source's synonym of one taxon only), `extra`
+    again for a species only on Wikidata, and `taxon` for the one old IUCN id of that name. The
+    first that fits is taken. A name no source has is stored as `none` only when it is all of an
+    italic element and its genus is the taxon's own or a genus of its family, so "B. brydei" in a
+    *Balaenoptera*'s notes is kept and "Sensu stricto" is not.
+  - English common names of the taxa and extra species of the taxon's own family are then looked
+    for in the plain text (`match = 'common'`): IUCN's English names, each taxon's main English name,
+    the checklists' names and the extra species' names, the longest at each place. One word counts
+    only when it is a taxon's main name, has four letters or more, is written with a capital and is
+    not also a genus. In lower case only a main name counts, and no plural; with a capital a final
+    "s" or "es" is allowed ("Bryde's Whales"). A name that is also a group's English name in the
+    tree is never read.
+  - Left out: the taxon's own scientific name, synonyms and common names; a scientific name or IUCN
+    synonym of two or more taxa; a common name of two or more species. The taxon's own subspecies
+    and its own species are listed (schema 29 left them out).
+  - `name_in_notes` is the name as the notes write it, `name` the name it is read as, in its source's
+    spelling, and `position` the order of first mention in that assessment's notes (common names
+    after scientific names). The build summary has "Taxa whose global assessments' taxonomic notes
+    name another taxon", one "Names in taxonomic notes: ..." row per kind, and the names left out
+    because they fit two or more taxa.
+  - In a trial build of 10 December 2026 (release 2026-2), the notes of 25,701 taxa (1,150 of them
+    old ids) have 86,932 rows: 53,088 `taxon`, 7,870 `iucn-synonym`, 7,355 `subspecies`, 6,961
+    `extra`, 3,250 `synonym`, 3,855 `common` and 4,553 `none`; 384 scientific names and 166 common
+    names fit two or more taxa. Schema 29's rules gave 17,385 taxa on the same data: 8,354 taxa
+    gain a list and 38 lose theirs, where a name the old rules read as another taxon ("O. alpina" in
+    "O. alpina nova") is now read whole and is the taxon's own synonym. Of about 100 rows read by
+    eye, about 6 were wrong or doubtful. The known kinds of error: a common name that is really a
+    group's ("dung beetle" is IUCN's name for *Canthon columbianus* and is written in 51 notes
+    about other dung beetles); a crop's one-word name ("Bean"); an abbreviation expanded with the
+    wrong species when two species of the genus share an initial; and another source's synonym
+    that points to a taxon the notes do not mean.
+  - The 11,094 latest assessments with no cached API payload have no notes to read (the 2026-2
+    export's taxonomic notes are empty), so their taxa gain names only after `iucn api cache-all`
+    has downloaded them and the database is rebuilt.
 - `assessment.generation_length` (schema 30) is the generation length in years as IUCN publishes it
   in the payload's `supplementary_info.generational_length`: a number ("6.5"), a range ("10-15"), a
   range and a best estimate ("10-200,60", as IUCN writes population sizes), or text ("<10years").
@@ -1969,16 +2006,24 @@ The citations page writes the same name in the citation title, with the current 
   in the release. Both are page-time lookups (`SiteQueries.GetTaxaNamed`,
   `GetTaxaWithIucnSynonym`), only on pages of taxa in the release; an old id's links are in its
   combined history.
-- "Named in IUCN's taxonomic notes" lists the taxa in `notes_taxon` for the taxon (`Pages/NotesTaxa.cs`,
-  `Pages/Shared/_NotesTaxa.cshtml`), one entry per taxon in the order the notes name them (newest
-  assessment first), with the name the notes use when it is not the taxon's own and the years of
-  the assessments whose notes name it, each linked to the assessment on the IUCN Red List website.
-  It is on the pages of old ids too. When there is more than one taxon or assessment, `site.js`
-  shows choices (hidden without JavaScript): group by taxon or by assessment (the page holds both
-  lists; by assessment, a heading per assessment and its taxa under it) and sort by the order in the
-  notes, scientific name or IUCN category (`NotesTaxa.CategoryRank`: EX, EW, CR(PE), CR(PEW), CR, EN,
-  VU, NT, LC, DD, then none). The site does not say how the taxa are related: the notes say that,
-  and the site does not show them.
+- "Named in IUCN's taxonomic notes" lists what `notes_name` has for the taxon (`Pages/NotesTaxa.cs`,
+  `Pages/Shared/_NotesTaxa.cshtml`, `_NotesTaxonItem.cshtml`), in the order the notes name them
+  (newest assessment first). The rows that name one taxon, by its name, a synonym or a common name,
+  are one entry. An entry is a taxon in the release (category badge, link), an old IUCN id ("No
+  current assessment"), a Catalogue of Life or Wikidata species (its sources where the category
+  would be, link to its page), a subspecies or variety from another source ("No Red List entry",
+  with "Listed under *species* by a source other than the IUCN Red List"; the species is a link
+  unless it is the page's own taxon) or a name no source has ("Not in any source"). Under each: the
+  years of the assessments whose notes name it, each linked to the assessment on the IUCN Red List
+  website, and "Written in the notes as:" with every form the notes use that differs from the names
+  the entry shows ("*B. edeni*, *B. brydei*, Bryde's Whales"). The intro says the list is made
+  automatically and may miss names or have a wrong entry. It is on the pages of old ids too. When
+  there is more than one entry or assessment, `site.js` shows choices (hidden without JavaScript):
+  group by taxon or by assessment (the page holds both lists; by assessment, a heading per
+  assessment and its entries under it) and sort by the order in the notes, scientific name or IUCN
+  category (`NotesTaxa.CategoryRank`: EX, EW, CR(PE), CR(PEW), CR, EN, VU, NT, LC, DD, none, then
+  the entries that are not taxa in the release). The site does not say how the taxa are related:
+  the notes say that, and the site does not show them.
 
 ### Comparative classification (`ladder_node`)
 

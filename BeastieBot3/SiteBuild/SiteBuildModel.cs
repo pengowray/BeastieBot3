@@ -474,15 +474,16 @@ internal sealed class SiteBuildStats {
     /// named without it, and a provisional name and the taxon named with its quoted epithet.
     public int WorkingNameLinks;
     public int ProvisionalNameLinks;
-    /// Taxa named in the taxonomic notes of another taxon's global assessments (SiteNotesTaxa): the
-    /// pairs of taxa, the rows (one per assessment), the taxa whose notes name at least one, and the
-    /// names that fit two or more taxa.
-    public int NotesTaxa;
-    public int NotesTaxonRows;
     /// Taxa whose API record names an IUCN SSC group (red_list_authority).
     public int TaxaWithRedListAuthority;
-    public int TaxaWithNotesTaxa;
+    /// Names in the taxonomic notes of the taxa's global assessments (SiteNotesNames): the taxa whose
+    /// notes name at least one, the rows by what the name was found to be (notes_name.match), the
+    /// scientific names and IUCN synonyms of two or more taxa (left out), and the common names of
+    /// two or more.
+    public int TaxaWithNotesNames;
+    public readonly Dictionary<string, int> NotesNamesByMatch = new(StringComparer.Ordinal);
     public int NotesNamesOfSeveralTaxa;
+    public int NotesCommonNamesOfSeveralTaxa;
     /// Assessments with no scope given a probable scope from rules/iucn-probable-scopes.yml, and
     /// those the file does not cover.
     public int ProbableScopes;

@@ -87,12 +87,16 @@ internal sealed class SiteAssessmentPass {
     private readonly AssessorNamePool _names = new();
     // The countries and areas of each taxon's latest global assessment.
     private readonly SiteAreaCollector _areas = new();
-    // The names in the taxonomic notes of each global assessment (TaxonomicNotesNames), by taxon.
-    private readonly Dictionary<long, List<(long AssessmentId, IReadOnlyList<NotesName> Names)>> _notesNames = new();
+    // The taxonomic notes (HTML) of each global assessment, by taxon. Held only until SiteNotesNames
+    // has read the names from them; the notes are never written.
+    private readonly Dictionary<long, List<(long AssessmentId, string NotesHtml)>> _notes = new();
 
-    /// The names in the taxonomic notes of each global assessment of each taxon (in the release or
-    /// not), by taxon id, for SiteNotesTaxa; only assessments whose notes name something.
-    public IReadOnlyDictionary<long, List<(long AssessmentId, IReadOnlyList<NotesName> Names)>> NotesNames => _notesNames;
+    /// The taxonomic notes (HTML) of each global assessment of each taxon (in the release or not),
+    /// by taxon id, for SiteNotesNames; only notes with text.
+    public IReadOnlyDictionary<long, List<(long AssessmentId, string NotesHtml)>> Notes => _notes;
+
+    /// Lets the notes go once the names are read.
+    public void ClearNotes() => _notes.Clear();
     // credit_name: each distinct credit entry or "full" string, with its id.
     private readonly Dictionary<string, long> _creditNames = new(StringComparer.Ordinal);
     // Rows with a damaged author name, parsed again once _names is complete.
@@ -310,14 +314,11 @@ internal sealed class SiteAssessmentPass {
         if (assessment.HasTaxonomicNotes == true) {
             _stats.PayloadsWithTaxonomicNotes++;
             if (string.Equals(assessment.Scope.Trim(), "Global", StringComparison.OrdinalIgnoreCase)
-                && _taxa.TryGetValue(assessment.TaxonId, out var notesTaxon)) {
-                var notesNames = TaxonomicNotesNames.Read(detail.TaxonomicNotes, notesTaxon.Genus, notesTaxon.SpeciesEpithet);
-                if (notesNames.Count > 0) {
-                    if (!_notesNames.TryGetValue(assessment.TaxonId, out var list)) {
-                        _notesNames[assessment.TaxonId] = list = [];
-                    }
-                    list.Add((assessment.AssessmentId, notesNames));
+                && _taxa.ContainsKey(assessment.TaxonId)) {
+                if (!_notes.TryGetValue(assessment.TaxonId, out var list)) {
+                    _notes[assessment.TaxonId] = list = [];
                 }
+                list.Add((assessment.AssessmentId, detail.TaxonomicNotes!));
             }
         }
         if (!AddCitation(assessment, detail, dois, repairAuthorName: null)) {

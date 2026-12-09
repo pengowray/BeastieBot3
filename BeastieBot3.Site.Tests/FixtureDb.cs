@@ -741,13 +741,17 @@ public static class FixtureDb {
         w.TaxonLink(GangeticaOld, Gangetica, "same-name");
         w.TaxonLink(GangeticaOld, Minor, "iucn-synonym");
         // Made up: the taxonomic notes of Platanista gangetica's latest assessment name Platanista minor
-        // by its old name, and Platanista minor's name it by its own.
-        w.NotesTaxon(Gangetica, Minor, GangeticaLatest, "Platanista gangetica minor", 0);
-        w.NotesTaxon(Minor, Gangetica, MinorLatest, null, 0);
+        // by its old name and by a common name, a subspecies only other sources list, and a name no
+        // source has; Platanista minor's name Platanista gangetica by its own name.
+        w.NotesName(Gangetica, GangeticaLatest, 0, "Platanista gangetica minor", "Platanista gangetica ssp. minor", "scientific", "iucn-synonym", Minor);
+        w.NotesName(Gangetica, GangeticaLatest, 1, "P. g. gangetica", "Platanista gangetica gangetica", "scientific", "subspecies", Gangetica);
+        w.NotesName(Gangetica, GangeticaLatest, 2, "P. indi", "Platanista indi", "scientific", "none", null);
+        w.NotesName(Gangetica, GangeticaLatest, 3, "Indus River Dolphins", "Indus River Dolphin", "common", "common", Minor);
+        w.NotesName(Minor, MinorLatest, 0, "Platanista gangetica", "Platanista gangetica", "scientific", "taxon", Gangetica);
         // Made up: the notes of the old id's 2012 and 1996 assessments name Platanista minor, the
         // 1996 notes by its old name.
-        w.NotesTaxon(GangeticaOld, Minor, GangeticaOld2012, null, 0);
-        w.NotesTaxon(GangeticaOld, Minor, GangeticaOld1996, "Platanista gangetica minor", 0);
+        w.NotesName(GangeticaOld, GangeticaOld2012, 0, "Platanista minor", "Platanista minor", "scientific", "taxon", Minor);
+        w.NotesName(GangeticaOld, GangeticaOld1996, 0, "Platanista gangetica minor", "Platanista gangetica ssp. minor", "scientific", "iucn-synonym", Minor);
 
         // Ids with no global assessments.
         w.Taxon(Clessiniola, "Clessiniola variabilis", "species", "ANIMALIA", "MOLLUSCA", "GASTROPODA", "LITTORINIMORPHA", "HYDROBIIDAE", "Clessiniola",
@@ -1172,9 +1176,12 @@ public static class FixtureDb {
         public void ProbableScope(long assessmentId, string scope, string kind, string evidence) =>
             Run("INSERT INTO probable_scope(assessment_id, scope, kind, evidence) VALUES (@a, @b, @c, @d)", assessmentId, scope, kind, evidence);
 
-        public void NotesTaxon(long taxonId, long namedTaxonId, long assessmentId, string? nameInNotes, int position) =>
-            Run("INSERT INTO notes_taxon(taxon_id, named_taxon_id, assessment_id, name_in_notes, position) VALUES (@a, @b, @c, @d, @e)",
-                taxonId, namedTaxonId, assessmentId, nameInNotes, position);
+        public void NotesName(long taxonId, long assessmentId, int position, string nameInNotes, string name, string nameType, string match,
+            long? namedTaxonId, int? extraId = null) =>
+            Run("""
+                INSERT INTO notes_name(taxon_id, assessment_id, position, name_in_notes, name, name_type, match, named_taxon_id, extra_id)
+                VALUES (@a, @b, @c, @d, @e, @f, @g, @h, @i)
+                """, taxonId, assessmentId, position, nameInNotes, name, nameType, match, namedTaxonId, extraId);
 
         public void TaxonLink(long taxonId, long currentTaxonId, string kind) =>
             Run("INSERT INTO taxon_link(taxon_id, current_taxon_id, link_kind) VALUES (@a, @b, @c)", taxonId, currentTaxonId, kind);

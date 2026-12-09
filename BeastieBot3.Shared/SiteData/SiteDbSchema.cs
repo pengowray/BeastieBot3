@@ -10,7 +10,7 @@ namespace BeastieBot3.Shared.SiteData;
 // each taxon's latest global assessment (taxon_area) are here only to compare a list with the one
 // area a reader chooses on the status update page; no page lists a taxon's areas.
 public static class SiteDbSchema {
-    public const int Version = 33;
+    public const int Version = 34;
 
     public const string Ddl = """
         CREATE TABLE meta (
@@ -164,19 +164,33 @@ public static class SiteDbSchema {
             PRIMARY KEY (taxon_id, position)
         ) WITHOUT ROWID;
 
-        -- Other taxa in the release named in the taxonomic notes of a taxon's global assessments, one row
-        -- per assessment whose notes name the taxon (SiteNotesTaxa): by scientific name, else by an IUCN
-        -- synonym of one taxon only, in the same kingdom; never the taxon itself, its own synonyms, its
-        -- species or its own subspecies. The taxon may be in the release or not. Only the names are read
-        -- from the notes, which are narrative text and are not stored.
-        CREATE TABLE notes_taxon (
-            taxon_id       INTEGER NOT NULL,              -- the taxon whose assessment's notes name the other
-            named_taxon_id INTEGER NOT NULL,              -- the taxon named
+        -- The names of other taxa in the taxonomic notes of a taxon's global assessments, one row per name
+        -- in an assessment's notes (SiteNotesNames): scientific names (abbreviations expanded) and English
+        -- common names. Never the taxon's own names. The taxon may be in the release or not. Only the names
+        -- are read from the notes, which are narrative text and are not stored.
+        CREATE TABLE notes_name (
+            taxon_id       INTEGER NOT NULL,              -- the taxon whose assessment's notes have the name
             assessment_id  INTEGER NOT NULL,              -- a global assessment of taxon_id, whose notes these are
-            name_in_notes  TEXT,                          -- the name as the notes write it ('C. p. niveiventris', 'Cebuella pygmaea
-                                                          -- niveiventris'), when it is not named_taxon_id's scientific name; NULL otherwise
-            position       INTEGER NOT NULL,              -- the order of first mention in that assessment's notes, from 0
-            PRIMARY KEY (taxon_id, named_taxon_id, assessment_id)
+            position       INTEGER NOT NULL,              -- the order of first mention in that assessment's notes, from 0; the
+                                                          -- common names come after the scientific names
+            name_in_notes  TEXT NOT NULL,                 -- the name as the notes write it: 'B. b. borealis', 'Bryde''s Whales'
+            name           TEXT NOT NULL,                 -- the name it is read as, in the spelling of the source that has it:
+                                                          -- 'Balaenoptera borealis borealis', 'Bryde''s Whale'; for 'none', the
+                                                          -- notes' name with its abbreviations expanded
+            name_type      TEXT NOT NULL,                 -- 'scientific' | 'common' (English)
+            match          TEXT NOT NULL,                 -- what the name is. 'taxon': the scientific name of named_taxon_id;
+                                                          -- 'iucn-synonym': an IUCN synonym of named_taxon_id only; 'synonym': another
+                                                          -- source's synonym of named_taxon_id only; 'common': a common name of
+                                                          -- named_taxon_id or of extra_id, which is in taxon_id's family; 'extra': the
+                                                          -- name of extra_id; 'subspecies': a subspecies or variety that another source
+                                                          -- lists under the species named_taxon_id (infraspecific_name); 'none': no
+                                                          -- source has it, it is in italics in the notes, and its genus is taxon_id's
+                                                          -- or one of its family's
+            named_taxon_id INTEGER,                       -- a taxon in the release (for 'taxon', an old id not in the release when no
+                                                          -- other source has the name); NULL for 'extra', 'none' and a common name of an
+                                                          -- extra species
+            extra_id       INTEGER,                       -- extra_species; NULL unless the name is an extra species'
+            PRIMARY KEY (taxon_id, assessment_id, position)
         ) WITHOUT ROWID;
 
         -- SPRAT profiles of the taxon (Australia's Species Profile and Threats Database) and their

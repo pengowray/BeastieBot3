@@ -157,27 +157,28 @@ public sealed partial class SiteQueries {
             .OrderBy(t => t.ScientificName, StringComparer.Ordinal)
             .ToList();
 
-    /// The other taxa in the release named in the taxonomic notes of the taxon's global assessments
-    /// (notes_taxon), one row per assessment that names one: newest assessment first, then in the
-    /// order its notes name them.
-    public IReadOnlyList<NotesTaxonRow> GetNotesTaxa(long taxonId) {
+    /// The names in the taxonomic notes of the taxon's global assessments (notes_name), one row per
+    /// name in an assessment's notes: newest assessment first, then in the order its notes name them.
+    public IReadOnlyList<NotesNameRow> GetNotesNames(long taxonId) {
         using var connection = _db.OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = $"""
-            SELECT {SummaryColumns}, nt.name_in_notes, nt.assessment_id, na.year_published
-            FROM notes_taxon nt
-            JOIN taxon t ON t.taxon_id = nt.named_taxon_id
+            SELECT {SummaryColumns}, nn.extra_id, nn.name, nn.name_in_notes, nn.name_type, nn.match, nn.assessment_id, na.year_published
+            FROM notes_name nn
+            LEFT JOIN taxon t ON t.taxon_id = nn.named_taxon_id
             {SummaryJoin}
-            LEFT JOIN assessment na ON na.assessment_id = nt.assessment_id
-            WHERE nt.taxon_id = @id
-            ORDER BY na.year_published DESC, nt.assessment_id DESC, nt.position
+            LEFT JOIN assessment na ON na.assessment_id = nn.assessment_id
+            WHERE nn.taxon_id = @id
+            ORDER BY na.year_published DESC, nn.assessment_id DESC, nn.position
             """;
         command.Parameters.AddWithValue("@id", taxonId);
         using var reader = command.ExecuteReader();
-        var rows = new List<NotesTaxonRow>();
+        var rows = new List<NotesNameRow>();
+        const int at = SummaryColumnCount;
         while (reader.Read()) {
-            rows.Add(new NotesTaxonRow(SummaryAt(reader, 0), Text(reader, SummaryColumnCount), reader.GetInt64(SummaryColumnCount + 1),
-                reader.IsDBNull(SummaryColumnCount + 2) ? null : reader.GetInt32(SummaryColumnCount + 2)));
+            rows.Add(new NotesNameRow(reader.IsDBNull(0) ? null : SummaryAt(reader, 0), reader.IsDBNull(at) ? null : reader.GetInt32(at),
+                reader.GetString(at + 1), reader.GetString(at + 2), reader.GetString(at + 3), reader.GetString(at + 4), reader.GetInt64(at + 5),
+                reader.IsDBNull(at + 6) ? null : reader.GetInt32(at + 6)));
         }
         return rows;
     }

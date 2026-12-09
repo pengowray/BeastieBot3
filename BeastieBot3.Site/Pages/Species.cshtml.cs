@@ -260,11 +260,14 @@ public sealed class SpeciesModel : TaxonPageModel {
             };
         }
         // An old id's notes often name the taxa it was split into, so its page lists them too.
+        var notesNames = _queries.GetNotesNames(taxon.TaxonId);
+        var notesTaxa = NotesTaxa.Build(taxon.TaxonId, notesNames,
+            _queries.GetExtraSpeciesByIds(notesNames.Select(n => n.ExtraId).OfType<int>().Distinct().ToList()));
         Names = Names with {
             TaxonId = taxon.TaxonId,
             ScientificName = taxon.ScientificName,
             SubpopulationName = taxon.SubpopulationName,
-            NotesTaxa = NotesTaxa.Build(taxon.TaxonId, _queries.GetNotesTaxa(taxon.TaxonId)),
+            NotesTaxa = notesTaxa,
             Version = Version,
         };
         SubspeciesList = SubspeciesRows.Load(_queries, taxon);

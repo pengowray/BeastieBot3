@@ -195,18 +195,25 @@ public static partial class SiteText {
     public static string ListedAsSynonymMiddle(int count) =>
         count == 1 ? " as a synonym of " : $" as a synonym of {count} other taxa: ";
 
-    /// The subsection of the Names section listing the other taxa in the release named in the
-    /// taxonomic notes of the taxon's latest global assessment: heading (the owner's wording), then
-    /// NotesTaxaIntroBefore + link(NotesTaxaIntroLink, to the assessment on the IUCN Red List website)
-    /// + NotesTaxaIntroAfter, then the taxa, with NameInNotesLabel + italic name under each one the
-    /// notes name differently.
+    /// The subsection of the Names section listing what the taxonomic notes of the taxon's global
+    /// assessments name: heading (the owner's wording), then NotesTaxaIntroBefore + the page's taxon
+    /// in italics + NotesTaxaIntroAfter, then the entries. Under an entry, NamesInNotesLabel + the
+    /// names the notes use for it when they differ from the names the entry shows.
     public const string NamesNotesTaxa = "Named in IUCN's taxonomic notes";
-    public const string NotesTaxaIntroBefore = "This site searched the taxonomic notes of every global assessment of ";
+    public const string NotesTaxaIntroBefore = "This list shows the other species, subspecies and varieties named in the taxonomic notes of the global assessments of ";
     /// After the italic name of the page's taxon.
     public static string NotesTaxaIntroAfter(string? version) =>
-        (version is null ? " for the scientific names and IUCN synonyms of the other taxa on the Red List." : $" for the scientific names and IUCN synonyms of the other taxa in Red List version {version}.")
-        + " The years in the list link to the assessments on the IUCN Red List website, where you can read the notes.";
-    public const string NameInNotesLabel = "Name in the notes:";
+        ". This site found the names automatically, by searching the notes for scientific names and English common names from "
+        + (version is null ? "the IUCN Red List" : $"IUCN Red List version {version}")
+        + ", the Catalogue of Life, Wikidata and the other sources this site uses. The search misses some names, and a few entries may be wrong."
+        + " To see what the notes say about a name, follow the year link in its entry and read the notes on the IUCN Red List website.";
+    public const string NamesInNotesLabel = "Written in the notes as:";
+    /// In place of a category, for a subspecies or variety that only another source lists, and for a name no source has.
+    public const string NotesNotOnRedListShort = "No Red List entry";
+    public const string NotesNotFoundShort = "Not in any source";
+    /// Under a subspecies or variety from another source: NotesInfraOfBefore + link(its species) + NotesInfraOfAfter.
+    public const string NotesInfraOfBefore = "Listed under ";
+    public const string NotesInfraOfAfter = " by a source other than the IUCN Red List";
     /// Under a taxon: NotesAssessmentsBefore + linked years (TaxonListSeparator between them) + NotesAssessmentsAfter(count).
     public const string NotesAssessmentsBefore = "In the notes of the ";
     public static string NotesAssessmentsAfter(int count) => count == 1 ? " global assessment" : " global assessments";

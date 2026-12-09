@@ -171,34 +171,54 @@ public sealed class RankMarkerKeysTests {
     }
 }
 
-/// "Named in IUCN's taxonomic notes" (notes_taxon). In the fixture (made up): Platanista gangetica's
-/// notes name Platanista minor as "Platanista gangetica minor", Platanista minor's name Platanista
-/// gangetica, and the old id 41758's 2012 and 1996 notes name Platanista minor (1996 by its old name).
+/// "Named in IUCN's taxonomic notes" (notes_name). In the fixture (made up): Platanista gangetica's
+/// notes name Platanista minor as "Platanista gangetica minor" and "Indus River Dolphins", the
+/// subspecies "P. g. gangetica" that only other sources list, and "P. indi", which no source has;
+/// Platanista minor's name Platanista gangetica; and the old id 41758's 2012 and 1996 notes name
+/// Platanista minor (1996 by its old name).
 public sealed class NotesTaxaPageTests(SiteFactory factory) : IClassFixture<SiteFactory> {
     private readonly HttpClient _client = factory.Client();
 
     private static string Section(string html) => Html.Between(html, "<h3 id=\"notes-taxa\">", "</section>");
 
     [Fact]
-    public async Task ListsTheNamedTaxa_WithTheYearsAndTheNameTheNotesUse() {
+    public async Task ListsTheNamedTaxa_WithTheYearsAndTheNamesTheNotesUse() {
         var html = await _client.GetStringAsync($"/species/{FixtureDb.Gangetica}");
         var section = Section(html);
         Assert.Contains("Named in IUCN's taxonomic notes", Html.Text(html));
-        Assert.Contains("This site searched the taxonomic notes of every global assessment of <span class=\"sci-name\"><i>Platanista gangetica</i></span>"
-            + " for the scientific names and IUCN synonyms of the other taxa in Red List version 2026-1. The years in the list link to the assessments"
-            + " on the IUCN Red List website, where you can read the notes.", section);
+        Assert.Contains("This list shows the other species, subspecies and varieties named in the taxonomic notes of the global assessments of "
+            + "<span class=\"sci-name\"><i>Platanista gangetica</i></span>. This site found the names automatically, by searching the notes for "
+            + "scientific names and English common names from IUCN Red List version 2026-1, the Catalogue of Life, Wikidata and the other sources "
+            + "this site uses. The search misses some names, and a few entries may be wrong. To see what the notes say about a name, follow the "
+            + "year link in its entry and read the notes on the IUCN Red List website.", section);
         Assert.Contains($"<a href=\"/species/{FixtureDb.Minor}\"><i>Platanista minor</i></a>", section);
         Assert.Contains($"<div class=\"match-note notes-assessments\">In the notes of the <a href=\"https://www.iucnredlist.org/species/{FixtureDb.Gangetica}/{FixtureDb.GangeticaLatest}\">2022</a> global assessment</div>", section);
-        Assert.Contains("<div class=\"match-note\">Name in the notes: <i>Platanista gangetica minor</i></div>", section);
-        // One taxon from one assessment: nothing to sort or group.
-        Assert.DoesNotContain("data-notes-choices", section);
+        // One entry for Platanista minor, with its old name and the common name the notes use.
+        Assert.Contains("<div class=\"match-note\">Written in the notes as: <i>Platanista gangetica minor</i>, Indus River Dolphins</div>", section);
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(section, "<li ").Count);
+    }
+
+    [Fact]
+    public async Task ASubspeciesFromAnotherSource_AndANameNoSourceHas() {
+        var section = Section(await _client.GetStringAsync($"/species/{FixtureDb.Gangetica}"));
+        Assert.Contains("<span class=\"no-global\">No Red List entry</span>", section);
+        Assert.Contains("<span class=\"sci-name\"><i>Platanista gangetica gangetica</i></span>", section);
+        Assert.Contains($"<div class=\"match-note\">Listed under <span class=\"sci-name\"><i>Platanista gangetica</i></span> by a source other than the IUCN Red List</div>", section);
+        Assert.Contains("<div class=\"match-note\">Written in the notes as: <i>P. g. gangetica</i></div>", section);
+        Assert.Contains("<span class=\"no-global\">Not in any source</span>", section);
+        Assert.Contains("<span class=\"sci-name\"><i>Platanista indi</i></span>", section);
+        Assert.Contains("<div class=\"match-note\">Written in the notes as: <i>P. indi</i></div>", section);
+        // Three entries: the sort choice is offered.
+        Assert.Contains("<select name=\"notes-sort\">", section);
     }
 
     [Fact]
     public async Task NoNameNote_WhenTheNotesUseTheTaxonsOwnName() {
         var section = Section(await _client.GetStringAsync($"/species/{FixtureDb.Minor}"));
         Assert.Contains($"<a href=\"/species/{FixtureDb.Gangetica}\"><i>Platanista gangetica</i></a>", section);
-        Assert.DoesNotContain("Name in the notes", section);
+        Assert.DoesNotContain("Written in the notes as", section);
+        // One taxon from one assessment: nothing to sort or group.
+        Assert.DoesNotContain("data-notes-choices", section);
     }
 
     [Fact]
@@ -209,7 +229,7 @@ public sealed class NotesTaxaPageTests(SiteFactory factory) : IClassFixture<Site
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(Html.Between(section, "data-notes-view=\"taxon\"", "</ul>"), "<li "));
         Assert.Contains($"In the notes of the <a href=\"https://www.iucnredlist.org/species/{FixtureDb.GangeticaOld}/{FixtureDb.GangeticaOld2012}\">2012</a>"
             + $" and <a href=\"https://www.iucnredlist.org/species/{FixtureDb.GangeticaOld}/{FixtureDb.GangeticaOld1996}\">1996</a> global assessments", section);
-        Assert.Contains("Name in the notes: <i>Platanista gangetica minor</i>", section);
+        Assert.Contains("Written in the notes as: <i>Platanista gangetica minor</i>", section);
         // The choices, hidden until site.js shows them, and the lists by assessment, hidden.
         Assert.Contains("<div class=\"notes-taxa-choices\" data-notes-choices hidden>", section);
         Assert.Contains("<select name=\"notes-group\">", section);
@@ -230,24 +250,46 @@ public sealed class NotesTaxaPageTests(SiteFactory factory) : IClassFixture<Site
 
 public sealed class NotesTaxaModelTests {
     private static TaxonSummary T(long id, string name, string? category = "LC", bool pe = false) => new(id, name, null, "species", null, category, pe, false);
+    private static NotesNameRow Row(TaxonSummary taxon, string written, long assessment, int year, string match = "taxon") =>
+        new(taxon, null, taxon.ScientificName, written, "scientific", match, assessment, year);
 
     [Fact]
     public void Build_OneEntryPerTaxon_NewestFirst_AndSameYearAssessmentsMerged() {
         var a = T(1, "Alpha alpha");
         var b = T(2, "Beta beta");
         var notes = NotesTaxa.Build(9, [
-            new(b, null, 30, 2021), new(a, null, 30, 2021),   // the amended 2021 assessment
-            new(a, "A. alpha", 29, 2021),                       // the one it replaced
-            new(a, "Alpha alfa", 10, 2008),
+            Row(b, "Beta beta", 30, 2021), Row(a, "Alpha alpha", 30, 2021),   // the amended 2021 assessment
+            Row(a, "A. alpha", 29, 2021),                                        // the one it replaced
+            Row(a, "Alpha alfa", 10, 2008, "iucn-synonym"),
         ]);
-        Assert.Equal([2L, 1L], notes.ByTaxon.Select(e => e.Taxon.TaxonId));
+        Assert.Equal([2L, 1L], notes.ByTaxon.Select(e => e.Taxon!.TaxonId));
         var alpha = notes.ByTaxon[1];
         Assert.Equal([(30L, (int?)2021), (10L, 2008)], alpha.Assessments.Select(x => (x.AssessmentId, x.Year)));
-        Assert.Equal("A. alpha", alpha.NameInNotes);
+        // The taxon's own name is not repeated; the other names are, each once.
+        Assert.Equal(["A. alpha", "Alpha alfa"], alpha.NamesInNotes.Select(n => n.Text));
         Assert.Equal([2021, 2008], notes.ByAssessment.Select(g => g.Assessment.Year ?? 0));
-        Assert.Equal([2L, 1L], notes.ByAssessment[0].Entries.Select(e => e.Taxon.TaxonId));
+        Assert.Equal([2L, 1L], notes.ByAssessment[0].Entries.Select(e => e.Taxon!.TaxonId));
+        Assert.Equal(["Alpha alfa"], notes.ByAssessment[1].Entries[0].NamesInNotes.Select(n => n.Text));
         Assert.True(notes.OffersGrouping);
         Assert.False(notes.OffersSorting);
+    }
+
+    [Fact]
+    public void Build_EntriesThatAreNotTaxaInTheRelease() {
+        var species = T(1, "Alpha alpha", "EN");
+        var extra = new Lists.ExtraSpeciesRow(7, false, true, "Alpha gamma", null, "Alpha", "gamma", "ANIMALIA", null, "Q7", "Gamma Alpha", null, 1, 1, null);
+        var notes = NotesTaxa.Build(9, [
+            new(species, null, "Alpha alpha beta", "A. a. beta", "scientific", "subspecies", 30, 2021),
+            new(null, 7, "Alpha gamma", "A. gamma", "scientific", "extra", 30, 2021),
+            new(null, 7, "Gamma Alpha", "Gamma Alphas", "common", "common", 30, 2021),
+            new(null, null, "Alpha delta", "A. delta", "scientific", "none", 30, 2021),
+            new(null, 8, "Alpha epsilon", "A. epsilon", "scientific", "extra", 30, 2021),   // its extra species is not in the database
+        ], new Dictionary<int, Lists.ExtraSpeciesRow> { [7] = extra });
+        Assert.Equal([NotesEntryKind.Infraspecific, NotesEntryKind.Extra, NotesEntryKind.NotFound], notes.ByTaxon.Select(e => e.Kind));
+        Assert.Equal(["Alpha alpha beta", "Alpha gamma", "Alpha delta"], notes.ByTaxon.Select(e => e.Name));
+        Assert.Equal([("A. gamma", false), ("Gamma Alphas", true)], notes.ByTaxon[1].NamesInNotes.Select(n => (n.Text, n.IsCommon)));
+        // After every category in the sort by category.
+        Assert.All(notes.ByTaxon, e => Assert.Equal(25, e.CategoryRank));
     }
 
     [Theory]

@@ -120,13 +120,16 @@ public sealed record TaxonLinkRow(TaxonRow Taxon, string Kind, bool IsFrom = fal
 /// hand. Kind: "national" or "regional". Evidence: why, in this site's words.
 public sealed record ProbableScopeRow(long AssessmentId, string Scope, string Kind, string Evidence);
 
+/// A name in the taxonomic notes of one of a taxon's global assessments (notes_name). Taxon: the taxon
+/// in the release it names (for Match "subspecies", the species another source lists it under);
+/// ExtraId: the extra species it names; Name: the name it is read as; NameInNotes: as the notes write
+/// it; NameType: "scientific" or "common"; Match: notes_name.match. With the assessment whose notes
+/// they are, and its year.
+public sealed record NotesNameRow(TaxonSummary? Taxon, int? ExtraId, string Name, string NameInNotes, string NameType, string Match,
+    long AssessmentId, int? AssessmentYear);
+
 /// An assessment of another taxon shown in a taxon page's table: Taxon is the IUCN record it was
 /// published under.
-/// A taxon named in the taxonomic notes of one of another taxon's global assessments (notes_taxon):
-/// the name as the notes write it when it is not the taxon's own (NameInNotes), and the assessment
-/// whose notes they are, with its year.
-public sealed record NotesTaxonRow(TaxonSummary Taxon, string? NameInNotes, long AssessmentId, int? AssessmentYear);
-
 public sealed record LinkedAssessment(AssessmentRow Assessment, TaxonRow Taxon);
 
 /// One SPRAT profile of a taxon (epbc_listing). Status: the EPBC Act category code, null when the

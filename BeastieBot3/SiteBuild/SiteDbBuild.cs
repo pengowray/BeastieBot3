@@ -175,7 +175,6 @@ internal sealed class SiteDbBuild {
             return $"{_stats.PayloadsRead:N0} from API payloads, {_stats.DetailsFromExport:N0} from the CSV export ({_inputs.PreferSource}); "
                 + $"{_stats.CitationsParsed:N0} citations parsed, {_stats.AssessmentsGlobalLatest + _stats.AssessmentsRegionalLatest + _stats.AssessmentsHistory:N0} assessments written";
         });
-        var notesTaxa = SiteNotesTaxa.Find(taxonList, assessments.NotesNames, _stats);
 
         // 6. Common names store.
         var colCrossReferences = new Dictionary<long, string>();
@@ -339,6 +338,14 @@ internal sealed class SiteDbBuild {
             return $"{_stats.GreenStatusTaxa:N0} of {_stats.GreenStatusRecords:N0} taxa with a Green Status assessment are on the site";
         });
 
+        // The names that taxonomic notes are searched for, taken before the taxa's lists are cleared.
+        var notesIndex = new SiteNotesNameIndex();
+        notesIndex.AddTaxa(taxonList);
+        notesIndex.AddGroups(tree.Nodes);
+        if (extras is not null) {
+            notesIndex.AddExtras(extras.Entries);
+        }
+
         Phase("Writing taxa and names", () => {
             writer.AddHigherTaxa(tree.Nodes);
             foreach (var taxon in taxonList) {
@@ -359,8 +366,6 @@ internal sealed class SiteDbBuild {
                 ["@t", "@p", "@n", "@u"],
                 taxonList.SelectMany(t => t.RedListAuthorities.Select((g, i) => new object?[] { t.TaxonId, i, g.Name, g.Url })));
             _stats.TaxaWithRedListAuthority = taxonList.Count(t => t.RedListAuthorities.Count > 0);
-            writer.InsertRows("INSERT INTO notes_taxon (taxon_id, named_taxon_id, assessment_id, name_in_notes, position) VALUES (@t, @n, @a, @w, @p)",
-                ["@t", "@n", "@a", "@w", "@p"], notesTaxa.Select(r => new object?[] { r.TaxonId, r.NamedTaxonId, r.AssessmentId, r.NameInNotes, r.Position }));
             writer.AddGreenStatuses(greenStatuses);
             SiteLinkReaders.WriteSeafoodRatings(writer, _seafoodRatings.Where(r => taxa.ContainsKey(r.TaxonId)));
             foreach (var list in _otherStatusLists) {
@@ -441,6 +446,7 @@ internal sealed class SiteDbBuild {
         var subspecies = _stats.Subspecies;
         Optional("Catalogue of Life database: subspecies and varieties", _inputs.ColDatabase, path => {
             var rows = SiteSubspecies.ReadCol(path, taxonList, subspecies, ct);
+            notesIndex.AddSubspecies(rows, taxa);
             writer.InsertRows(SiteSubspecies.Insert, SiteSubspecies.InsertParameters, rows.Select(SiteSubspecies.InsertValues));
             return $"{subspecies.ColRows:N0} subspecies and varieties of {subspecies.ColSpecies.Count:N0} species "
                 + $"({subspecies.ColSpeciesRead:N0} species with a CoL ID read, {subspecies.ColUnreadable:N0} names not read)";
@@ -453,6 +459,7 @@ internal sealed class SiteDbBuild {
             if (rows is null) {
                 return "no taxon sweep";
             }
+            notesIndex.AddSubspecies(rows, taxa);
             writer.InsertRows(SiteSubspecies.Insert, SiteSubspecies.InsertParameters, rows.Select(SiteSubspecies.InsertValues));
             return $"{subspecies.WikidataRows:N0} subspecies and varieties of {subspecies.WikidataSpecies.Count:N0} species "
                 + $"({subspecies.WikidataLeftOutAsSynonym:N0} items named as a synonym and {subspecies.WikidataLeftOutByInstance:N0} synonym or fossil items left out, "
@@ -461,6 +468,7 @@ internal sealed class SiteDbBuild {
         });
         Optional("checklists store: subspecies (Mammal Diversity Database, Reptile Database)", _inputs.Checklists, path => {
             var rows = SiteSubspecies.ReadChecklists(path, taxonList, subspecies, ct);
+            notesIndex.AddSubspecies(rows, taxa);
             writer.InsertRows(SiteSubspecies.Insert, SiteSubspecies.InsertParameters, rows.Select(SiteSubspecies.InsertValues));
             static string Part(string title, ChecklistSubspeciesCounts c) =>
                 $"{title}: {c.Rows:N0} subspecies of {c.Species.Count:N0} species ({c.SourceSpeciesMatched:N0} of its {c.SourceSpecies:N0} species with subspecies matched, "
@@ -468,6 +476,18 @@ internal sealed class SiteDbBuild {
             return $"{Part("MDD", subspecies.Mdd)}; {Part("Reptile Database", subspecies.ReptileDb)}";
         });
         SiteSubspecies.CountLists(taxonList, taxa, subspecies);
+
+        // The names in the taxonomic notes, now that every name they can be is known.
+        Phase("Reading the names in taxonomic notes", () => {
+            var rows = SiteNotesNames.Find(taxonList, assessments.Notes, notesIndex, _stats);
+            assessments.ClearNotes();
+            writer.InsertRows("""
+                INSERT INTO notes_name (taxon_id, assessment_id, position, name_in_notes, name, name_type, match, named_taxon_id, extra_id)
+                VALUES (@t, @a, @p, @w, @n, @y, @m, @d, @e)
+                """, ["@t", "@a", "@p", "@w", "@n", "@y", "@m", "@d", "@e"],
+                rows.Select(r => new object?[] { r.TaxonId, r.AssessmentId, r.Position, r.NameInNotes, r.Name, r.NameType, r.Match, r.NamedTaxonId, r.ExtraId }));
+            return $"{rows.Count:N0} names in the notes of {_stats.TaxaWithNotesNames:N0} taxa";
+        });
         var subspeciesSummary = $"{subspecies.SpeciesWithList:N0} species with a list ({subspecies.SpeciesWithSeveralSources:N0} from two or more sources); "
             + $"rows from IUCN {subspecies.IucnRows:N0}, the Catalogue of Life {subspecies.ColRows:N0}, Wikidata {subspecies.WikidataRows:N0}, "
             + $"the Mammal Diversity Database {subspecies.Mdd.Rows:N0}, the Reptile Database {subspecies.ReptileDb.Rows:N0}";

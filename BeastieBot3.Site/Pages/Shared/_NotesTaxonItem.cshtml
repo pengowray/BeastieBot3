@@ -1,28 +1,47 @@
 @model NotesTaxonItem
-@* One taxon of "Named in IUCN's taxonomic notes", in the form of _TaxonList's items, with the name the
-   notes use when it is not the taxon's own and, when listed by taxon, the assessments whose notes
-   name it (each year links to the assessment on the IUCN Red List website). *@
+@* One entry of "Named in IUCN's taxonomic notes", in the form of _TaxonList's items: a taxon in the
+   release, a species of the Catalogue of Life or Wikidata, a subspecies or variety from another
+   source, or a name no source has. Under it, when listed by taxon, the assessments whose notes name
+   it (each year links to the assessment on the IUCN Red List website), and the names the notes use
+   for it when they differ from the names shown. *@
 @{
     var entry = Model.Entry;
-    var taxon = entry.Taxon;
-    var badge = BadgeModel.For(taxon);
-    var kind = SiteText.KindLabel(taxon.Kind);
+    var taxon = entry.Kind == NotesEntryKind.Taxon ? entry.Taxon : null;
+    var badge = taxon is null ? null : BadgeModel.For(taxon);
+    var kind = taxon is not null ? SiteText.KindLabel(taxon.Kind) : entry.Kind == NotesEntryKind.Infraspecific ? SiteText.KindLabel(entry.InfraKind) : null;
+    var commonName = taxon?.CommonNameEn ?? entry.Extra?.CommonNameEn;
 }
-<li data-order="@entry.Order" data-name="@taxon.ScientificName" data-rank="@entry.CategoryRank">
+<li data-order="@entry.Order" data-name="@entry.Name" data-rank="@entry.CategoryRank">
     <div class="taxon-list-status">
-        @if (badge is not null) {
+        @if (taxon is { InRelease: false }) {
+            <span class="no-global">@SiteText.NoCurrentShort</span>
+        } else if (badge is not null) {
             <partial name="_Badge" model="badge" />
-        } else {
+        } else if (taxon is not null) {
             <span class="no-global">@SiteText.NoGlobalShort</span>
+        } else if (entry.Extra is { } extra) {
+            <span class="no-global">@SiteText.ExtraSourcesTag(extra.InCol, extra.InWikidata)</span>
+        } else {
+            <span class="no-global">@(entry.Kind == NotesEntryKind.Infraspecific ? SiteText.NotesNotOnRedListShort : SiteText.NotesNotFoundShort)</span>
         }
     </div>
     <div class="taxon-list-name">
-        <a href="/species/@taxon.TaxonId">@Html.Raw(ScientificNameMarkup.ToHtml(taxon.ScientificName, taxon.SubpopulationName))</a>
-        @if (taxon.CommonNameEn is not null) {
-            <span class="common-name">@taxon.CommonNameEn</span>
+        @if (taxon is not null) {
+            <a href="/species/@taxon.TaxonId">@Html.Raw(ScientificNameMarkup.ToHtml(taxon.ScientificName, taxon.SubpopulationName))</a>
+        } else if (entry.Extra is { } extra) {
+            <a href="@BeastieBot3.Site.Web.SiteUrls.Extra(extra)">@Html.Raw(ScientificNameMarkup.ToHtml(extra.ScientificName))</a>
+        } else {
+            <span class="sci-name">@Html.Raw(TaxonNames.NotesNameHtml(entry.Name))</span>
+        }
+        @if (commonName is not null) {
+            <span class="common-name">@commonName</span>
         }
         @if (kind is not null) {
             <span class="kind">@kind</span>
+        }
+        @if (entry.Kind == NotesEntryKind.Infraspecific && entry.Taxon is { } species) {
+            @* The page's own taxon is named without a link to the page the reader is on. *@
+            <div class="match-note">@SiteText.NotesInfraOfBefore@if (species.TaxonId == Model.TaxonId) {<span class="sci-name">@Html.Raw(ScientificNameMarkup.ToHtml(species.ScientificName))</span>} else {<a href="/species/@species.TaxonId">@Html.Raw(ScientificNameMarkup.ToHtml(species.ScientificName))</a>}@SiteText.NotesInfraOfAfter</div>
         }
         @if (Model.ShowAssessments) {
             @* <text> keeps the whitespace of the code lines out of the sentence. *@
@@ -31,8 +50,11 @@
                     <text>@SiteText.TaxonListSeparator(i, entry.Assessments.Count)<a href="@SiteFormat.IucnAssessmentUrl(Model.TaxonId, a.AssessmentId)">@SiteText.NotesAssessmentYear(a.Year)</a></text>
                 }@SiteText.NotesAssessmentsAfter(entry.Assessments.Count)</div>
         }
-        @if (entry.NameInNotes is { } written) {
-            <div class="match-note">@SiteText.NameInNotesLabel @Html.Raw(TaxonNames.NotesNameHtml(written))</div>
+        @if (entry.NamesInNotes.Count > 0) {
+            <div class="match-note">@SiteText.NamesInNotesLabel@for (var i = 0; i < entry.NamesInNotes.Count; i++) {
+                    var written = entry.NamesInNotes[i];
+                    <text>@(i == 0 ? " " : ", ")@if (written.IsCommon) {@written.Text} else {@Html.Raw(TaxonNames.NotesNameHtml(written.Text))}</text>
+                }</div>
         }
     </div>
 </li>
