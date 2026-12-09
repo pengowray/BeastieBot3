@@ -16,8 +16,9 @@ using BeastieBot3.Infrastructure;
 using BeastieBot3.Web.Endpoints;
 
 // Dry run for updating IUCN conservation statuses on Wikidata. Reads only local caches: the IUCN
-// API cache (latest global assessment per taxon), the Wikidata cache (items, the links between
-// taxa and items, existing assessment items). Sends nothing to Wikidata.
+// API cache (latest global assessment per taxon), the CSV export's DOI list when the IUCN Red List
+// database has one (a DOI for assessments whose citation has none), the Wikidata cache (items, the
+// links between taxa and items, existing assessment items). Sends nothing to Wikidata.
 //
 // For each taxon-item pair: classify the link (TaxonLinkClassifier), plan the P141/P627 changes in
 // each rank variant (IucnStatusEditPlanner), keep the pair in the plan store, and keep a few
@@ -85,6 +86,11 @@ internal sealed class WikidataIucnStatusPlanCommand : AsyncCommand<WikidataIucnS
         Dictionary<long, IucnGlobalAssessment> assessments;
         using (var reader = IucnGlobalAssessmentReader.Open(apiCache!)) {
             assessments = reader.ReadAll(readCounts, ct).ToDictionary(a => a.TaxonId);
+        }
+        var iucnDatabase = paths.GetIucnDatabasePath();
+        if (!string.IsNullOrWhiteSpace(iucnDatabase) && File.Exists(iucnDatabase)) {
+            var added = IucnGlobalAssessmentReader.AddExportDois(assessments, iucnDatabase, ct);
+            AnsiConsole.MarkupLineInterpolated($"[grey]DOIs from the CSV export's DOI list:[/] {added:n0} assessments whose citation has none");
         }
         tally.TaxaWithGlobalAssessment = assessments.Count;
         tally.TaxaWithoutGlobalAssessment = readCounts.NoGlobalAssessment;

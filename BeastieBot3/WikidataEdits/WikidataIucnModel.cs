@@ -38,7 +38,10 @@ internal sealed record IucnGlobalAssessment {
     public required string Url { get; init; }
     /// Citation text with IUCN's trailing "Accessed on ..." removed (that date is only our download date).
     public string? Citation { get; init; }
-    /// The DOI when the citation carries one (most don't), without the https://doi.org/ prefix.
+    /// The DOI when the citation carries one (most don't), else the CSV export's DOI for the
+    /// assessment (IucnGlobalAssessmentReader.AddExportDois), without the https://doi.org/ prefix.
+    /// A 10.83278 DOI (release 2026-2 on) has no language suffix; the item's language (P407) comes
+    /// from the item model, not from the DOI.
     public string? Doi { get; init; }
     /// Assessors first, as the citation names them; then the other credit types.
     public IReadOnlyList<IucnCredit> Credits { get; init; } = Array.Empty<IucnCredit>();

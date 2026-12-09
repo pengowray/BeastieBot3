@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using BeastieBot3.Iucn;
@@ -273,5 +274,41 @@ internal sealed class IucnGlobalAssessmentReader : IDisposable {
 
     public void Dispose() {
         _connection.Dispose();
+    }
+
+    // ------------------------------------------------------------ DOIs from the CSV export
+
+    /// Gives each assessment whose citation has no DOI the DOI in the CSV export's DOI list
+    /// (export_dois, in exports since 2026-2), when one names the assessment's own taxon and
+    /// assessment ids. Most citation texts have no DOI, and the 10.83278 DOIs of release 2026-2 on are
+    /// in the list only. Returns how many assessments got one. Does nothing when the database has
+    /// no DOI list.
+    public static int AddExportDois(Dictionary<long, IucnGlobalAssessment> byTaxonId, string iucnDatabasePath, CancellationToken cancellationToken) {
+        using var csv = BeastieBot3.SiteBuild.SiteIucnCsvReader.OpenReadOnly(iucnDatabasePath);
+        var wanted = byTaxonId.Values.Where(a => a.Doi is null).Select(a => a.AssessmentId).ToHashSet();
+        var dois = BeastieBot3.Iucn.Sources.IucnExportAssessmentDetails.ReadDois(csv, wanted, cancellationToken);
+        var added = 0;
+        foreach (var taxonId in byTaxonId.Keys.ToList()) {
+            var assessment = byTaxonId[taxonId];
+            var withDoi = WithExportDoi(assessment, dois.GetValueOrDefault(assessment.AssessmentId));
+            if (!ReferenceEquals(withDoi, assessment)) {
+                byTaxonId[taxonId] = withDoi;
+                added++;
+            }
+        }
+        return added;
+    }
+
+    /// The assessment with the export's DOI, in canonical spelling and without a resolver prefix,
+    /// when its citation has none and the export's DOI names its own ids; else the assessment
+    /// unchanged. An errata version's DOI that names the assessment it replaced is not taken, since
+    /// the reader does not know which assessments that is. Pure.
+    internal static IucnGlobalAssessment WithExportDoi(IucnGlobalAssessment assessment, string? exportDoi) {
+        if (assessment.Doi is not null
+            || BeastieBot3.SiteBuild.IucnDoiSelector.TryParse(exportDoi) is not { } parsed
+            || parsed.TaxonId != assessment.TaxonId || parsed.AssessmentId != assessment.AssessmentId) {
+            return assessment;
+        }
+        return assessment with { Doi = parsed.ToString() };
     }
 }
