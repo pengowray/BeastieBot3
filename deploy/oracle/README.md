@@ -34,6 +34,7 @@ before a deploy. See [What was not tested](#what-was-not-tested) before the firs
   | `deploy-app.sh` | Builds the site, uploads it as a new release, switches to it and checks `/healthz`. `--rollback` switches back to the release built before the current one. |
   | `deploy-db.sh` | Uploads a new `site.sqlite`, switches to it and checks `/healthz`. Puts the old database back when the check fails. |
   | `rollback-db.sh` | Swaps the live database with the previous one. |
+  | `compare-site-dbs.py` | Compares two local site databases (`OLD NEW`): assessments, DOIs, areas and IUCN names only in one, column differences, and row counts. Run it on a new build before `deploy-db.sh`. |
   | `status.sh` | Shows the release, service state, health check, databases and free disk space. |
   | `usage.sh` | Prints a usage report from Caddy's access logs: page views, visitors, searches, status update runs, crawler requests, rate limits and errors per day, and the most viewed taxa, the most frequent searches and the referring sites. `--days N` (default 7, at most the 14 days of logs) and `--top N`. Counts only: no IP addresses are shown. |
 
@@ -211,9 +212,15 @@ After the local databases have been updated for a new Red List release, build th
 and deploy it:
 
 ```bash
-dotnet run --project BeastieBot3/BeastieBot3.csproj -- site build-db
-deploy/oracle/deploy-db.sh
+dotnet run --project BeastieBot3/BeastieBot3.csproj -- site build-db -o ~/datasets/beastiebot/scratch/site-new.sqlite
+python3 deploy/oracle/compare-site-dbs.py ~/datasets/beastiebot/site.sqlite ~/datasets/beastiebot/scratch/site-new.sqlite
+deploy/oracle/deploy-db.sh ~/datasets/beastiebot/scratch/site-new.sqlite
 ```
+
+Building to a new file keeps the current database for the comparison. Read the comparison before
+deploying: a DOI that changed on an assessment that already had one, or IUCN names that disappeared,
+needs a look. Afterwards, move the new file to the `site_sqlite` path, because the names file for
+the Oversample server (`deploy/deploy-names.sh` in batchi-backend) is built from it.
 
 `deploy-db.sh` uses the path you give it, or `SITE_DB` from `deploy.env`, or `[Datastore]
 site_sqlite` from `BeastieBot3/paths.ini`. Relative paths in `paths.ini` are resolved by the CLI

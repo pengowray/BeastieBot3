@@ -182,6 +182,18 @@ public sealed class IucnImportCommand : Command<IucnImportCommand.Settings> {
             return -2;
         }
 
+        // Since 2026-2 the export writes category codes and True/False; store the earlier values.
+        using (var transaction = connection.BeginTransaction()) {
+            var values = IucnExportValues.Normalise(connection, transaction);
+            transaction.Commit();
+            if (values.CategoriesChanged + values.FlagsChanged > 0) {
+                AnsiConsole.MarkupLine($"[grey]Category codes changed to names:[/] {values.CategoriesChanged:N0} rows; [grey]True/False flags changed to lower case:[/] {values.FlagsChanged:N0} values");
+            }
+            if (values.UnknownCategories.Count > 0) {
+                AnsiConsole.MarkupLine($"[yellow]Categories this program does not know (stored as written):[/] {Markup.Escape(string.Join(", ", values.UnknownCategories))}");
+            }
+        }
+
         /*
         // Vacuum the database to optimize it
         // (takes a long time and doesn't make much difference)

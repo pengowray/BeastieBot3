@@ -67,8 +67,14 @@ internal static class IucnRedlistStatus {
         return false;
     }
 
+    /// The codes the CSV export writes in redlistCategory since 2026-2 (`iucn import` stores the name
+    /// instead: IucnExportValues).
+    public static IEnumerable<string> ExportCategoryCodes => Map.Keys.Where(code => !code.Contains('('));
+
     /// The category name of a CSV export's redlistCategory value. Exports up to 2026-1 give the name
-    /// ("Near Threatened"); the 2026-2 export gives the code ("NT", "LR/nt").
+    /// ("Near Threatened"); the 2026-2 export gives the code ("NT", "LR/nt"), which `iucn import`
+    /// turns into the name (IucnExportValues). Accepting both keeps a database imported before that
+    /// step readable.
     public static string CategoryName(string category) {
         var text = category.Trim();
         return Map.TryGetValue(text, out var descriptor) ? descriptor.Category : text;
