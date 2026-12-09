@@ -490,6 +490,19 @@ button {
     cursor: pointer;
 }
 
+/* Dropdowns in the page's font and colours, as buttons are: a browser's own dropdown has a
+   smaller font of its own and is about 16px tall, which is hard to tap on a phone. Long option
+   text must not widen the page. */
+select {
+    font: inherit;
+    max-width: 100%;
+    padding: 0.3rem 0.4rem;
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    background: var(--bg);
+    color: var(--fg);
+}
+
 button:hover {
     background: var(--code-bg);
 }
@@ -1919,18 +1932,20 @@ th.num {
     margin: 0;
 }
 
-/* The status update page's comparison choices: the group and the categories, then Compare. */
+/* The status update page's comparison choices: the group, the categories, the area and the origin,
+   then Compare (shown without JavaScript). Each label is above its dropdown at every width, so the
+   four line up the same way on a phone, where they stack, and on a wide screen, where they wrap. */
 .update-scope-choice {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1.25rem;
+    align-items: flex-end;
+    gap: 0.6rem 1.25rem;
 }
 .update-scope-choice .choice {
     display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
     max-width: 100%;
 }
 .update-scope-choice select {
