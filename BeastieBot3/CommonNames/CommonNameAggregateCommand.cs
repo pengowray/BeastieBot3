@@ -305,17 +305,13 @@ internal sealed class CommonNameAggregateCommand : AsyncCommand<CommonNameAggreg
     }
 
     /// The synonyms of one taxon as the store keeps them: (normalized name, the name as IUCN writes it).
-    /// The normalized name is made from the genus and epithet when IUCN gives both, else from the full name.
+    /// The normalized name is the synonym's name without its authority, as site build-db shows it
+    /// (IucnNameText.SynonymName): an infraspecific synonym keeps its infraspecific name.
     internal static IEnumerable<(string Normalized, string OriginalName)> IucnStoreSynonyms(IucnTaxonNames names) {
         foreach (var entry in names.Synonyms) {
             var originalName = entry.FullName?.Trim();
             if (string.IsNullOrEmpty(originalName)) continue;
-            var genus = entry.Genus?.Trim();
-            var species = entry.Species?.Trim();
-            var scientific = string.IsNullOrWhiteSpace(genus) || string.IsNullOrWhiteSpace(species)
-                ? originalName
-                : $"{genus} {species}";
-            var normalized = ScientificNameNormalizer.Normalize(scientific);
+            var normalized = ScientificNameNormalizer.Normalize(IucnNameText.SynonymName(entry));
             if (normalized == null) continue;
             yield return (normalized, originalName);
         }

@@ -145,6 +145,18 @@ public class IucnTaxonNamesSourceTests {
     }
 
     [Fact]
+    public void Aggregate_KeepsTheInfraspecificNameOfASynonym() {
+        var names = new IucnTaxonNames(1, IucnDetailSource.ApiPayload, [], [
+            new IucnSynonymEntry("Andrena fulva  ssp. romanensis  Warncke, 1980", "Andrena", "fulva", "subspecies", "romanensis", null, null, "Warncke, 1980"),
+            new IucnSynonymEntry("Felis pardina Temminck, 1827", "Felis", "pardina", null, null, null, "Temminck, 1827", null),
+            new IucnSynonymEntry("Emys depressa Spix, 1824 [non Emys depressa Merrem, 1820]", null, null, null, null, null, null, null),
+        ]);
+
+        Assert.Equal(new[] { "andrena fulva ssp. romanensis", "felis pardina", "emys depressa" },
+            CommonNameAggregateCommand.IucnStoreSynonyms(names).Select(s => s.Normalized));
+    }
+
+    [Fact]
     public void CommonNameProvider_PrefersIucnsMainEnglishName() {
         using var api = Open(ApiDdl);
         var wolf = new IucnTaxonNamesSource(api, null).Get(10, CancellationToken.None)!;
