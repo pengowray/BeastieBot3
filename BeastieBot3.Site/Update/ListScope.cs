@@ -381,8 +381,8 @@ public static partial class ListScope {
     /// the same order (List of dasyuromorphs: 70 species of Dasyuridae, the numbat of Myrmecobiidae
     /// and the thylacine of Thylacinidae). So when the text lists at least half the species of each
     /// other group of the same rank (the other families), the group found is replaced by the group
-    /// above it that holds them too, if the text lists at least half of that group's species. A taxon
-    /// of another family of which the text lists less than half is still reported as outside. Groups
+    /// above it that holds them too, if the text lists at least half of that group's species and the
+    /// group holds no listed taxon of a family of which the text lists less than half. Groups
     /// below family rank are not replaced: a list of a genus that names a species IUCN has moved to a
     /// small genus of the same family is still a list of the genus.
     internal static GroupRow? GroupOf(IReadOnlyCollection<StatusTaxon> taxa, IReadOnlyDictionary<int, int> holding, IEnumerable<GroupRow> groups,
@@ -405,13 +405,18 @@ public static partial class ListScope {
         }
         bool MostlyListed(GroupRow g) => g.SpeciesCount > 0 && species.GetValueOrDefault(g.NodeId) >= ListShare * g.SpeciesCount;
         bool Under(GroupRow g, GroupRow above) => pathOf(g.NodeId).Any(p => p.NodeId == above.NodeId);
-        var beside = taxa.Select(t => pathOf(t.NodeId!.Value))
-            .Where(p => !p.Any(g => g.NodeId == found.NodeId))
-            .Select(p => p.FirstOrDefault(g => g.Rank == found.Rank))
-            .OfType<GroupRow>().DistinctBy(g => g.NodeId).Where(MostlyListed).ToList();
+        // The listed taxa outside the group found, with their group of its rank: the groups the text
+        // lists at least half of, and the paths of the other taxa (or of taxa with no group of the rank).
+        var outside = taxa.Select(t => pathOf(t.NodeId!.Value)).Where(p => !p.Any(g => g.NodeId == found.NodeId))
+            .Select(p => (Path: p, Group: p.FirstOrDefault(g => g.Rank == found.Rank))).ToList();
+        var beside = outside.Select(o => o.Group).OfType<GroupRow>().DistinctBy(g => g.NodeId).Where(MostlyListed).ToList();
+        var strays = outside.Where(o => o.Group is null || !MostlyListed(o.Group)).Select(o => o.Path).ToList();
         var raised = found;
         for (var i = path.Count - 2; i >= 0 && beside.Count > 0 && MostlyListed(path[i]); i--) {
             var above = path[i];
+            if (strays.Any(p => p.Any(g => g.NodeId == above.NodeId))) {
+                break;
+            }
             if (beside.Any(b => Under(b, above) && !Under(b, raised)) && (!above.IsCol || holding[above.NodeId] == taxa.Count)) {
                 raised = above;
             }

@@ -448,6 +448,15 @@ public sealed class ListScopeTests {
     }
 
     [Fact]
+    public void OneSpeciesOfABigFamilyOfTheOrderKeepsItAListOfAFamily() {
+        // The text lists the only species of Myrmecobiidae and one of the ten species of Thylacinidae.
+        var lookup = Dasyuromorphs(thylacines: 10);
+        var result = ListScope.Check(Members(lookup, [.. Dasyurids, 300, 400]), lookup)!;
+        Assert.Equal("Dasyuridae", result.Scope.Name);
+        Assert.Equal([300L, 400L], result.Outside.Select(m => m.Taxon.TaxonId).Order());
+    }
+
+    [Fact]
     public void AListOfAFamilyIsNotComparedWithAnOrderItListsLittleOf() {
         // The text lists the only species of Myrmecobiidae, but less than half of the order:
         // Thylacinidae has 60 species.
