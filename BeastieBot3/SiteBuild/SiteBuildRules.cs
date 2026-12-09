@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.WikipediaLists;
 
 // The decisions `site build-db` makes about single values, kept apart from the reading and writing
@@ -58,7 +59,6 @@ internal static class SiteBuildRules {
     private static readonly string[] InfraRankMarkers = { "ssp.", "subsp.", "var." };
 
     private static readonly Regex HtmlTag = new(@"<[^>]*>", RegexOptions.CultureInvariant | RegexOptions.Compiled);
-    private static readonly Regex Whitespace = new(@"\s+", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex CriteriaVersionPattern = new(@"^\d+\.\d+$", RegexOptions.CultureInvariant | RegexOptions.Compiled);
     private static readonly Regex ColReleasePattern = new(@"COL(?<version>\d+(?:\.\d+)?)(?:[_ -](?<edition>XR|Base))?",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -402,84 +402,9 @@ internal static class SiteBuildRules {
     /// A name as text for the site: HTML tags removed, entities decoded, runs of whitespace
     /// collapsed, and the stray leading backslashes some Catalogue of Life names carry
     /// ("\\ Woolly Akodont") removed. Empty when nothing is left.
-    public static string CleanName(string? text) {
-        if (string.IsNullOrEmpty(text)) {
-            return string.Empty;
-        }
-        var decoded = WebUtility.HtmlDecode(HtmlTag.Replace(text, " "));
-        return CollapseWhitespace(decoded.TrimStart('\\', ' ', '\t'));
-    }
+    public static string CleanName(string? text) => IucnNameText.CleanName(text);
 
-    /// A synonym from the API's taxon record without its authority: built from its parts
-    /// ("Thalarctos maritimus" from genus_name, species_name; "Felis pardus ssp. orientalis" with
-    /// the rank marker the full name uses, else the usual one for infra_type), and from the full
-    /// name only when the parts are missing. Notes such as "[nomen nudum]" are left out.
-    public static string? IucnSynonymName(string? genus, string? species, string? infraType, string? infraName,
-        string? subpopulationName, string? fullName) {
-        var g = CleanName(genus);
-        var s = CleanName(species);
-        if (g.Length == 0 || s.Length == 0) {
-            var whole = CleanName(fullName);
-            var bracket = whole.IndexOf(" [", StringComparison.Ordinal);
-            if (bracket > 0) {
-                whole = whole[..bracket].Trim();
-            }
-            return whole.Length == 0 ? null : whole;
-        }
-
-        var name = g + " " + s;
-        var infra = CleanName(infraName);
-        if (infra.Length > 0) {
-            var marker = MarkerBefore(CleanName(fullName), infra) ?? DefaultMarker(infraType);
-            name += marker is null ? " " + infra : $" {marker} {infra}";
-        }
-        var subpopulation = CleanName(subpopulationName).Trim('(', ')', ' ');
-        if (subpopulation.Length > 0) {
-            name += " " + subpopulation;
-        }
-        return name;
-    }
-
-    /// The authority of a synonym in the API's taxon record: infrarank_author for an infraspecific
-    /// name, else species_author; when the record has neither, the text after the name in its full
-    /// name ("Semper, 1874" from "Edodonta constricta Semper, 1874"), without a note in square brackets.
-    public static string? IucnSynonymAuthority(string name, string? fullName, string? speciesAuthor, string? infraAuthor, bool isInfra) {
-        var stated = NullIfBlank(CleanName(isInfra ? infraAuthor : speciesAuthor));
-        if (stated is not null) {
-            return stated;
-        }
-        var whole = CleanName(fullName);
-        var bracket = whole.IndexOf('[', StringComparison.Ordinal);
-        if (bracket >= 0) {
-            whole = whole[..bracket].Trim();
-        }
-        return whole.Length > name.Length && whole.StartsWith(name + " ", StringComparison.Ordinal)
-            ? NullIfBlank(whole[name.Length..])
-            : null;
-    }
-
-    private static readonly string[] SynonymMarkers = { "ssp.", "subsp.", "var.", "subvar.", "f.", "forma", "fo." };
-
-    private static string? MarkerBefore(string fullName, string infraName) {
-        var words = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        for (var i = 1; i < words.Length; i++) {
-            if (string.Equals(words[i], infraName, StringComparison.Ordinal)
-                && SynonymMarkers.Contains(words[i - 1], StringComparer.Ordinal)) {
-                return words[i - 1];
-            }
-        }
-        return null;
-    }
-
-    private static string? DefaultMarker(string? infraType) => infraType?.Trim().ToLowerInvariant() switch {
-        "subspecies" => "ssp.",
-        "subspecies (plantae)" => "subsp.",
-        "variety" => "var.",
-        "forma" => "f.",
-        _ => null,
-    };
-
-    public static string CollapseWhitespace(string text) => Whitespace.Replace(text, " ").Trim();
+    public static string CollapseWhitespace(string text) => IucnNameText.CollapseWhitespace(text);
 
     private static readonly System.Text.RegularExpressions.Regex RankOfGroup = new(
         @"^(?:species|subspecies|genus|variety|form|subgenus) of (?:\w+ )*?(?<group>[^,;()]+?)\s*(?:[,;(]|$)",

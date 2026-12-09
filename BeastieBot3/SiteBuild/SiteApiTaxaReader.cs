@@ -286,16 +286,14 @@ internal sealed class SiteApiTaxaReader {
     internal static List<SiteSynonym> Synonyms(IEnumerable<IucnSynonymEntry> entries, SiteBuildStats stats) {
         var names = new List<SiteSynonym>();
         foreach (var entry in entries) {
-            var name = SiteBuildRules.IucnSynonymName(entry.Genus, entry.Species, entry.InfraType,
-                entry.InfraName, entry.SubpopulationName, entry.FullName);
+            var name = IucnNameText.SynonymName(entry);
             if (name is null) {
                 continue;
             }
             if (string.IsNullOrWhiteSpace(entry.Genus) || string.IsNullOrWhiteSpace(entry.Species)) {
                 stats.SynonymsBuiltFromFullName++;
             }
-            var authority = SiteBuildRules.IucnSynonymAuthority(name, entry.FullName, entry.SpeciesAuthor,
-                entry.InfraAuthor, !string.IsNullOrWhiteSpace(entry.InfraName));
+            var authority = IucnNameText.SynonymAuthority(name, entry);
             names.Add(new SiteSynonym(name, authority));
         }
         return names;

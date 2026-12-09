@@ -1,3 +1,4 @@
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.SiteBuild;
 
 namespace BeastieBot3.Tests.SiteBuild;
@@ -221,7 +222,7 @@ public class SiteBuildRulesTests {
     [InlineData(null, null, null, null, null, "<i>Emys</i> <i>depressa</i> Spix, 1824 [non Emys depressa Merrem, 1820]", "Emys depressa Spix, 1824")]
     public void IucnSynonymName_IsBuiltFromItsPartsWithoutTheAuthority(string? genus, string? species, string? infraType,
         string? infraName, string? subpopulation, string? fullName, string expected) =>
-        Assert.Equal(expected, SiteBuildRules.IucnSynonymName(genus, species, infraType, infraName, subpopulation, fullName));
+        Assert.Equal(expected, IucnNameText.SynonymName(genus, species, infraType, infraName, subpopulation, fullName));
 
     [Fact]
     public void CleanName_DecodesEntities_AndDropsLeadingBackslashes() {
@@ -289,7 +290,7 @@ public class SiteBuildRulesTests {
     [InlineData("Edodonta constricta", "Other name Semper, 1874", "", null, false, null)]
     public void IucnSynonymAuthority_TakesTheAuthorOfTheRankElseTheRestOfTheFullName(string name, string full, string? speciesAuthor,
         string? infraAuthor, bool isInfra, string? expected) =>
-        Assert.Equal(expected, SiteBuildRules.IucnSynonymAuthority(name, full, speciesAuthor, infraAuthor, isInfra));
+        Assert.Equal(expected, IucnNameText.SynonymAuthority(name, full, speciesAuthor, infraAuthor, isInfra));
 
     [Fact]
     public void TaxonSynonymItems_ReadsP1420LeavingOutDeprecated() {
