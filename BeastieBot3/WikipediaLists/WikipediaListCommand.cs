@@ -366,7 +366,7 @@ public sealed class WikipediaListCommand : Command<WikipediaListCommand.Settings
                 : "Using English common names from the IUCN API cache:";
             AnsiConsole.MarkupLine($"[grey]{label}[/] {Markup.Escape(iucnApiCachePath!)}");
         }
-        if (iucnCsvFound) {
+        if (iucnCsvFound && CsvHasNameTables(iucnCsvPath!)) {
             AnsiConsole.MarkupLine($"[grey]Using English common names from the IUCN CSV export for taxa the IUCN API cache has no record for:[/] {Markup.Escape(iucnCsvPath!)}");
         }
         if (!wikidataFound && !iucnApiFound && !iucnCsvFound) {
@@ -698,5 +698,15 @@ public sealed class WikipediaListCommand : Command<WikipediaListCommand.Settings
             parts.Add($"taxa group [white]{Markup.Escape(string.Join(", ", settings.TaxaGroups))}[/]");
         }
         return parts.Count == 0 ? null : string.Join(" and ", parts);
+    }
+
+    // Whether the IUCN CSV database has the common name and synonym tables (exports from 2026-2 on).
+    private static bool CsvHasNameTables(string path) {
+        try {
+            using var connection = BeastieBot3.SiteBuild.SiteIucnCsvReader.OpenReadOnly(path);
+            return BeastieBot3.Iucn.Sources.IucnExportTaxonNames.HasNameTables(connection);
+        } catch (Microsoft.Data.Sqlite.SqliteException) {
+            return false;
+        }
     }
 }
