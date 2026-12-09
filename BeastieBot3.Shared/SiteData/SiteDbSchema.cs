@@ -668,6 +668,10 @@ public static class SiteDbSchema {
         /// Range of API payload download dates ('yyyy-MM-dd').
         public const string IucnApiDownloadedFrom = "iucn_api_downloaded_from";
         public const string IucnApiDownloadedTo = "iucn_api_downloaded_to";
+        /// Assessments whose details came from IUCN's CSV download (export) because the API cache had
+        /// none, and the date that download was read ('yyyy-MM-dd'). Absent when there are none.
+        public const string IucnExportDetailsCount = "iucn_export_details_count";
+        public const string IucnExportDetailsDownloaded = "iucn_export_details_downloaded";
         /// GBIF's copy of the IUCN checklist: version text from its metadata, and its publication date.
         public const string GbifChecklistVersion = "gbif_checklist_version";
         public const string GbifChecklistPublished = "gbif_checklist_published";

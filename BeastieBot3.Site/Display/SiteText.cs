@@ -203,9 +203,12 @@ public static partial class SiteText {
     public const string TermsLink = "IUCN Red List Terms of Use";
     public const string FooterLine2Middle = ", and from the other sources listed on the ";
     public const string AboutPageLink = "About page";
-    public static string FooterUpdated(string date, string? apiDateRange) => apiDateRange is null
-        ? $"Data last updated on {date}."
-        : $"Data last updated on {date}. Assessments downloaded from the IUCN Red List API {apiDateRange}.";
+    public static string FooterUpdated(string date, string? apiDateRange, string? exportDate = null) => (apiDateRange, exportDate) switch {
+        (null, null) => $"Data last updated on {date}.",
+        (_, null) => $"Data last updated on {date}. Assessments downloaded from the IUCN Red List API {apiDateRange}.",
+        (null, _) => $"Data last updated on {date}. Assessments taken from IUCN's CSV download of {exportDate}.",
+        _ => $"Data last updated on {date}. Most assessments downloaded from the IUCN Red List API {apiDateRange}, and the rest taken from IUCN's CSV download of {exportDate}.",
+    };
 
     // Error pages
     public const string NotFoundHeading = "Page not found";

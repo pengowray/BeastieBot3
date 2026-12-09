@@ -24,6 +24,10 @@ public sealed class AboutModel : PageModel {
     public string Version { get; private set; } = "?";
     public string? ReleaseYear { get; private set; }
     public string? ApiDateRange { get; private set; }
+    /// The assessments whose details came from IUCN's CSV download, and the date it was read
+    /// ("9 December 2026"); null when every assessment's details came from the API.
+    public int? ExportDetailsCount { get; private set; }
+    public string? ExportDetailsDate { get; private set; }
     public string? GbifVersion { get; private set; }
     public string? ColRelease { get; private set; }
     /// The GBIF Backbone Taxonomy's date ("28 August 2023"), its recommended citation and its DOI
@@ -108,6 +112,12 @@ public sealed class AboutModel : PageModel {
         if (SiteFormat.TryParseDate(snapshot.Get(SiteDbSchema.MetaKeys.IucnApiDownloadedFrom), out var from)
             && SiteFormat.TryParseDate(snapshot.Get(SiteDbSchema.MetaKeys.IucnApiDownloadedTo), out var to)) {
             ApiDateRange = SiteFormat.DateRange(from, to);
+        }
+        if (int.TryParse(snapshot.Get(SiteDbSchema.MetaKeys.IucnExportDetailsCount), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var exportCount)
+            && SiteFormat.TryParseDate(snapshot.Get(SiteDbSchema.MetaKeys.IucnExportDetailsDownloaded), out var exportDay)) {
+            ExportDetailsCount = exportCount;
+            ExportDetailsDate = SiteFormat.Date(exportDay);
         }
         GbifVersion = SiteFormat.TryParseDate(snapshot.Get(SiteDbSchema.MetaKeys.GbifChecklistPublished), out var gbif)
             ? SiteFormat.Date(gbif)

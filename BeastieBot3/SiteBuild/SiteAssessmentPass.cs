@@ -289,6 +289,9 @@ internal sealed class SiteAssessmentPass {
             }
         } else {
             _stats.DetailsFromExport++;
+            if (detail.RetrievedAtUtc is { } at && (_stats.ExportDownloaded is null || at > _stats.ExportDownloaded)) {
+                _stats.ExportDownloaded = at;
+            }
         }
 
         if (!assessment.FromCsv) {

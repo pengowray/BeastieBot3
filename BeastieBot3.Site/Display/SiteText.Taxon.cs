@@ -235,7 +235,7 @@ public static partial class SiteText {
     public static string AccessDownload(string date) => $"Date downloaded from IUCN ({date})";
     public static string AccessToday(string date) => $"Today ({date}, UTC)";
     public const string AccessNone = "No access date";
-    public const string AccessHelp = "Date downloaded from IUCN: the date this site downloaded the details of this assessment from the IUCN Red List API.";
+    public const string AccessHelp = "Date downloaded from IUCN: the date this site downloaded the details of this assessment from IUCN.";
     public const string RefWrapHtml = "Wrap the citation in <code>&lt;ref&gt;</code> tags";
     public const string RefName = "Ref name";
     public const string RefNameHelp = "Use a ref name that no other citation in the article uses, unless this citation replaces the citation with that name.";
@@ -250,7 +250,7 @@ public static partial class SiteText {
     public const string DoiGbif = "DOI from GBIF's copy of the IUCN checklist.";
     public const string DoiWikidata = "DOI from Wikidata.";
     public const string DoiResolved = "DOI found in Crossref's list of IUCN DOIs, or by checking possible DOIs at doi.org.";
-    public const string NoDoi = "No DOI found in IUCN's citation text, GBIF or Wikidata. {{cite iucn}} works without a DOI.";
+    public const string NoDoi = "No DOI found in IUCN's citation text, IUCN's CSV download, GBIF or Wikidata. {{cite iucn}} works without a DOI.";
     public const string AuthorsUnsplit = "Check these author names, given exactly as IUCN wrote them:";
     /// versionNote: VersionNote's text ("Replaced by the errata version"), added as a sentence.
     public static string EarlierAssessment(string category, int? year, string? versionNote = null) =>

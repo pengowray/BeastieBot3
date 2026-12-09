@@ -13,6 +13,9 @@
     var apiRange = SiteFormat.TryParseDate(Db.Snapshot?.Get(BeastieBot3.Shared.SiteData.SiteDbSchema.MetaKeys.IucnApiDownloadedFrom), out var apiFrom)
         && SiteFormat.TryParseDate(Db.Snapshot?.Get(BeastieBot3.Shared.SiteData.SiteDbSchema.MetaKeys.IucnApiDownloadedTo), out var apiTo)
         ? SiteFormat.DateRange(apiFrom, apiTo) : null;
+    // When the CSV download that gave the other assessments' details was read: "9 December 2026".
+    var exportDate = SiteFormat.TryParseDate(Db.Snapshot?.Get(BeastieBot3.Shared.SiteData.SiteDbSchema.MetaKeys.IucnExportDetailsDownloaded), out var exportDay)
+        ? SiteFormat.Date(exportDay) : null;
     var sourceUrl = SiteOptions.Value.SourceUrl;
     // The tool whose link in the header is marked as the current page.
     var toolTab = ViewData["ToolTab"] as BeastieBot3.Site.Web.ToolPaths.Tab? ?? BeastieBot3.Site.Web.ToolPaths.Tab.None;
@@ -98,7 +101,7 @@
                 <p>@SiteText.FooterLine2Before(version)<a href="@SiteText.TermsUrl">@SiteText.TermsLink</a>@SiteText.FooterLine2Middle<a href="/about">@SiteText.AboutPageLink</a>.</p>
             }
             @if (built is not null) {
-                <p>@SiteText.FooterUpdated(built, apiRange)</p>
+                <p>@SiteText.FooterUpdated(built, apiRange, exportDate)</p>
             }
             @if (!string.IsNullOrWhiteSpace(sourceUrl)) {
                 <p><a href="@sourceUrl">@SiteText.SourceCode</a></p>

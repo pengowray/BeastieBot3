@@ -270,7 +270,7 @@ public sealed class SpeciesPageTests(SiteFactory factory) : IClassFixture<SiteFa
         var cite = Html.Textarea(html, "wikitext-cite")!;
         Assert.Contains("|last1=Schliebe |first1=S. |display-authors=etal |year=2008", cite);
         Assert.Contains("|article-number=e.T22823A13045100", cite);
-        Assert.Contains("No DOI found in IUCN's citation text, GBIF or Wikidata. {{cite iucn}} works without a DOI.", text);
+        Assert.Contains("No DOI found in IUCN's citation text, IUCN's CSV download, GBIF or Wikidata. {{cite iucn}} works without a DOI.", text);
         Assert.Equal("{{IUCN status|VU|22823/13045100|1|year=2008}}", Html.Textarea(html, "wikitext-status"));
         // The status summary still shows the latest assessment.
         Assert.Contains("Year published 2015", Html.Text(await Page()));

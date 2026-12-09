@@ -303,6 +303,8 @@ internal sealed class SiteBuildStats {
     public readonly Dictionary<Shared.Wikitext.DoiSource, int> DoisBySource = new();
     public DateTime? DownloadedFrom;
     public DateTime? DownloadedTo;
+    /// When the CSV export that gave assessment details was read (its import time).
+    public DateTime? ExportDownloaded;
     /// Author names with a letter lost to an encoding error: repaired (from, to), and not repaired.
     public readonly Dictionary<(string From, string To), int> AuthorNameRepairs = new();
     public readonly Dictionary<string, int> AuthorNamesNotRepaired = new(StringComparer.Ordinal);

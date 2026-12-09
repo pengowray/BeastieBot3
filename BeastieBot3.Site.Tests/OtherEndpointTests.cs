@@ -164,10 +164,10 @@ public sealed class OtherEndpointTests(SiteFactory factory) : IClassFixture<Site
 
         // Crossref, the last DOI source, with the date of the newest DOI check.
         Assert.Contains("<th scope=\"row\"><a href=\"https://www.crossref.org/documentation/retrieve-metadata/rest-api/\">Crossref</a></th>", html);
-        Assert.Contains("DOIs not found in IUCN's citation text, GBIF or Wikidata, taken from Crossref's list of the DOIs IUCN has registered. "
-            + "For recent assessments not in that list, this site checks possible DOIs at doi.org.", text);
+        Assert.Contains("DOIs from Crossref's list of the DOIs IUCN has registered, for assessments whose DOI is not found in IUCN's citation text, "
+            + "IUCN's CSV download, GBIF or Wikidata. For recent assessments missing from Crossref's list, this site checks possible DOIs at doi.org.", text);
         Assert.Contains("DOIs checked on various dates up to 30 September 2026", text);
-        Assert.Contains("which includes a DOI for about 12% of latest assessments", text);
+        Assert.Contains("IUCN's citation text or IUCN's CSV download, which together have a DOI for about 93% of latest assessments", text);
         Assert.DoesNotContain("subpopulation assessments have no citation", text);
 
         // Citations with links to the material.

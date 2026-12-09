@@ -766,6 +766,10 @@ internal sealed class SiteDbBuild {
         writer.SetMeta(SiteDbSchema.MetaKeys.IucnRelease, _stats.IucnRelease);
         writer.SetMeta(SiteDbSchema.MetaKeys.IucnApiDownloadedFrom, _stats.DownloadedFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         writer.SetMeta(SiteDbSchema.MetaKeys.IucnApiDownloadedTo, _stats.DownloadedTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        if (_stats.DetailsFromExport > 0) {
+            writer.SetMeta(SiteDbSchema.MetaKeys.IucnExportDetailsCount, _stats.DetailsFromExport.ToString(CultureInfo.InvariantCulture));
+            writer.SetMeta(SiteDbSchema.MetaKeys.IucnExportDetailsDownloaded, _stats.ExportDownloaded?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
         writer.SetMeta(SiteDbSchema.MetaKeys.GbifChecklistVersion, _stats.GbifVersion);
         writer.SetMeta(SiteDbSchema.MetaKeys.GbifChecklistPublished, _stats.GbifPublished);
         writer.SetMeta(SiteDbSchema.MetaKeys.GbifChecklistCitation, _stats.GbifCitation);
