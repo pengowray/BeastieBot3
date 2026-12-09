@@ -21,6 +21,7 @@ public class SiteFactory : WebApplicationFactory<Program> {
         builder.UseSetting("Site:RateLimits:SearchPerMinute", SearchPerMinute.ToString());
         builder.UseSetting("Site:RateLimits:SuggestPerMinute", SearchPerMinute.ToString());
         builder.UseSetting("Site:RateLimits:UpdatesPerMinute", SearchPerMinute.ToString());
+        builder.UseSetting("Site:RateLimits:UpdateLoadsPerMinute", SearchPerMinute.ToString());
         builder.UseSetting("Site:RateLimits:TaxonPagesPerHour", "100000");
         builder.UseSetting("Site:RateLimits:TaxonPagesPerDay", "100000");
     }

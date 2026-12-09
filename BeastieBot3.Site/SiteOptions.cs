@@ -36,9 +36,15 @@ public sealed class RateLimitOptions {
     public int SearchPerMinute { get; set; } = 30;
     public int SuggestPerMinute { get; set; } = 30;
 
-    /// Texts sent to the status update page (POST /update), and pages it loads from Wikipedia
-    /// (GET /update?page=...), counted together.
-    public int UpdatesPerMinute { get; set; } = 10;
+    /// Texts sent to the status update page (POST /update). The page sends its form again each
+    /// time a reader chooses another group to compare a list with, and a list's path can have 10
+    /// groups or more, so this is as high as SearchPerMinute: an update of a long list takes about
+    /// a quarter of a second, as a search does, and ConcurrentSearches bounds both.
+    public int UpdatesPerMinute { get; set; } = 30;
+
+    /// Pages the status update page loads from Wikipedia for one client (GET /update?page=...),
+    /// counted apart from the texts sent to it: a load asks Wikipedia, and a sent text does not.
+    public int UpdateLoadsPerMinute { get; set; } = 10;
 
     /// Pages the status update page loads from Wikipedia per minute for all clients together (pages
     /// it already holds from the last 5 minutes do not count), so that many clients cannot make the

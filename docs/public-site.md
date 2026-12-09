@@ -1744,7 +1744,8 @@ title statements are not recorded (run wikidata iucn-assessment-items)".
     pages say "the person who runs this site".
   - `Site:SourceUrl`: when set, the footer links to the source code.
   - `Site:RateLimits`: per client IP, `PagesPerMinute` (default 60), `SearchPerMinute` (30),
-    `SuggestPerMinute` (30) and `UpdatesPerMinute` (10, texts sent to `/update`); for the whole site,
+    `SuggestPerMinute` (30), `UpdatesPerMinute` (30, texts sent to `/update`) and
+    `UpdateLoadsPerMinute` (10, pages `/update` loads from Wikipedia); for the whole site,
     `ConcurrentSearches` (4) and `SearchQueueLength` (8), which count status updates too. Taxon, group and name pages
     (`/species`, `/taxa`, `/name`) also have `TaxonPagesPerHour` (600) and `TaxonPagesPerDay` (3,000)
     per client, so a scraper under the per-minute limit cannot copy the site in a few days (one
@@ -2329,7 +2330,7 @@ and runs the update as a POST would, with the categories its title names and, fo
 names a country, that country's list in the other-list column (below). The page says which page and revision the text is; hidden
 fields keep that line on later POSTs while the text is unchanged (`pagekey`). The site asks
 Wikipedia only when `Site:WikipediaUserAgent` is set. A load counts against the client's
-`UpdatesPerMinute` like a POST and the shared limit on updates at once, and loads for all clients
+`UpdateLoadsPerMinute` (a POST against `UpdatesPerMinute`: it never asks Wikipedia) and the shared limit on updates at once, and loads for all clients
 together are capped at `WikipediaLoadsPerMinute` (default 30; a page held from the last 5 minutes
 does not count), after which the page answers 429 and says so. The systemd unit allows connections to Wikimedia's address ranges
 for it.
@@ -2528,7 +2529,7 @@ colspan and rowspan; `StatusUpdater` decides the edits, and `StatusTaxonResolver
     group's own sentence. When a choice of the group, the categories or the area changes,
     `site.js` (`setUpLiveComparison`) sends the form after 400 ms and replaces `#result` in
     place, so a reader can go through the groups. The Compare button is hidden. The section dims
-    when an update takes more than half a second. When the server answers 429 (10 updates a
+    when an update takes more than half a second. When the server answers 429 (30 updates a
     minute), a line says so and the choices go back to the ones the comparison on screen was made
     with. Without JavaScript, Compare sends the form.
   - Categories: when every code the text writes (5 or more) is one category, or all are CR, EN or

@@ -7,8 +7,9 @@ using Microsoft.Extensions.Options;
 
 namespace BeastieBot3.Site.Web;
 
-/// Requests per client per minute, in four buckets: search pages, the name-suggest API, texts sent
-/// to the status update page (POST /update), and every other page. Taxon, group and name pages also
+/// Requests per client per minute, in five buckets: search pages, the name-suggest API, texts sent
+/// to the status update page (POST /update), pages it loads from Wikipedia (GET /update?page=),
+/// and every other page. Taxon, group and name pages also
 /// count against an hourly and a daily limit per client (RateLimitOptions.TaxonPagesPerHour and
 /// TaxonPagesPerDay). Static files are served before the limiter and are not counted; /healthz and the
 /// error pages (including the 429 page itself) are never limited. Searches and suggestions also
@@ -54,7 +55,9 @@ public static class SiteRateLimits {
                 return PerMinute("search|" + client, limits.SearchPerMinute);
             }
             if (IsUpdateRun(context)) {
-                return PerMinute("update|" + client, limits.UpdatesPerMinute);
+                return HttpMethods.IsPost(context.Request.Method)
+                    ? PerMinute("update|" + client, limits.UpdatesPerMinute)
+                    : PerMinute("update-load|" + client, limits.UpdateLoadsPerMinute);
             }
             return PerMinute("page|" + client, limits.PagesPerMinute);
         });

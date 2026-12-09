@@ -1,4 +1,5 @@
 using System.Net;
+using BeastieBot3.Site.Pages;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
@@ -82,7 +83,7 @@ public sealed class RateLimitTests(RateLimitedSiteFactory factory) : IClassFixtu
     }
 
     [Fact]
-    public async Task LoadingPagesFromWikipediaCountsAgainstTheUpdateLimit() {
+    public async Task PagesLoadedFromWikipediaHaveALimitOfTheirOwn() {
         var client = factory.Client();
         for (var i = 0; i < RateLimitedSiteFactory.Limit; i++) {
             // No Wikipedia user agent is set in tests, so the page answers at once without asking Wikipedia.
@@ -90,6 +91,10 @@ public sealed class RateLimitTests(RateLimitedSiteFactory factory) : IClassFixtu
             Assert.NotEqual(HttpStatusCode.TooManyRequests, answer.StatusCode);
         }
         Assert.Equal(HttpStatusCode.TooManyRequests, (await client.GetAsync("/update?page=List%20of%20bears")).StatusCode);
+        // A text sent to the page is counted apart from the loads: a reader who loaded as many pages
+        // as the limit allows can still choose another group to compare the last one with.
+        var form = new MultipartFormDataContent { { new StringContent("x"), UpdateModel.TextField } };
+        Assert.Equal(HttpStatusCode.OK, (await client.PostAsync("/update", form)).StatusCode);
         // The form itself, with no page to load, is not an update.
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/update")).StatusCode);
     }
