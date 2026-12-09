@@ -37,9 +37,10 @@ public sealed record IdQuery(long? TaxonId, long? AssessmentId, long? Number, lo
         @"wikidata\.org/(?:wiki|entity)/(?:Special:EntityPage/)?(?:(?<q>Q)|(?:Property:)?(?<p>P))(?<n>\d{1,15})(?:[?#].*)?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-    // An IUCN DOI anywhere in the text: "10.2305/IUCN.UK.2016-3.RLTS.T22823A14871490.en".
+    // An IUCN DOI anywhere in the text: "10.2305/IUCN.UK.2016-3.RLTS.T22823A14871490.en", or since
+    // release 2026-2 "10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385".
     private static readonly Regex Doi = new(
-        @"10\.2305/[^\s]*?\bT(\d{1,15})A(\d{1,15})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        @"10\.(?:2305|83278)/[^\s]*?\bT(\d{1,15})A(\d{1,15})\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// Whether the text was an IUCN taxon id, assessment id, or a Red List address or IUCN DOI with
     /// one in it. A plain number (Number) is not counted: it is also searched as a name.

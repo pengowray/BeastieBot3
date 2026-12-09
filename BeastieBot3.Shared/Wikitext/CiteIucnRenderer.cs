@@ -11,10 +11,13 @@ namespace BeastieBot3.Shared.Wikitext;
 // |page= is deprecated (a maintenance message) and |url= is built by the module from the article
 // number, so neither is written. |language= is left to the module, which reads it from the DOI.
 //
-// Module:Cite IUCN (revision of 2026-05-12) shows a red error and adds Category:Cite IUCN errors when:
+// Module:Cite IUCN (revision of 2026-12-06) shows a red error and adds Category:Cite IUCN errors when:
 // - the title still holds "(errata version published in YYYY)" or "(amended version of YYYY
 //   assessment)": those become |errata= and |amends=;
-// - the DOI does not end in T<taxon>A<assessment>.<en|es|fr|pt>;
+// - the DOI does not end in T<taxon>A<assessment>, optionally followed by .<en|es|fr|pt> in either
+//   case. IUCN's DOIs under 10.83278 (since release 2026-2) have no language suffix; those under
+//   10.2305 have one. Copies of the module on other Wikipedias (CiteIucnDialect) may still require
+//   the suffix;
 // - the DOI's taxon id differs from the article number's, or its assessment id differs and |errata=
 //   is not set (an errata citation's DOI carries the assessment it corrects).
 // The DOI is left out in those cases rather than producing an error. With both |errata= and |amends=
@@ -62,7 +65,8 @@ public static partial class CiteIucnRenderer {
         p.Add(("volume", year));
         p.Add((options.Dialect.ArticleNumberParameter, parts.ArticleNumber));
 
-        var doi = AcceptableDoi(parts.Doi, parts.TaxonId, parts.AssessmentId, errataYear is not null, options.Dialect.DoiLanguages);
+        var doi = AcceptableDoi(parts.Doi, parts.TaxonId, parts.AssessmentId, errataYear is not null, options.Dialect.DoiLanguages,
+            options.Dialect.DoiWithoutLanguage);
         if (doi is not null) {
             p.Add(("doi", doi));
         }
@@ -245,8 +249,10 @@ public static partial class CiteIucnRenderer {
 
     // The DOI as {{cite iucn}} will accept it, or null. Resolver prefixes are removed; the rest must
     // end like Module:Cite IUCN's pattern and name this assessment (or, for an errata version, the
-    // assessment it corrects, which has the same taxon id).
-    internal static string? AcceptableDoi(string? doi, long taxonId, long assessmentId, bool isErrata, IReadOnlySet<string>? languages = null) {
+    // assessment it corrects, which has the same taxon id). A DOI with no language suffix is accepted
+    // only when languageOptional is true.
+    internal static string? AcceptableDoi(string? doi, long taxonId, long assessmentId, bool isErrata, IReadOnlySet<string>? languages = null,
+        bool languageOptional = false) {
         if (string.IsNullOrWhiteSpace(doi)) {
             return null;
         }
@@ -265,7 +271,11 @@ public static partial class CiteIucnRenderer {
         if (doiAssessment != assessmentId && !isErrata) {
             return null;
         }
-        if (languages is not null && !languages.Contains(value[(value.LastIndexOf('.') + 1)..])) {
+        var language = match.Groups["lang"];
+        if (!language.Success) {
+            return languageOptional ? value : null;
+        }
+        if (languages is not null && !languages.Contains(language.Value)) {
             return null;
         }
         return value;
@@ -312,7 +322,7 @@ public static partial class CiteIucnRenderer {
     [GeneratedRegex(@"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", RegexOptions.IgnoreCase)]
     private static partial Regex DoiPrefix();
 
-    // 10.<registrant>/<suffix ending in T<taxon>A<assessment>.<lang>>, as Module:Cite IUCN requires.
-    [GeneratedRegex(@"^10\.\d{4,9}/\S+?[Tt](?<taxon>\d+)[Aa](?<assessment>\d+)\.(?:en|es|fr|pt)$")]
+    // 10.<registrant>/<suffix ending in T<taxon>A<assessment>, then .<lang> or nothing>, as Module:Cite IUCN requires.
+    [GeneratedRegex(@"^10\.\d{4,9}/\S+?[Tt](?<taxon>\d+)[Aa](?<assessment>\d+)(?:\.(?<lang>(?i:en|es|fr|pt)))?$")]
     private static partial Regex IucnDoi();
 }

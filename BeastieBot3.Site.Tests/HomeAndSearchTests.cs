@@ -314,6 +314,7 @@ public sealed class HomeAndSearchTests(SiteFactory factory) : IClassFixture<Site
     [InlineData("e.T22823A14871490")]
     [InlineData("A14871490")]
     [InlineData("https://doi.org/10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490.en")]
+    [InlineData("https://doi.org/10.83278/IUCN.UK.2026-2.RLTS.T22823A14871490")]
     public async Task AnIdOfTheTaxonOrItsLatestAssessmentRedirectsToTheTaxonPage(string q) {
         var response = await _client.GetAsync("/search?q=" + Uri.EscapeDataString(q));
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);

@@ -189,8 +189,6 @@ public class CiteIucnRendererTests {
 
     [Theory]
     [InlineData("10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490.de")]
-    [InlineData("10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490.EN")]
-    [InlineData("10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490")]
     [InlineData("IUCN.UK.2015-4.RLTS.T22823A14871490.en")]
     [InlineData("10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490.en junk")]
     [InlineData("")]
@@ -205,6 +203,20 @@ public class CiteIucnRendererTests {
     [InlineData(" 10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490.en ")]
     public void Doi_ResolverPrefixIsRemoved(string doi) {
         Assert.Contains(" |doi=10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490.en}}", CiteIucnRenderer.Render(PolarBear with { Doi = doi }));
+    }
+
+    // Module:Cite IUCN accepts these since 2026-12-06; IUCN's 10.83278 DOIs have no language suffix.
+    [Theory]
+    [InlineData("10.83278/IUCN.UK.2026-2.RLTS.T22823A14871490")]
+    [InlineData("10.2305/IUCN.UK.2015-4.RLTS.T22823A14871490.EN")]
+    public void Doi_NoOrUpperCaseLanguageSuffixIsKept(string doi) {
+        Assert.Contains($" |doi={doi}}}}}", CiteIucnRenderer.Render(PolarBear with { Doi = doi }));
+    }
+
+    [Fact]
+    public void Doi_WithoutLanguageIsLeftOutForACopyThatNeedsOne() {
+        var options = new CiteIucnOptions { Dialect = OtherWikipedias.Portuguese };
+        Assert.DoesNotContain("doi", CiteIucnRenderer.Render(PolarBear with { Doi = "10.83278/IUCN.UK.2026-2.RLTS.T22823A14871490" }, options));
     }
 
     [Fact]
