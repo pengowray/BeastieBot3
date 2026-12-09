@@ -5,17 +5,19 @@ using System.Text;
 using System.Text.Json;
 using System.Threading;
 using Microsoft.Data.Sqlite;
+using BeastieBot3.Iucn.Sources;
 
 // Where a Catalogue of Life preferred (accepted) name is already recorded as a synonym on the IUCN
-// side. IUCN carries synonyms only in the API cache (taxon.synonyms[]), so this scans that cache
-// once and maps each bare synonym name to the accepted IUCN taxa (root_sis_id) that list it. The
+// side. This reads IUCN's synonyms of every taxon once (IucnTaxonNamesSource: the API cache's taxon
+// records, and the CSV export for taxa with no record) and maps each bare synonym name to the
+// accepted IUCN taxa that list it. The
 // synonym report uses it to surface the sharpest disagreement: IUCN accepts name X with Y among its
 // synonyms while CoL accepts Y with X as a synonym, i.e. the two catalogues are reversed.
 
 namespace BeastieBot3.Audit.Producers.ColCrosscheck;
 
 internal enum IucnSynonymMatch {
-    Unknown,     // no index available (API cache absent), so the question was not answered
+    Unknown,     // no index available (no IUCN synonym data), so the question was not answered
     None,        // the name is not an IUCN synonym
     OtherTaxon,  // an IUCN synonym, but of a different taxon
     SameTaxon,   // an IUCN synonym of this same taxon (direction reversed relative to CoL)
@@ -52,7 +54,7 @@ internal sealed class IucnSynonymIndex {
     }
 
     // The IUCN accepted names the given name is filed under as a synonym, for showing to the reader.
-    // A taxon whose accepted name the API cache did not give is shown by its id.
+    // A taxon whose accepted name the source did not give is shown by its id.
     public IReadOnlyList<string> AcceptedNamesFor(string? synonymName) {
         var key = Normalize(synonymName);
         if (key.Length == 0 || !_byName.TryGetValue(key, out var taxa)) {
@@ -73,40 +75,22 @@ internal sealed class IucnSynonymIndex {
         return new IucnSynonymIndex(map, byTaxon);
     }
 
-    public static IucnSynonymIndex Build(SqliteConnection apiCache, int? limit, CancellationToken ct) {
+    public static IucnSynonymIndex Build(IucnTaxonNamesSource source, int? limit, CancellationToken ct) {
         var map = new Dictionary<string, HashSet<long>>(StringComparer.Ordinal);
         var byTaxon = new Dictionary<long, List<string>>();
         var names = new Dictionary<long, string>();
-        const string sql = "SELECT root_sis_id, json FROM taxa";
-        using var command = apiCache.CreateCommand();
-        command.CommandText = limit is > 0 ? sql + " LIMIT " + limit.Value : sql;
-        command.CommandTimeout = 0;
-
-        using var reader = command.ExecuteReader();
-        while (reader.Read()) {
+        var taxa = source.ReadAll(ct);
+        if (limit is > 0) {
+            taxa = taxa.Take(limit.Value);
+        }
+        foreach (var taxon in taxa) {
             ct.ThrowIfCancellationRequested();
-            var rootSisId = reader.GetInt64(0);
-            if (reader.IsDBNull(1)) {
-                continue;
+            if (Trimmed(taxon.ScientificName) is { } accepted) {
+                names[taxon.TaxonId] = accepted;
             }
-            JsonDocument document;
-            try { document = JsonDocument.Parse(reader.GetString(1)); } catch (JsonException) { continue; }
-            using (document) {
-                var root = document.RootElement;
-                if (!root.TryGetProperty("taxon", out var taxon) || taxon.ValueKind != JsonValueKind.Object) {
-                    continue;
-                }
-                if (Str(taxon, "scientific_name") is { } accepted) {
-                    names[rootSisId] = accepted;
-                }
-                if (!taxon.TryGetProperty("synonyms", out var synonyms) || synonyms.ValueKind != JsonValueKind.Array) {
-                    continue;
-                }
-                foreach (var synonym in synonyms.EnumerateArray()) {
-                    var bare = BareName(synonym);
-                    if (bare is not null) {
-                        Add(map, byTaxon, bare, rootSisId);
-                    }
+            foreach (var synonym in taxon.Synonyms) {
+                if (BareName(synonym) is { } bare) {
+                    Add(map, byTaxon, bare, taxon.TaxonId);
                 }
             }
         }
@@ -139,23 +123,17 @@ internal sealed class IucnSynonymIndex {
 
     // Reconstruct the bare binomial/trinomial from the structured fields (which exclude authorship),
     // so it lines up with CoL's author-free scientificName.
-    private static string? BareName(JsonElement synonym) {
-        if (synonym.ValueKind != JsonValueKind.Object) {
-            return null;
-        }
-        var genus = Str(synonym, "genus_name");
-        var species = Str(synonym, "species_name");
+    private static string? BareName(IucnSynonymEntry synonym) {
+        var genus = Trimmed(synonym.Genus);
+        var species = Trimmed(synonym.Species);
         if (genus is null || species is null) {
             return null;
         }
-        var infra = Str(synonym, "infra_name");
+        var infra = Trimmed(synonym.InfraName);
         return infra is null ? $"{genus} {species}" : $"{genus} {species} {infra}";
     }
 
-    private static string? Str(JsonElement element, string name) =>
-        element.TryGetProperty(name, out var prop) && prop.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(prop.GetString())
-            ? prop.GetString()!.Trim()
-            : null;
+    private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static string Normalize(string? value) {
         if (string.IsNullOrWhiteSpace(value)) {

@@ -9,6 +9,7 @@ using BeastieBot3.Audit.Model;
 using BeastieBot3.Audit.Producers.ColCrosscheck;
 using BeastieBot3.Col;
 using BeastieBot3.Infrastructure;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.Taxonomy;
 
 // Provisional (undescribed) names that another catalogue now records as a described species.
@@ -43,7 +44,9 @@ internal sealed class ProvisionalNamesProducer : IAuditReportProducer {
         var col = ctx.ColOrNull();
         var repo = col is not null && AuditContext.ObjectExists(col, "nameusage") ? new ColTaxonRepository(col) : null;
         var apiCache = ctx.IucnApiCacheOrNull();
-        var hasSynonyms = apiCache is not null && AuditContext.ObjectExists(apiCache, "taxa");
+        var iucnNames = new IucnTaxonNamesSource(
+            apiCache is not null && AuditContext.ObjectExists(apiCache, "taxa") ? apiCache : null, iucn);
+        var hasSynonyms = iucnNames.HasApiCache || iucnNames.ExportHasNames;
         var others = OtherSourceIndex.Build(ctx.WikidataCacheOrNull(), ctx.WikipediaCacheOrNull());
 
         var tally = new Dictionary<Disposition, int>();
@@ -59,12 +62,12 @@ internal sealed class ProvisionalNamesProducer : IAuditReportProducer {
             }
             provisionalCount++;
 
-            // IUCN's own synonym list, which the API publishes and the CSV export does not. Read
-            // per taxon rather than through IucnSynonymIndex, which scans the whole API cache to
-            // build a release-wide map; only these few taxa are ever asked about. A synonym that is
+            // IUCN's own synonym list: the API cache's taxon record, else the CSV export. Read per
+            // taxon rather than through IucnSynonymIndex, which reads every taxon to build a
+            // release-wide map; only these few taxa are ever asked about. A synonym that is
             // itself provisional is not a described name, so it does not count, and the row says so.
             var (described, stillProvisional) = hasSynonyms
-                ? Synonyms(apiCache!, row.TaxonId)
+                ? Synonyms(iucnNames, row.TaxonId, ctx.Ct)
                 : (Array.Empty<string>(), Array.Empty<string>());
             if (described.Count > 0) {
                 Count(tally, Disposition.KnownToIucn);
@@ -124,47 +127,26 @@ internal sealed class ProvisionalNamesProducer : IAuditReportProducer {
 
     // The names IUCN already files as synonyms of this taxon, split into described names (which
     // answer the question and take the taxon off the list) and names that are themselves provisional
-    // (which do not). One indexed read per provisional taxon, against the API cache's stored payload.
+    // (which do not). Indexed reads per provisional taxon. A synonym without a genus and species is
+    // skipped.
     private static (IReadOnlyList<string> Described, IReadOnlyList<string> Provisional) Synonyms(
-        SqliteConnection apiCache, long taxonId) {
-        using var command = apiCache.CreateCommand();
-        command.CommandText = "SELECT json FROM taxa WHERE root_sis_id = @id LIMIT 1";
-        command.Parameters.AddWithValue("@id", taxonId);
-        command.CommandTimeout = 30;
-        if (command.ExecuteScalar() is not string payload || string.IsNullOrWhiteSpace(payload)) {
-            return (Array.Empty<string>(), Array.Empty<string>());
-        }
+        IucnTaxonNamesSource iucnNames, long taxonId, System.Threading.CancellationToken ct) {
         var described = new List<string>();
         var provisional = new List<string>();
-        try {
-            using var document = JsonDocument.Parse(payload);
-            if (!document.RootElement.TryGetProperty("taxon", out var taxon) ||
-                !taxon.TryGetProperty("synonyms", out var synonyms) || synonyms.ValueKind != JsonValueKind.Array) {
-                return (described, provisional);
+        foreach (var synonym in iucnNames.Get(taxonId, ct)?.Synonyms ?? []) {
+            var genus = Trimmed(synonym.Genus);
+            var species = Trimmed(synonym.Species);
+            if (genus is null || species is null) {
+                continue;
             }
-            foreach (var synonym in synonyms.EnumerateArray()) {
-                var genus = JsonString(synonym, "genus_name");
-                var species = JsonString(synonym, "species_name");
-                if (genus is null || species is null) {
-                    continue;
-                }
-                var infra = JsonString(synonym, "infra_name");
-                var name = infra is null ? $"{genus} {species}" : $"{genus} {species} {infra}";
-                (ProvisionalNames.IsProvisional(name) ? provisional : described).Add(name);
-            }
-        } catch (JsonException) {
-            // A payload this producer cannot read answers nothing; treat it as no synonyms rather
-            // than dropping the taxon from the report.
+            var infra = Trimmed(synonym.InfraName);
+            var name = infra is null ? $"{genus} {species}" : $"{genus} {species} {infra}";
+            (ProvisionalNames.IsProvisional(name) ? provisional : described).Add(name);
         }
         return (described, provisional);
     }
 
-    private static string? JsonString(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object &&
-        element.TryGetProperty(name, out var prop) && prop.ValueKind == JsonValueKind.String &&
-        !string.IsNullOrWhiteSpace(prop.GetString())
-            ? prop.GetString()!.Trim()
-            : null;
+    private static string? Trimmed(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     // -- CoL lookup --------------------------------------------------------------------------
 
@@ -431,7 +413,7 @@ ORDER BY i.scientificName, i.taxonId";
             sources.Add($"Catalogue of Life {ctx.ColReleaseLabel() ?? "(release unknown)"}");
         }
         if (hasSynonyms) {
-            sources.Add("IUCN Red List API synonyms");
+            sources.Add("IUCN synonyms (Red List API and CSV export)");
         }
         if (others?.HasWikidata == true) {
             sources.Add("Wikidata");
@@ -484,7 +466,7 @@ ORDER BY i.scientificName, i.taxonId";
             "The table below lists taxa assessed under a provisional name (Genus sp. nov. 'epithet', for example Notogomphus sp. nov. 'gorilla') for which the Catalogue of Life, Wikidata, or English Wikipedia now records a described name that IUCN's own synonym list does not. " +
             "Assessing a species before it is formally described is deliberate and valid, and the provisional name is expected in that case. Each row is a case where a described name may since have been published for the same species.";
         if (!hasSynonyms) {
-            opening += " IUCN synonym data from the Red List API was not available for this build, so the check for described names IUCN already lists as synonyms did not run. Some rows may be relationships IUCN already records.";
+            opening += " IUCN synonym data was not available for this build, so the check for described names IUCN already lists as synonyms did not run. Some rows may be relationships IUCN already records.";
         }
         if (others is null && !hasCol) {
             opening += " Neither the Catalogue of Life nor the Wikidata and Wikipedia caches were available for this build, so no source could be checked.";
@@ -501,7 +483,7 @@ ORDER BY i.scientificName, i.taxonId";
             "Each candidate is matched against CoL as an exact name, so a described name published under a different genus, or with a different ending, is reachable only through the other two sources. " +
             "Separately, Wikidata and English Wikipedia are checked by IUCN taxon id for any non-provisional name they record for the taxon.\n\n" +
             "Two exclusions keep the list conservative. " +
-            $"Where IUCN's own synonym list for the taxon (published through the Red List API; the CSV export carries no synonyms) already holds a described name, the described name is already on record and the row is dropped ({known:N0} taxa this release). " +
+            $"Where IUCN's own synonym list for the taxon already holds a described name, the described name is already on record and the row is dropped ({known:N0} taxa this release). " +
             "A synonym that is itself provisional does not count, so those taxa stay listed. " +
             $"Where the tag carries cf. or aff., as in Barbus sp. nov. 'cf. gurneyi', the assessor compared the species with gurneyi and left its identity open, so the row is dropped ({qualified:N0} taxa). " +
             $"The remaining {none:N0} taxa have no described name in any source checked. The table under this description gives the breakdown.\n\n" +

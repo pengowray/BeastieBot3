@@ -58,10 +58,13 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
             rows = rows.Take((int)ctx.Limit.Value).ToList();
         }
 
-        // IUCN carries synonyms only in the API cache; when it is present, index it so the synonym
+        // Index IUCN's synonyms (the API cache's taxon records, else the CSV export) so the synonym
         // report can flag CoL accepted names that IUCN already records as synonyms.
         var apiCache = ctx.IucnApiCacheOrNull();
-        var iucnSynonyms = apiCache is null ? null : IucnSynonymIndex.Build(apiCache, ctx.Limit, ctx.Ct);
+        var iucnNames = new Iucn.Sources.IucnTaxonNamesSource(apiCache, iucn);
+        var iucnSynonyms = iucnNames.HasApiCache || iucnNames.ExportHasNames
+            ? IucnSynonymIndex.Build(iucnNames, ctx.Limit, ctx.Ct)
+            : null;
 
         // Wikidata and Wikipedia sit outside both catalogues, so they can say whether a name CoL
         // has never heard of is in use anywhere else, and occasionally supply the name that is in
@@ -221,7 +224,7 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
         Summary =
             "IUCN and the Catalogue of Life accept different names for each taxon on this page, and the IUCN record already lists the name CoL accepts among its synonyms. Some rows are mutual: CoL likewise treats the IUCN name as a synonym of its accepted name. In the others the name IUCN accepts appears nowhere in CoL, and the pairing rests on the IUCN synonym list alone. Either way the two records can be cross referenced, so nothing on this page is a missing name or a broken link.\n\n" +
             "### Why it matters\n\n" +
-            "Nothing on either side is wrong, and nothing here needs fixing. Two details are worth knowing. The link between each pair is the IUCN synonym list, which the Red List API publishes but the CSV export does not, so a match run against the export alone misses it. And a few rows give the same author two different publication years, one per catalogue; that can be a real bibliographic difference, as with a work issued in parts, or a transcription error. Those rows sort to the top of the table.\n\n" +
+            "Nothing on either side is wrong, and nothing here needs fixing. Two details are worth knowing. The link between each pair is the IUCN synonym list, which CSV exports before release 2026-2 do not include, so a match run against an older export alone misses it. And a few rows give the same author two different publication years, one per catalogue; that can be a real bibliographic difference, as with a work issued in parts, or a transcription error. Those rows sort to the top of the table.\n\n" +
             "### Suggestion\n\n" +
             "No change is suggested. The table works as a concordance between the two datasets, as the list of taxa that would change name if the Catalogue of Life treatment were adopted, and, where the Authority years column is filled, as a short checklist of publication dates the two catalogues disagree on.",
         Columns = AcceptedDiffersColumns(),
@@ -447,7 +450,7 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
             AuditColumns.Custom("colSynonymOf", "CoL accepted name", AuditColumnType.Text,
                 "When the closest name is a CoL synonym, the accepted name CoL points it to."),
             AuditColumns.Custom("iucnSynonym", "IUCN lists closest name as synonym of", AuditColumnType.Text,
-                "The IUCN taxon that has the closest CoL name in its synonym list. If it is the same as the IUCN name in this row, both catalogues already record the pair. \"not listed\": no IUCN taxon has it as a synonym. Blank: IUCN synonym data from the IUCN API is unavailable."),
+                "The IUCN taxon that has the closest CoL name in its synonym list. If it is the same as the IUCN name in this row, both catalogues already record the pair. \"not listed\": no IUCN taxon has it as a synonym. Blank: no IUCN synonym data was available for this build."),
             ColYearColumn(),
             AuditColumns.ColLink(),
         }).Concat(SpeciesTail()).ToList();
@@ -461,7 +464,7 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
             ColYearColumn(),
             AuditColumns.ColLink(),
             AuditColumns.Custom("iucnSynonym", "IUCN lists CoL name as synonym of", AuditColumnType.Text,
-                "The IUCN taxon that has the CoL accepted name in its synonym list. \"not listed\": no IUCN taxon has it as a synonym. Blank: IUCN synonym data from the IUCN API is unavailable."),
+                "The IUCN taxon that has the CoL accepted name in its synonym list. \"not listed\": no IUCN taxon has it as a synonym. Blank: no IUCN synonym data was available for this build."),
             NameInUseColumn(),
         }).Concat(SpeciesTail()).ToList();
 
