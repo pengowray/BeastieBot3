@@ -36,7 +36,7 @@ These commands process large amounts of data and can take significant time to ru
 
 | Source | Import Type | Description |
 |--------|-------------|-------------|
-| IUCN Red List | `iucn` | Common names from IUCN API assessments (~175k names) |
+| IUCN Red List | `iucn` | Common names from the IUCN API cache's taxon records, and from the CSV export (`--iucn-database`) for taxa with no record (~194k names in 2026-2) |
 | Catalogue of Life | `col` | English vernacular names from COL database (~119k names) |
 | Wikidata | `wikidata` | P1843 taxon common name claims (~70k names) |
 | Wikidata Labels | `wikidata_label` | Item labels filtered for common name patterns (20,064 names in October 2026) |
@@ -376,7 +376,7 @@ each and 3,293 used for no taxon (equal-priority ties). With `--kingdom`, the re
 the tables of that kingdom. In the web UI the report is the optional
 "List ambiguous common names" step of the "Wikipedia reports pipeline" workflow.
 
-With `--use-legacy-names`, `generate-lists` reads names from the Wikidata and IUCN API caches
+With `--use-legacy-names`, `generate-lists` reads names from the Wikidata cache and IUCN (the API cache, and the CSV export for taxa it has no record for)
 instead of this store and skips no names as ambiguous.
 
 `sprat generate-lists` reads the same store and applies the same rule. When the store has no
