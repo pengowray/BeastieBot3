@@ -49,6 +49,22 @@ public sealed class IucnImporter {
         new ZipEntrySpec("taxonomy_with_html.csv", "taxonomy_html"),
     };
 
+    // The other CSV files of an export zip, each read into a table named export_<file>. A zip may
+    // lack any of them: the downloads of releases up to 2026-1 had only the four files above.
+    // Several rows can belong to one assessment or taxon, so these tables have no unique id.
+    private static readonly ZipEntrySpec[] OptionalEntries = new[] {
+        "all_other_fields", "common_names", "conservation_needed", "countries", "credits", "dois",
+        "fao", "habitats", "lme", "plant_specific", "references", "research_needed",
+        "simple_summary", "synonyms", "threats", "usetrade",
+    }.Select(name => new ZipEntrySpec(name + ".csv", "export_" + name)).ToArray();
+
+    // IUCN repeats a taxon's rows in these files once for each of the taxon's assessments in the
+    // download (24,753 of the 177,172 synonym rows of the 2026-2 species download). A row that is
+    // the same in every column as a row already in the table is skipped.
+    private static readonly HashSet<string> TablesWithRepeatedRows = new(StringComparer.OrdinalIgnoreCase) {
+        "export_synonyms", "export_common_names", "export_plant_specific",
+    };
+
     public IucnImporter(IAnsiConsole console, SqliteConnection connection, string rootDir, bool force, string? releaseVersionHint = null) {
         _console = console;
         _connection = connection;
@@ -96,7 +112,7 @@ public sealed class IucnImporter {
             }
             var existing = GetLatestImport(relativeName);
             if (existing is { Completed: true }) {
-                _console.MarkupLine($"[yellow]Skipping already imported zip:[/] {relativeName}");
+                AddMissingOptionalTables(existing.Id, fullZipPath, relativeName, cancellationToken);
                 return;
             }
         }
@@ -121,6 +137,12 @@ public sealed class IucnImporter {
 
                 ImportCsv(importId, spec, entry!, transaction, cancellationToken);
             }
+            foreach (var spec in OptionalEntries) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (entryLookup.TryGetValue(spec.EntryName, out var entry)) {
+                    ImportCsv(importId, spec, entry!, transaction, cancellationToken);
+                }
+            }
             transaction.Commit();
 
             EnsureViews();
@@ -135,6 +157,40 @@ public sealed class IucnImporter {
     }
 
     private record struct ZipEntrySpec(string EntryName, string TableName);
+
+    // For a zip whose four main files are already imported: reads each optional file that has no
+    // rows from this zip yet, under the zip's existing import id. Nothing already imported changes.
+    // An optional file with no data rows is read again on every run, which adds nothing.
+    private void AddMissingOptionalTables(long importId, string fullZipPath, string relativeName, CancellationToken cancellationToken) {
+        using var archive = ZipFile.OpenRead(fullZipPath);
+        var entryLookup = BuildEntryLookup(archive);
+        var missing = OptionalEntries
+            .Where(spec => entryLookup.ContainsKey(spec.EntryName) && !HasRowsFromImport(spec.TableName, importId))
+            .ToList();
+        if (missing.Count == 0) {
+            _console.MarkupLine($"[yellow]Skipping already imported zip:[/] {relativeName}");
+            return;
+        }
+
+        _console.MarkupLine($"[blue]ZIP[/] {relativeName} is already imported. Adding {missing.Count} more of its csv files.");
+        foreach (var spec in missing) {
+            cancellationToken.ThrowIfCancellationRequested();
+            // One transaction per file, so that other programs reading the database wait less.
+            using var transaction = _connection.BeginTransaction();
+            ImportCsv(importId, spec, entryLookup[spec.EntryName]!, transaction, cancellationToken);
+            transaction.Commit();
+        }
+    }
+
+    private bool HasRowsFromImport(string tableName, long importId) {
+        if (DelimitedTableImporter.GetTableColumns(_connection, tableName) is null) {
+            return false;
+        }
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = $"SELECT EXISTS (SELECT 1 FROM {QuoteIdentifier(tableName)} WHERE import_id = @id);";
+        cmd.Parameters.AddWithValue("@id", importId);
+        return (long)(cmd.ExecuteScalar() ?? 0L) != 0;
+    }
 
     private sealed class ImportInfo {
         public required long Id { get; init; }
@@ -279,7 +335,7 @@ VALUES (@filename, @version, @started);";
             var name = Path.GetFileName(entry.FullName);
             if (string.IsNullOrWhiteSpace(name)) continue;
             if (EntryNameAliases.TryGetValue(name, out var canonical)) name = canonical;
-            if (!_expectedEntries.Any(spec => comparer.Equals(spec.EntryName, name))) continue;
+            if (!_expectedEntries.Concat(OptionalEntries).Any(spec => comparer.Equals(spec.EntryName, name))) continue;
             if (!dict.ContainsKey(name)) {
                 dict[name] = entry;
             }
@@ -293,7 +349,8 @@ VALUES (@filename, @version, @started);";
             var status = entryLookup.ContainsKey(spec.EntryName) ? "[green]found[/]" : "[red]missing[/]";
             return $"{spec.EntryName}: {status}";
         });
-        _console.MarkupLine($"[blue]ZIP[/] {relativeName} -> {found}/{_expectedEntries.Length} csv files ({string.Join(", ", parts)})");
+        var optional = OptionalEntries.Count(spec => entryLookup.ContainsKey(spec.EntryName));
+        _console.MarkupLine($"[blue]ZIP[/] {relativeName} -> {found}/{_expectedEntries.Length} csv files ({string.Join(", ", parts)}), and {optional} of the {OptionalEntries.Length} optional csv files");
     }
 
     private void ImportCsv(long importId, ZipEntrySpec spec, ZipArchiveEntry entry, SqliteTransaction transaction, CancellationToken cancellationToken) {
@@ -329,7 +386,7 @@ VALUES (@filename, @version, @started);";
         var tableColumns = DelimitedTableImporter.EnsureTable(
             _connection, spec.TableName, columns,
             indexImportIdColumn: true, requireImportIdOnExisting: true);
-        EnsureIndexes(spec.TableName, tableColumns);
+        EnsureIndexes(spec.TableName, tableColumns, columns);
 
         var (insertedCount, duplicateCount) = DelimitedTableImporter.BulkInsert(
             _connection, transaction, spec.TableName, columns, importId,
@@ -342,7 +399,7 @@ VALUES (@filename, @version, @started);";
         }
     }
 
-    private void EnsureIndexes(string tableName, HashSet<string> columns) {
+    private void EnsureIndexes(string tableName, HashSet<string> columns, IReadOnlyList<DelimitedColumn> csvColumns) {
         bool HasColumn(string name) => columns.Contains(name);
         switch (tableName.ToLowerInvariant()) {
             case "assessments":
@@ -380,7 +437,30 @@ VALUES (@filename, @version, @started);";
                     CreateIndex(tableName, "hierarchy", hierarchyColumns);
                 }
                 break;
+            default:
+                // The export_ tables.
+                if (HasColumn("taxonId")) {
+                    CreateIndex(tableName, "taxonId", "taxonId");
+                }
+                if (HasColumn("assessmentId")) {
+                    CreateIndex(tableName, "assessmentId", "assessmentId");
+                }
+                if (TablesWithRepeatedRows.Contains(tableName)) {
+                    CreateWholeRowUniqueIndex(tableName, csvColumns);
+                }
+                break;
         }
+    }
+
+    // A unique index over every CSV column, so that INSERT OR IGNORE skips a row that repeats one
+    // already in the table. An empty field is stored as NULL, and a unique index treats two NULLs
+    // as different values, so each column is indexed as COALESCE(column, '').
+    private void CreateWholeRowUniqueIndex(string tableName, IReadOnlyList<DelimitedColumn> csvColumns) {
+        var indexName = $"idx_{SanitizeIdentifierPart(tableName)}_uniq_row";
+        var expressions = csvColumns.Select(c => $"COALESCE({QuoteIdentifier(c.Name)}, '')");
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = $"CREATE UNIQUE INDEX IF NOT EXISTS {QuoteIdentifier(indexName)} ON {QuoteIdentifier(tableName)}({string.Join(", ", expressions)});";
+        cmd.ExecuteNonQuery();
     }
 
     private void CreateIndex(string tableName, string suffix, params string[] columnNames) =>

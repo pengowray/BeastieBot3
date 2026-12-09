@@ -138,6 +138,30 @@ public class IucnImportGateTests {
     }
 
     [Fact]
+    public void Import_OptionalFiles_GoIntoExportTables_AndRepeatedRowsAreSkipped() {
+        using var ctx = new GateFixture();
+        ctx.Import(ctx.MakeZip("export-a.zip", taxonId: 1, assessmentId: 100, optionalFiles: true), "2026-2", force: false);
+
+        Assert.Equal("https://dx.doi.org/10.2305/x100", ctx.ScalarString("SELECT doi FROM export_dois WHERE assessmentId = 100;"));
+        Assert.Equal(2, ctx.ScalarLong("SELECT COUNT(*) FROM export_synonyms WHERE taxonId = 1;"));
+    }
+
+    [Fact]
+    public void Import_ZipImportedBeforeItsOptionalFilesWereRead_GetsThemAdded() {
+        using var ctx = new GateFixture();
+        ctx.Import(ctx.MakeZip("export-a.zip", taxonId: 1, assessmentId: 100), "2026-2", force: false);
+        // The same download, now with its optional files.
+        var zip = ctx.MakeZip("export-a.zip", taxonId: 1, assessmentId: 100, optionalFiles: true);
+        ctx.Import(zip, "2026-2", force: false);
+        ctx.Import(zip, "2026-2", force: false); // a third run adds nothing
+
+        Assert.Equal(1, ctx.TaxonomyCount());
+        Assert.Equal(1, ctx.ScalarLong("SELECT COUNT(*) FROM import_metadata;"));
+        Assert.Equal(1, ctx.ScalarLong("SELECT COUNT(*) FROM export_dois;"));
+        Assert.Equal(2, ctx.ScalarLong("SELECT COUNT(*) FROM export_synonyms;"));
+    }
+
+    [Fact]
     public void Import_DifferentReleaseWithForce_WipesAndRebuilds() {
         using var ctx = new GateFixture();
         ctx.Import(ctx.MakeZip("export-a.zip", taxonId: 1, assessmentId: 100), "2025-2", force: false);
@@ -168,7 +192,7 @@ public class IucnImportGateTests {
         // name or subfolder carries a YYYY-N, the importer falls back to the version hint we pass to
         // Import().
         public string MakeZip(string name, int taxonId, int assessmentId, string? subfolder = null,
-            string? htmlAssessmentsName = "assessments_with_html.csv") {
+            string? htmlAssessmentsName = "assessments_with_html.csv", bool optionalFiles = false) {
             var dir = subfolder is null ? _dir : Path.Combine(_dir, subfolder);
             Directory.CreateDirectory(dir);
             var path = Path.Combine(dir, name);
@@ -183,6 +207,16 @@ public class IucnImportGateTests {
             if (htmlAssessmentsName is not null) {
                 WriteEntry(zip, htmlAssessmentsName,
                     "assessmentId,internalTaxonId,scientificName\n" + assessmentId + "," + taxonId + ",<i>Genus species" + taxonId + "</i>\n");
+            }
+            if (optionalFiles) {
+                WriteEntry(zip, "dois.csv",
+                    "assessmentId,scientificName,internalTaxonId,doi\n" + assessmentId + ",Genus species" + taxonId + "," + taxonId + ",https://dx.doi.org/10.2305/x" + assessmentId + "\n");
+                // Two rows that are the same in every column, with an empty field, and one that differs.
+                WriteEntry(zip, "synonyms.csv",
+                    "internalTaxonId,scientificName,name,infraType\n"
+                    + taxonId + ",Genus species" + taxonId + ",Genus old,\n"
+                    + taxonId + ",Genus species" + taxonId + ",Genus old,\n"
+                    + taxonId + ",Genus species" + taxonId + ",Genus older,\n");
             }
             return path;
         }
