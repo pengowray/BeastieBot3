@@ -69,6 +69,82 @@
         });
     }
 
+    // One request at a time for a part of a page that is updated in place (the citation options, the
+    // status update page's comparison). The function it returns asks for a page and gives it, parsed,
+    // to handlers.page, which puts the new parts in place and throws when the page does not have them.
+    // section has aria-busy while the request runs. A newer request stops the older one, and a stopped
+    // request calls no handler. handlers.limited, when given, runs when the server answers Too Many
+    // Requests; handlers.failed runs on every other failure, handlers.page throwing included.
+    function liveLoader() {
+        var sequence = 0;
+        var controller = null;
+        return function (section, url, init, handlers) {
+            sequence += 1;
+            var mine = sequence;
+            if (controller) {
+                controller.abort();
+            }
+            controller = window.AbortController ? new AbortController() : null;
+            section.setAttribute("aria-busy", "true");
+            init.credentials = "same-origin";
+            init.signal = controller ? controller.signal : undefined;
+            fetch(url, init)
+                .then(function (response) {
+                    if (response.status === 429 && handlers.limited) {
+                        var limited = new Error("HTTP 429");
+                        limited.rateLimited = true;
+                        throw limited;
+                    }
+                    if (!response.ok) {
+                        throw new Error("HTTP " + response.status);
+                    }
+                    return response.text();
+                })
+                .then(function (html) {
+                    if (mine !== sequence) {
+                        return;
+                    }
+                    handlers.page(new DOMParser().parseFromString(html, "text/html"));
+                    section.removeAttribute("aria-busy");
+                })
+                .catch(function (error) {
+                    if (mine !== sequence || (error && error.name === "AbortError")) {
+                        return;
+                    }
+                    section.removeAttribute("aria-busy");
+                    if (error && error.rateLimited) {
+                        handlers.limited();
+                        return;
+                    }
+                    handlers.failed();
+                });
+        };
+    }
+
+    // The status line of a part that is updated in place. say: a text that a screen reader reads
+    // out and that goes after 4 seconds ("Wikitext updated"); keep: a text that stays ("Too many
+    // requests: ...").
+    function liveStatus(status) {
+        var timer = 0;
+        return {
+            say: function (text) {
+                window.clearTimeout(timer);
+                // Emptied first, so the same text is read out again after the next change.
+                status.textContent = "";
+                window.setTimeout(function () {
+                    status.textContent = text;
+                    timer = window.setTimeout(function () {
+                        status.textContent = "";
+                    }, 4000);
+                }, 50);
+            },
+            keep: function (text) {
+                window.clearTimeout(timer);
+                status.textContent = text;
+            }
+        };
+    }
+
     // The citation options form updates the wikitext as soon as an option changes, and the ref
     // name a moment after the visitor stops typing. The script asks the server for the page with
     // the form's new query, the same request the form would make, and puts the new copy of each
@@ -97,9 +173,8 @@
 
         var lastQuery = formQuery(form);
         var typingTimer = 0;
-        var statusTimer = 0;
-        var sequence = 0;
-        var controller = null;
+        var load = liveLoader();
+        var said = status ? liveStatus(status) : null;
 
         function update() {
             window.clearTimeout(typingTimer);
@@ -111,33 +186,8 @@
             url.hash = "";
             url.search = query;
             var target = url.toString();
-            sequence += 1;
-            var mine = sequence;
-            if (controller) {
-                controller.abort();
-            }
-            controller = window.AbortController ? new AbortController() : null;
-            section.setAttribute("aria-busy", "true");
-
-            fetch(target, { credentials: "same-origin", signal: controller ? controller.signal : undefined })
-                .then(function (response) {
-                    if (response.status === 429 && tooManyText && status) {
-                        // Rate limited: say so in place and bring the button back, rather than
-                        // leaving the page for the error page.
-                        var limited = new Error("HTTP 429");
-                        limited.rateLimited = true;
-                        throw limited;
-                    }
-                    if (!response.ok) {
-                        throw new Error("HTTP " + response.status);
-                    }
-                    return response.text();
-                })
-                .then(function (html) {
-                    if (mine !== sequence) {
-                        return;
-                    }
-                    var page = new DOMParser().parseFromString(html, "text/html");
+            load(section, target, {}, {
+                page: function (page) {
                     var next = page.getElementById("wikitext");
                     if (!next || !replaceRegions(section, next, form)) {
                         throw new Error("The page has no matching wikitext section");
@@ -150,39 +200,22 @@
                     // Boxes the server ticks itself now match the new page; the next change
                     // compares with the form as it is after that.
                     lastQuery = syncOptions(form, next, query) ? formQuery(form) : query;
-                    section.removeAttribute("aria-busy");
-                    announce();
-                })
-                .catch(function (error) {
-                    if (mine !== sequence || (error && error.name === "AbortError")) {
-                        return;
+                    if (said) {
+                        said.say(updatedText);
                     }
-                    section.removeAttribute("aria-busy");
-                    if (error && error.rateLimited) {
-                        window.clearTimeout(statusTimer);
-                        status.textContent = tooManyText;
-                        if (button) {
-                            button.hidden = false;
-                        }
-                        return;
+                },
+                // Rate limited: say so in place and bring the button back, rather than leaving the
+                // page for the error page.
+                limited: tooManyText && said ? function () {
+                    said.keep(tooManyText);
+                    if (button) {
+                        button.hidden = false;
                     }
+                } : null,
+                failed: function () {
                     window.location.assign(target + "#wikitext");
-                });
-        }
-
-        function announce() {
-            if (!status) {
-                return;
-            }
-            window.clearTimeout(statusTimer);
-            // Emptied first, so the same text is read out again after the next change.
-            status.textContent = "";
-            window.setTimeout(function () {
-                status.textContent = updatedText;
-                statusTimer = window.setTimeout(function () {
-                    status.textContent = "";
-                }, 4000);
-            }, 50);
+                }
+            });
         }
 
         form.addEventListener("change", update);
@@ -219,9 +252,8 @@
         var status = document.createElement("p");
         status.setAttribute("role", "status");
         var timer = 0;
-        var statusTimer = 0;
-        var sequence = 0;
-        var controller = null;
+        var load = liveLoader();
+        var said = liveStatus(status);
 
         // Hides Compare and puts the status line after the choices (and the line under them).
         function place() {
@@ -235,22 +267,11 @@
             }
             var after = row.nextElementSibling && row.nextElementSibling.id === "scope-counts-source" ? row.nextElementSibling : row;
             status.className = "visually-hidden";
-            status.textContent = "";
+            said.keep("");
             after.parentNode.insertBefore(status, after.nextSibling);
             return row;
         }
         place();
-
-        function announce() {
-            window.clearTimeout(statusTimer);
-            status.textContent = "";
-            window.setTimeout(function () {
-                status.textContent = updatedText;
-                statusTimer = window.setTimeout(function () {
-                    status.textContent = "";
-                }, 4000);
-            }, 50);
-        }
 
         function run() {
             var section = document.getElementById("result");
@@ -259,30 +280,9 @@
             }
             var url = new URL(form.getAttribute("action") || window.location.pathname, window.location.href);
             url.hash = "";
-            sequence += 1;
-            var mine = sequence;
-            if (controller) {
-                controller.abort();
-            }
-            controller = window.AbortController ? new AbortController() : null;
-            section.setAttribute("aria-busy", "true");
-            fetch(url.toString(), { method: "POST", body: new FormData(form), credentials: "same-origin", signal: controller ? controller.signal : undefined })
-                .then(function (response) {
-                    if (response.status === 429 && tooManyText) {
-                        var limited = new Error("HTTP 429");
-                        limited.rateLimited = true;
-                        throw limited;
-                    }
-                    if (!response.ok) {
-                        throw new Error("HTTP " + response.status);
-                    }
-                    return response.text();
-                })
-                .then(function (html) {
-                    if (mine !== sequence) {
-                        return;
-                    }
-                    var next = new DOMParser().parseFromString(html, "text/html").getElementById("result");
+            load(section, url.toString(), { method: "POST", body: new FormData(form) }, {
+                page: function (page) {
+                    var next = page.getElementById("result");
                     if (!next || !next.querySelector(".update-scope-choice")) {
                         throw new Error("The page has no comparison");
                     }
@@ -308,26 +308,21 @@
                     if (again && anchorTop !== null) {
                         window.scrollBy(0, again.getBoundingClientRect().top - anchorTop);
                     }
-                    announce();
-                })
-                .catch(function (error) {
-                    if (mine !== sequence || (error && error.name === "AbortError")) {
-                        return;
-                    }
-                    section.removeAttribute("aria-busy");
-                    if (error && error.rateLimited) {
-                        window.clearTimeout(statusTimer);
-                        status.className = "live-status";
-                        status.textContent = tooManyText;
-                        section.querySelectorAll(".update-scope-choice select").forEach(function (select) {
-                            Array.prototype.forEach.call(select.options, function (option) {
-                                option.selected = option.defaultSelected;
-                            });
+                    said.say(updatedText);
+                },
+                limited: tooManyText ? function () {
+                    status.className = "live-status";
+                    said.keep(tooManyText);
+                    section.querySelectorAll(".update-scope-choice select").forEach(function (select) {
+                        Array.prototype.forEach.call(select.options, function (option) {
+                            option.selected = option.defaultSelected;
                         });
-                        return;
-                    }
+                    });
+                } : null,
+                failed: function () {
                     form.submit();
-                });
+                }
+            });
         }
 
         // Each arrow key on a closed list changes the choice, so the form is sent only once the
