@@ -109,7 +109,7 @@ public class FlowStepProbeTests {
         Assert.Contains("not imported", r.Detail);
     }
 
-    // The release is always two downloads (passerines and everything else). One zip in is not done.
+    // A release is two downloads (species, and the other levels). One zip in is not done.
     [Fact]
     public void Import_OnlyOneOfTwoZipsIn_IsTodo() {
         var r = FlowStepProbes.Import(State(configured: Db("IUCN_2026-1.sqlite", Release, TwoZips[0])));

@@ -36,6 +36,12 @@ public sealed class IucnImporter {
     private readonly bool _force;
     private readonly string _releaseVersionHint;
 
+    // Since release 2026-2 the export names the HTML assessments file "assessment_with_html.csv".
+    // Releases up to 2026-1 name it "assessments_with_html.csv". Both go into assessments_html.
+    private static readonly Dictionary<string, string> EntryNameAliases = new(StringComparer.OrdinalIgnoreCase) {
+        ["assessment_with_html.csv"] = "assessments_with_html.csv",
+    };
+
     private readonly ZipEntrySpec[] _expectedEntries = new[] {
         new ZipEntrySpec("assessments.csv", "assessments"),
         new ZipEntrySpec("assessments_with_html.csv", "assessments_html"),
@@ -107,7 +113,10 @@ public sealed class IucnImporter {
             foreach (var spec in _expectedEntries) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (!entryLookup.TryGetValue(spec.EntryName, out var entry)) {
-                    continue;
+                    // A missing file used to be skipped, which left its table without this zip's rows.
+                    throw new InvalidDataException(
+                        $"{relativeName} has no {spec.EntryName}. An IUCN export zip must contain " +
+                        string.Join(", ", _expectedEntries.Select(e => e.EntryName)) + ".");
                 }
 
                 ImportCsv(importId, spec, entry!, transaction, cancellationToken);
@@ -269,6 +278,7 @@ VALUES (@filename, @version, @started);";
         foreach (var entry in archive.Entries) {
             var name = Path.GetFileName(entry.FullName);
             if (string.IsNullOrWhiteSpace(name)) continue;
+            if (EntryNameAliases.TryGetValue(name, out var canonical)) name = canonical;
             if (!_expectedEntries.Any(spec => comparer.Equals(spec.EntryName, name))) continue;
             if (!dict.ContainsKey(name)) {
                 dict[name] = entry;

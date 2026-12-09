@@ -114,6 +114,7 @@ Use `ReportPathResolver` to resolve output paths. Priority: explicit CLI `--outp
 - Main view: `view_assessments_html_taxonomy_html` joins `assessments_html` with `taxonomy_html` on `taxonId`. Prefer `_html` tables for production queries.
 - Boolean flags (`possiblyExtinct`, `possiblyExtinctInTheWild`) are TEXT `"true"`/`"false"` — use `IFNULL(flag,'false') = 'true'`.
 - The importer recreates views every run. Missing views? Rerun `iucn import --force`.
+- An export zip must contain `assessments.csv`, `taxonomy.csv`, `taxonomy_with_html.csv` and the HTML assessments file, or `iucn import` stops. Since release 2026-2 the HTML assessments file is named `assessment_with_html.csv` (`assessments_with_html.csv` up to 2026-1; `IucnImporter.EntryNameAliases`), lines end in CRLF, and each zip has 17 more CSV files (`dois`, `synonyms`, `common_names`, `credits`, `references`, `countries`, `threats`, `habitats` and others) that the importer does not read. Since 2026-2 one download may contain at most 200,000 assessments, so a release is two downloads: Include = Species, then Include = Subspecies and varieties + Subpopulations (197,868 + 3,854 = 201,722 in 2026-2).
 
 ### Performance
 

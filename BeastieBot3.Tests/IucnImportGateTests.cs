@@ -117,6 +117,27 @@ public class IucnImportGateTests {
     }
 
     [Fact]
+    public void Import_HtmlAssessmentsFileNamedAsIn2026_2_IsImported() {
+        // Release 2026-2 renamed assessments_with_html.csv to assessment_with_html.csv.
+        using var ctx = new GateFixture();
+        ctx.Import(ctx.MakeZip("4c680d0d-97b0-4520-92bd-4a765e683b18.zip", taxonId: 1, assessmentId: 100,
+            htmlAssessmentsName: "assessment_with_html.csv"), "2026-2", force: false);
+
+        Assert.Equal(1, ctx.ScalarLong("SELECT COUNT(*) FROM assessments_html WHERE assessmentId = 100;"));
+    }
+
+    [Fact]
+    public void Import_ZipWithoutOneOfTheFourFiles_StopsAndLeavesNothing() {
+        using var ctx = new GateFixture();
+        var ex = Assert.Throws<InvalidDataException>(() =>
+            ctx.Import(ctx.MakeZip("export-a.zip", taxonId: 1, assessmentId: 100, htmlAssessmentsName: null), "2026-2", force: false));
+
+        Assert.Contains("assessments_with_html.csv", ex.Message);
+        Assert.Equal(0, ctx.ScalarLong("SELECT COUNT(*) FROM import_metadata;"));
+        Assert.Equal(0, ctx.ScalarLong("SELECT COUNT(*) FROM sqlite_master WHERE name = 'taxonomy';"));
+    }
+
+    [Fact]
     public void Import_DifferentReleaseWithForce_WipesAndRebuilds() {
         using var ctx = new GateFixture();
         ctx.Import(ctx.MakeZip("export-a.zip", taxonId: 1, assessmentId: 100), "2025-2", force: false);
@@ -146,7 +167,8 @@ public class IucnImportGateTests {
         // A minimal IUCN export zip: taxonomy.csv + assessments.csv with one row each. Unless the
         // name or subfolder carries a YYYY-N, the importer falls back to the version hint we pass to
         // Import().
-        public string MakeZip(string name, int taxonId, int assessmentId, string? subfolder = null) {
+        public string MakeZip(string name, int taxonId, int assessmentId, string? subfolder = null,
+            string? htmlAssessmentsName = "assessments_with_html.csv") {
             var dir = subfolder is null ? _dir : Path.Combine(_dir, subfolder);
             Directory.CreateDirectory(dir);
             var path = Path.Combine(dir, name);
@@ -156,6 +178,12 @@ public class IucnImportGateTests {
                 "internalTaxonId,scientificName\n" + taxonId + ",Genus species" + taxonId + "\n");
             WriteEntry(zip, "assessments.csv",
                 "assessmentId,internalTaxonId,scientificName\n" + assessmentId + "," + taxonId + ",Genus species" + taxonId + "\n");
+            WriteEntry(zip, "taxonomy_with_html.csv",
+                "internalTaxonId,scientificName\n" + taxonId + ",<i>Genus species" + taxonId + "</i>\n");
+            if (htmlAssessmentsName is not null) {
+                WriteEntry(zip, htmlAssessmentsName,
+                    "assessmentId,internalTaxonId,scientificName\n" + assessmentId + "," + taxonId + ",<i>Genus species" + taxonId + "</i>\n");
+            }
             return path;
         }
 
