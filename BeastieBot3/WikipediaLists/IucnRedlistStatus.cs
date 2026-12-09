@@ -67,7 +67,15 @@ internal static class IucnRedlistStatus {
         return false;
     }
 
+    /// The category name of a CSV export's redlistCategory value. Exports up to 2026-1 give the name
+    /// ("Near Threatened"); the 2026-2 export gives the code ("NT", "LR/nt").
+    public static string CategoryName(string category) {
+        var text = category.Trim();
+        return Map.TryGetValue(text, out var descriptor) ? descriptor.Category : text;
+    }
+
     public static RedlistStatusDescriptor ResolveFromDatabase(string category, string? possiblyExtinct, string? possiblyExtinctInTheWild) {
+        category = CategoryName(category);
         foreach (var descriptor in AllDescriptors) {
             if (MatchesDescriptor(descriptor, category, possiblyExtinct, possiblyExtinctInTheWild)) {
                 return descriptor;

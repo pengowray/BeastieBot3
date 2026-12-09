@@ -34,7 +34,8 @@ using Microsoft.Data.Sqlite;
 //     which lists each distinct name or "full" string once and is written after the last row.
 //     NULL for a row with no detail or a detail with no credits.
 //   - has_taxonomic_notes says whether the detail's taxonomic notes have text (SiteBuildRules.HasText);
-//     the notes are narrative text and are never stored. NULL for a row with no detail.
+//     the notes are narrative text and are never stored. NULL for a row with no detail, or with a
+//     detail from an export that has no notes (2026-2).
 //   - The citation's RegisteredName is the name part of the title Crossref registered for its DOI
 //     ("Canis mesomelas: Hoffmann, M." gives "Canis mesomelas"), which the Wikidata item commands
 //     use when the item has no title of its own. Only when the DOI names this
@@ -302,7 +303,7 @@ internal sealed class SiteAssessmentPass {
             _areas.Add(assessment.TaxonId, detail.Locations);
         }
         assessment.CreditsJson = Credits(detail.Credits);
-        assessment.HasTaxonomicNotes = SiteBuildRules.HasText(detail.TaxonomicNotes);
+        assessment.HasTaxonomicNotes = detail.TaxonomicNotesKnown ? SiteBuildRules.HasText(detail.TaxonomicNotes) : null;
         if (assessment.HasTaxonomicNotes == true) {
             _stats.PayloadsWithTaxonomicNotes++;
             if (string.Equals(assessment.Scope.Trim(), "Global", StringComparison.OrdinalIgnoreCase)

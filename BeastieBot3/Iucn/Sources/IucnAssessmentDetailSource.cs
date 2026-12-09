@@ -5,9 +5,10 @@ using Microsoft.Data.Sqlite;
 // Gives each wanted assessment's IucnAssessmentDetail from the IUCN API cache or the CSV export,
 // whichever comes first in the order chosen, and from the other when the first has none.
 //
-//   ApiFirst     The API payload when one is cached, else the export. Rows read from cached payloads
-//                stay as they were before the export had its extra tables; the export fills in the
-//                assessments of a release the API refresh has not reached yet.
+//   ApiFirst     The API payload when one is cached, else the export. The export fills in the
+//                assessments of a release the API refresh has not reached yet, and the DOI of a
+//                payload: most payloads' citation text has none, while the export lists one for
+//                nearly every assessment (Doi).
 //   ExportFirst  The export when it has the assessment (each taxon's current assessments only), else
 //                the API payload (earlier assessments, and taxa no longer in the release).
 //
@@ -63,6 +64,7 @@ internal sealed class IucnAssessmentDetailSource {
 
     private IEnumerable<IucnAssessmentDetail> FromApi(IReadOnlySet<long> wanted, HashSet<long> given, CancellationToken cancellationToken) {
         if (_apiCache is null) yield break;
+        var exportDois = _export is null ? new Dictionary<long, string>() : IucnExportAssessmentDetails.ReadDois(_export, wanted, cancellationToken);
         // Map the wanted ids to row ids over the unique index, then read the rows in row order.
         var rows = new List<long>();
         using (var index = _apiCache.CreateCommand()) {
@@ -97,7 +99,7 @@ internal sealed class IucnAssessmentDetailSource {
                 continue;
             }
             given.Add(detail.AssessmentId);
-            yield return detail;
+            yield return exportDois.TryGetValue(detail.AssessmentId, out var doi) ? detail with { Doi = doi } : detail;
         }
     }
 

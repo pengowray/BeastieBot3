@@ -35,6 +35,8 @@ internal static class IucnExportAssessmentDetails {
         bool Wanted(long id) => assessmentIds is null || assessmentIds.Contains(id);
         var imported = ImportDates(csv);
         var taxonomy = Taxonomy(csv);
+        // An export whose notes column is empty for every taxon does not say whether there are any.
+        var notesKnown = taxonomy.Values.Any(t => t.TaxonomicNotes is not null);
 
         var rows = new Dictionary<long, Row>();
         var assessmentsTable = TableExists(csv, "assessments_html") ? "assessments_html" : "assessments";
@@ -100,9 +102,28 @@ internal static class IucnExportAssessmentDetails {
                 PopulationSize = row.PopulationSize,
                 GenerationLength = row.GenerationLength,
                 TaxonomicNotes = taxon.TaxonomicNotes,
+                TaxonomicNotesKnown = notesKnown,
             };
         }
         return details;
+    }
+
+    /// The export's DOI of each given assessment that has one.
+    public static Dictionary<long, string> ReadDois(SqliteConnection csv, IReadOnlySet<long> assessmentIds, CancellationToken cancellationToken) {
+        var dois = new Dictionary<long, string>();
+        if (!TableExists(csv, "export_dois")) return dois;
+        using var command = csv.CreateCommand();
+        command.CommandText = "SELECT assessmentId, doi FROM export_dois";
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (reader.IsDBNull(0) || !long.TryParse(reader.GetValue(0).ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var id)
+                || !assessmentIds.Contains(id) || Text(reader, 1) is not { } doi) {
+                continue;
+            }
+            dois.TryAdd(id, doi);
+        }
+        return dois;
     }
 
     /// The value column as value[] entries: split at " | "; an empty column is an empty value[].

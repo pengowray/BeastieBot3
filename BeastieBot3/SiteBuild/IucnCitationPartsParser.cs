@@ -6,9 +6,16 @@ using BeastieBot3.Iucn.Citations;
 using BeastieBot3.Iucn.Sources;
 using BeastieBot3.Shared.Wikitext;
 
-// Reads one cached /api/v4/assessment/{id} payload into the IucnCitationParts the public site
-// renders {{cite iucn}} from. Pure: the caller passes the payload, when it was downloaded and,
-// for errata versions, the assessments it may have replaced (IucnTaxaHeaders.PredecessorIds).
+// Reads one assessment's IucnAssessmentDetail (from a cached /api/v4/assessment/{id} payload or the
+// CSV export) into the IucnCitationParts the public site renders {{cite iucn}} from. Pure: the
+// caller passes the detail and, for errata versions, the assessments it may have replaced
+// (IucnTaxaHeaders.PredecessorIds).
+//
+// A detail from the CSV export has no citation text. Its parts are made from the scientific name,
+// the year, the region of a regional assessment and the assessor credit, with the export's DOI when
+// IucnDoiSelector accepts it; there is no errata or amended annotation (PartsWithoutCitationText).
+// On the 190,628 assessments both sources had in December 2026 (iucn compare-sources), these parts
+// matched the API's in authors, year and region for every one.
 //
 // IUCN's citation has one shape (checked over all 366,029 cached payloads, Oct 2026):
 //
@@ -215,6 +222,10 @@ internal static class IucnCitationPartsParser {
         var verdict = IucnDoiSelector.Check(parts, rawDoi, predecessorAssessmentIds);
         if (IucnDoiSelector.IsAccepted(verdict)) {
             parts = parts with { Doi = IucnDoiSelector.Normalise(rawDoi), DoiSource = DoiSource.Citation };
+        } else if (NullIfEmpty(detail.Doi) is { } listed
+                   && IucnDoiSelector.IsAccepted(IucnDoiSelector.Check(parts, listed, predecessorAssessmentIds))) {
+            // Most citation texts have no DOI; the export's DOI list is IUCN's own too.
+            parts = parts with { Doi = IucnDoiSelector.Normalise(listed), DoiSource = DoiSource.Citation };
         }
 
         return result with {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using BeastieBot3.Infrastructure;
+using BeastieBot3.Iucn.Sources;
 using Microsoft.Data.Sqlite;
 
 // Reads the cached /api/v4/taxa records (iucn_api_cache.sqlite, table taxa) for `site build-db`:
@@ -261,48 +262,40 @@ internal sealed class SiteApiTaxaReader {
 
     // ------------------------------------------------------------ names
 
-    private static List<IucnCommonName> ReadCommonNames(JsonElement taxon) {
+    private static List<IucnCommonName> ReadCommonNames(JsonElement taxon) =>
+        CommonNames(IucnApiTaxonNames.FromTaxon(0, taxon).CommonNames);
+
+    private static List<SiteSynonym> ReadSynonyms(JsonElement taxon, SiteBuildStats stats) =>
+        Synonyms(IucnApiTaxonNames.FromTaxon(0, taxon).Synonyms, stats);
+
+    /// The common names of either source as the site stores them, the main name first, so it gets
+    /// the lower name id and is shown first.
+    internal static List<IucnCommonName> CommonNames(IEnumerable<IucnCommonNameEntry> entries) {
         var names = new List<IucnCommonName>();
-        if (!taxon.TryGetProperty("common_names", out var array) || array.ValueKind != JsonValueKind.Array) {
-            return names;
-        }
-        foreach (var entry in array.EnumerateArray()) {
-            if (entry.ValueKind != JsonValueKind.Object) {
-                continue;
-            }
-            var name = SiteBuildRules.CleanName(ReadString(entry, "name"));
+        foreach (var entry in entries) {
+            var name = SiteBuildRules.CleanName(entry.Name);
             if (name.Length == 0) {
                 continue;
             }
-            names.Add(new IucnCommonName(name, IucnLanguageCodes.Normalise(ReadString(entry, "language")), IsTrue(entry, "main")));
+            names.Add(new IucnCommonName(name, IucnLanguageCodes.Normalise(entry.LanguageCode), entry.IsMain));
         }
-        // The main name first, so it gets the lower name id and is shown first.
         return names.OrderByDescending(n => n.IsMain).ToList();
     }
 
-    private static List<SiteSynonym> ReadSynonyms(JsonElement taxon, SiteBuildStats stats) {
+    /// The synonyms of either source as the site stores them.
+    internal static List<SiteSynonym> Synonyms(IEnumerable<IucnSynonymEntry> entries, SiteBuildStats stats) {
         var names = new List<SiteSynonym>();
-        if (!taxon.TryGetProperty("synonyms", out var array) || array.ValueKind != JsonValueKind.Array) {
-            return names;
-        }
-        foreach (var entry in array.EnumerateArray()) {
-            if (entry.ValueKind != JsonValueKind.Object) {
-                continue;
-            }
-            var genus = ReadString(entry, "genus_name");
-            var species = ReadString(entry, "species_name");
-            var infraName = ReadString(entry, "infra_name");
-            var fullName = ReadString(entry, "name");
-            var name = SiteBuildRules.IucnSynonymName(genus, species, ReadString(entry, "infra_type"),
-                infraName, ReadString(entry, "subpopulation_name"), fullName);
+        foreach (var entry in entries) {
+            var name = SiteBuildRules.IucnSynonymName(entry.Genus, entry.Species, entry.InfraType,
+                entry.InfraName, entry.SubpopulationName, entry.FullName);
             if (name is null) {
                 continue;
             }
-            if (string.IsNullOrWhiteSpace(genus) || string.IsNullOrWhiteSpace(species)) {
+            if (string.IsNullOrWhiteSpace(entry.Genus) || string.IsNullOrWhiteSpace(entry.Species)) {
                 stats.SynonymsBuiltFromFullName++;
             }
-            var authority = SiteBuildRules.IucnSynonymAuthority(name, fullName, ReadString(entry, "species_author"),
-                ReadString(entry, "infrarank_author"), !string.IsNullOrWhiteSpace(infraName));
+            var authority = SiteBuildRules.IucnSynonymAuthority(name, entry.FullName, entry.SpeciesAuthor,
+                entry.InfraAuthor, !string.IsNullOrWhiteSpace(entry.InfraName));
             names.Add(new SiteSynonym(name, authority));
         }
         return names;

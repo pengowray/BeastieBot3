@@ -101,6 +101,27 @@ internal sealed class SiteDbBuild {
         });
         taxonList.AddRange(apiTaxa.NotInRelease);
         taxonList.Sort((a, b) => a.TaxonId.CompareTo(b.TaxonId));
+
+        // IUCN's common names and synonyms from the CSV export: for taxa the API cache has no names
+        // for, or for every taxon the export has with --prefer-source export.
+        Phase("Reading IUCN common names and synonyms from the CSV export", () => {
+            using var export = SiteIucnCsvReader.OpenReadOnly(_inputs.IucnDatabase);
+            if (!Iucn.Sources.IucnExportTaxonNames.HasNameTables(export)) {
+                return "no export_common_names or export_synonyms table";
+            }
+            var wanted = taxonList
+                .Where(t => t.InRelease && (_inputs.PreferSource == Iucn.Sources.IucnSourceOrder.ExportFirst
+                    || (!apiTaxa.Records.ContainsKey(t.TaxonId) && !apiTaxa.SubpopulationParents.ContainsKey(t.TaxonId))))
+                .Select(t => t.TaxonId)
+                .ToHashSet();
+            foreach (var (taxonId, names) in Iucn.Sources.IucnExportTaxonNames.Read(export, wanted, ct)) {
+                var taxon = taxa[taxonId];
+                taxon.IucnCommonNames = SiteApiTaxaReader.CommonNames(names.CommonNames);
+                taxon.IucnSynonyms = SiteApiTaxaReader.Synonyms(names.Synonyms, _stats);
+                _stats.TaxaWithExportNames++;
+            }
+            return $"{_stats.TaxaWithExportNames:N0} taxa ({_inputs.PreferSource})";
+        });
         var taxonLinks = SiteTaxonLinks.Find(taxonList, _stats);
 
         // 3. Plan.
@@ -149,9 +170,9 @@ internal sealed class SiteDbBuild {
             if (!Iucn.Sources.IucnExportAssessmentDetails.HasExportTables(export)) {
                 _stats.Warnings.Add("The IUCN CSV export database has no export_ tables (iucn import since 2026-2), so assessments with no cached API payload have no credits, countries or DOI.");
             }
-            var details = new Iucn.Sources.IucnAssessmentDetailSource(cache, export, _inputs.AssessmentDetails);
+            var details = new Iucn.Sources.IucnAssessmentDetailSource(cache, export, _inputs.PreferSource);
             assessments.WriteAll(details, writer, dois, ct);
-            return $"{_stats.PayloadsRead:N0} from API payloads, {_stats.DetailsFromExport:N0} from the CSV export ({_inputs.AssessmentDetails}); "
+            return $"{_stats.PayloadsRead:N0} from API payloads, {_stats.DetailsFromExport:N0} from the CSV export ({_inputs.PreferSource}); "
                 + $"{_stats.CitationsParsed:N0} citations parsed, {_stats.AssessmentsGlobalLatest + _stats.AssessmentsRegionalLatest + _stats.AssessmentsHistory:N0} assessments written";
         });
         var notesTaxa = SiteNotesTaxa.Find(taxonList, assessments.NotesNames, _stats);

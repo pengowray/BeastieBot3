@@ -176,7 +176,7 @@ internal static class SiteBuildRules {
         if (string.IsNullOrWhiteSpace(redlistCategory)) {
             return null;
         }
-        var text = redlistCategory.Trim();
+        var text = IucnRedlistStatus.CategoryName(redlistCategory);
         var descriptor = IucnRedlistStatus.ResolveFromDatabase(text, "false", "false");
         // ResolveFromDatabase gives the text back as the code when nothing matches.
         return IucnRedlistStatus.TryGetDescriptor(descriptor.Code, out var known)

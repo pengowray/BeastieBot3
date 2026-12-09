@@ -14,7 +14,9 @@
 //     annotations ("(amended version of 2019 assessment)", "(errata version published in 2024)") are
 //     unknown. Doi is the export's DOI list; the API has the DOI only inside Citation.
 //   - The export holds only each taxon's current assessments, with the taxonomic notes of the taxon
-//     (taxonomy.taxonomicNotes), which are those of its current assessment.
+//     (taxonomy.taxonomicNotes), which are those of its current assessment. The 2026-2 export left
+//     that column empty for every taxon (2026-1 had notes for 50,271), so an export whose column is
+//     empty throughout gives TaxonomicNotesKnown false.
 //   - The export's countries have no endemic flag; IsEndemic is false in an export record.
 //   - Narrative text (rationale, habitat, threats, use and trade) and coded threats and habitats are
 //     left out: the site database must not hold them.
@@ -59,8 +61,8 @@ internal sealed record IucnAssessmentDetail {
     /// IUCN's citation text, with its "Accessed on" sentence; API only.
     public string? Citation { get; init; }
 
-    /// The DOI as the export lists it ("https://dx.doi.org/10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385");
-    /// export only.
+    /// The DOI as the export lists it ("https://dx.doi.org/10.83278/IUCN.UK.2026-2.RLTS.T3755A302397385").
+    /// IucnAssessmentDetailSource adds it to an API detail too, from the export.
     public string? Doi { get; init; }
 
     /// The English names of the scopes ("Global", "Europe").
@@ -81,4 +83,7 @@ internal sealed record IucnAssessmentDetail {
     /// The taxonomic notes, as HTML. Read only to find whether there are any and which names they
     /// mention; never stored.
     public string? TaxonomicNotes { get; init; }
+
+    /// False when the source does not say whether there are taxonomic notes.
+    public bool TaxonomicNotesKnown { get; init; } = true;
 }

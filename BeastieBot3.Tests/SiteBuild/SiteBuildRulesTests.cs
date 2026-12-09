@@ -96,6 +96,10 @@ public class SiteBuildRulesTests {
     [InlineData("Lower Risk/least concern", "LR/lc")]
     [InlineData("Not Applicable", "NA")]
     [InlineData("Regionally Extinct", "RE")]
+    // The 2026-2 export gives codes.
+    [InlineData("NT", "NT")]
+    [InlineData("LR/nt", "LR/nt")]
+    [InlineData("CR", "CR")]
     [InlineData("Something new", null)]
     [InlineData(null, null)]
     public void CategoryCodeFromCsv_GivesIucnsCode(string? text, string? expected) =>

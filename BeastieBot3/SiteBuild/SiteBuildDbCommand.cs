@@ -101,9 +101,9 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
         [Description("DOIs that iucn resolve-dois found in Crossref's list of IUCN DOIs or at doi.org. Default: Datastore:IUCN_doi_cache_sqlite in paths.ini.")]
         public string? DoiCache { get; init; }
 
-        [CommandOption("--assessment-details <ORDER>")]
-        [Description("Where an assessment's credits, citation, countries, population size and generation length come from when both the IUCN API cache and the CSV export have them: api-first (the default) or export-first. Either way the other source fills in the assessments the first lacks.")]
-        public string? AssessmentDetails { get; init; }
+        [CommandOption("--prefer-source <SOURCE>")]
+        [Description("The IUCN source to read first when both have the data: api (the IUCN API cache, the default) or export (the CSV export). Applies to each assessment's credits, citation, countries, population size and generation length, and to each taxon's IUCN common names and synonyms. The other source fills in what the first lacks.")]
+        public string? PreferSource { get; init; }
 
         [CommandOption("--extra-species <PLACEMENT>")]
         [Description("Species from the Catalogue of Life and Wikidata that IUCN does not have, for the group pages' lists: family (the default: species whose genus IUCN has, under that genus, and species whose family IUCN has, under that family), genus (only species whose genus IUCN has) or none.")]
@@ -122,15 +122,15 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
             return -1;
         }
         Iucn.Sources.IucnSourceOrder detailsOrder;
-        switch (settings.AssessmentDetails?.Trim().ToLowerInvariant()) {
-            case null or "" or "api-first":
+        switch (settings.PreferSource?.Trim().ToLowerInvariant()) {
+            case null or "" or "api":
                 detailsOrder = Iucn.Sources.IucnSourceOrder.ApiFirst;
                 break;
-            case "export-first":
+            case "export":
                 detailsOrder = Iucn.Sources.IucnSourceOrder.ExportFirst;
                 break;
             default:
-                AnsiConsole.MarkupLine("[red]--assessment-details must be api-first or export-first.[/]");
+                AnsiConsole.MarkupLine("[red]--prefer-source must be api or export.[/]");
                 return -1;
         }
         SiteBuildInputs inputs;
@@ -172,7 +172,7 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
                 Output = Path.GetFullPath(output),
                 Limit = settings.Limit,
                 ExtraSpecies = extraSpecies,
-                AssessmentDetails = detailsOrder,
+                PreferSource = detailsOrder,
             };
         } catch (InvalidOperationException ex) {
             AnsiConsole.MarkupLineInterpolated($"[red]{ex.Message}[/]");
@@ -311,6 +311,7 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
         Row("Citations parsed", s.CitationsParsed);
         Row("Citations made from the CSV export (no title annotations)", s.CitationsWithoutCitationText);
         Row("Assessments with no details in either source (no citation)", s.CitationsNotCached);
+        Row("Taxa with IUCN common names and synonyms from the CSV export", s.TaxaWithExportNames);
         Row("Cached assessments with taxonomic notes (has_taxonomic_notes = 1)", s.PayloadsWithTaxonomicNotes);
         Row("Taxa with names from the Mammal Diversity Database or AmphibiaWeb", s.ChecklistTaxa);
         Row("Taxa whose latest global assessment codes countries or areas", s.TaxaWithAreas);
