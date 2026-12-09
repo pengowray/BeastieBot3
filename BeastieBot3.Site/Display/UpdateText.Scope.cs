@@ -233,8 +233,13 @@ public static partial class UpdateText {
     public static string UnplacedLinesLabel(int n) =>
         n == 1 ? "List line for the 1 missing taxon that was not added (read only)" : $"List lines for the {Count(n)} missing taxa that were not added (read only)";
 
-    public static string ScopeOption(GroupRow group, int listed) =>
-        $"{GroupList.HeadingText(group)} ({Count(listed)} of {Count(group.SpeciesCount)} species in the wikitext)";
+    /// One group of the "Compare with" list: "Family Muridae (800 species)". How many of them the
+    /// wikitext includes is in the comparison's own sentence once the group is chosen.
+    public static string ScopeOption(GroupRow group) => $"{GroupList.HeadingText(group)} ({Count(group.SpeciesCount)} species)";
+    public const string ScopeCountsSource = "Species counts are from the IUCN Red List.";
+    /// site.js runs the comparison again as soon as a choice changes, and says so in a status line.
+    public const string ComparisonUpdated = "Comparison updated";
+    public const string ComparisonTooManyRequests = "Too many requests: the comparison was not updated. Wait a minute, then select Compare.";
 
     // Species of the Catalogue of Life that are not in the IUCN Red List (ListScopeResult.MissingExtra).
     public const string ExtraSpeciesOption = "Also compare with Catalogue of Life species not in the IUCN Red List";

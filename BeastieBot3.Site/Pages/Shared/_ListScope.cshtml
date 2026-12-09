@@ -25,13 +25,15 @@
     @if (r.Infra > 0) {
         <p>@UpdateText.ScopeInfra(r)</p>
     }
-    <p class="update-scope-choice">
+    @* site.js sends the form as soon as one of these choices changes and puts the new result in place,
+       so a reader can go through the groups; Compare is for a page without JavaScript. *@
+    <p class="update-scope-choice" data-live-updated="@UpdateText.ComparisonUpdated" data-live-too-many="@UpdateText.ComparisonTooManyRequests">
         @if (r.Path.Count > 1) {
             <span class="choice">
             <label for="scope-choice">@UpdateText.ScopeChooseLabel</label>
-            <select id="scope-choice" name="@UpdateModel.ScopeField" form="update-form">
+            <select id="scope-choice" name="@UpdateModel.ScopeField" form="update-form" aria-describedby="scope-counts-source">
                 @foreach (var group in r.Path.Reverse()) {
-                    <option value="@ListScope.Key(group)" selected="@(group.NodeId == r.Scope.NodeId)">@UpdateText.ScopeOption(group, r.ListedIn.GetValueOrDefault(group.NodeId))</option>
+                    <option value="@ListScope.Key(group)" selected="@(group.NodeId == r.Scope.NodeId)">@UpdateText.ScopeOption(group)</option>
                 }
             </select>
             </span>
@@ -74,6 +76,9 @@
         }
         <button type="submit" form="update-form">@UpdateText.ScopeChooseButton</button>
     </p>
+    @if (r.Path.Count > 1) {
+        <p class="help" id="scope-counts-source">@UpdateText.ScopeCountsSource</p>
+    }
     @if (r.Partial && r.Missing is null) {
         <p>@UpdateText.ScopePartial(r, Model.AreaName) <button type="submit" form="update-form" name="@UpdateModel.ListAnywayField" value="1">@UpdateText.ScopeListAnywayButton</button></p>
     } else if (r.Partial) {

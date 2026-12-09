@@ -2522,7 +2522,14 @@ colspan and rowspan; `StatusUpdater` decides the edits, and `StatusTaxonResolver
     the 3,383 cached Wikipedia species lists, the two rules changed the group of 52 in December 2026
     (9 of them had no comparison before: genus articles with fewer than 10 listed species).
   - The reader can choose a group above it, or below it when that group holds half the listed taxa
-    (form field `scope`, "rank/name").
+    (form field `scope`, "rank/name"). Each choice in the "Compare with" list gives the group's
+    IUCN species count ("Family Muridae (800 species)"), with one line under the choices that
+    says where the counts come from. How many of them the text lists is only in the chosen
+    group's own sentence. When a choice of the group, the categories or the area changes,
+    `site.js` (`setUpLiveComparison`) sends the form after 400 ms and replaces `#result` in
+    place, so a reader can go through the groups; the Compare button is hidden, and comes back
+    with a line on screen when the server answers 429 (10 updates a minute). Without JavaScript,
+    Compare sends the form.
   - Categories: when every code the text writes (5 or more) is one category, or all are CR, EN or
     VU, or all EX or EW, only taxa in those categories are compared. A text with no codes is
     compared in the category (or with the threatened categories) that 80% of its species are in

@@ -124,10 +124,6 @@ public sealed record ListScopeResult(
     IReadOnlyList<ListScopeMember> Outside,
     IReadOnlyList<ListScopeMember> OtherCategory,
     IReadOnlyList<ListScopeDuplicate> Duplicates) {
-    /// How many listed species each group of Path holds, by node id.
-    public IReadOnlyDictionary<int, int> ListedIn { get; init; } = new Dictionary<int, int>();
-
-
     /// The species of the Catalogue of Life and Wikidata in the scope that the text does not name, as
     /// list rows (TaxonId: minus the extra species id; no assessment); null when not asked for.
     public IReadOnlyList<ListTaxonRow>? MissingExtra { get; init; }
@@ -365,8 +361,6 @@ public static partial class ListScope {
             }
         }
 
-        var listedIn = path.ToDictionary(g => g.NodeId, g => tally.TryGetValue(g.NodeId, out var t) ? t.Species : 0);
-
         // Species IUCN does not have: only for a list of every category of the whole group (the
         // Catalogue of Life's distributions are not read).
         var extras = options.Extra && categories is null && area is null && region is null && (!partial || options.ListAnyway) ? lookup.ExtraSpeciesIn(scope) : null;
@@ -383,7 +377,6 @@ public static partial class ListScope {
             MissingAreaRecords = missingRecords,
             ListedCompared = [.. species.Concat(infra).Select(t => t.First().Taxon)],
             ScopeCounts = counts,
-            ListedIn = listedIn,
             MissingExtra = extras?
                 .Where(e => options.WrittenNames is null || !(options.WrittenNames.Contains(Shared.SiteData.SiteNameKey.Fold(e.ScientificName))
                     || (e.EnwikiTitle is { } title && options.WrittenNames.Contains(Shared.SiteData.SiteNameKey.Fold(title)))))

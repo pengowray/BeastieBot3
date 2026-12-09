@@ -199,6 +199,147 @@
         });
     }
 
+    // The status update page's comparison choices (the group, the categories, the area): when one
+    // changes, the form is sent as Compare sends it and the new result section takes the place of the
+    // old one, so a reader can go through the groups of the "Compare with" list without leaving the
+    // list. Compare is hidden; without JavaScript it sends the form as before. The choice that had the
+    // focus keeps it and stays where it was on the screen. A status line says "Comparison updated" to
+    // screen readers; when the server answers Too Many Requests it says so on screen and Compare comes
+    // back. Any other failure sends the form the usual way. The status texts come from the server, on
+    // the choices' paragraph.
+    function setUpLiveComparison() {
+        var form = document.getElementById("update-form");
+        var first = document.querySelector("#result .update-scope-choice");
+        if (!form || !first || !window.fetch || !window.DOMParser || !window.FormData) {
+            return;
+        }
+        var updatedText = first.getAttribute("data-live-updated") || "";
+        var tooManyText = first.getAttribute("data-live-too-many") || "";
+        var status = document.createElement("p");
+        status.setAttribute("role", "status");
+        var timer = 0;
+        var statusTimer = 0;
+        var sequence = 0;
+        var controller = null;
+
+        // Hides Compare and puts the status line after the choices (and the line under them).
+        function place() {
+            var row = document.querySelector("#result .update-scope-choice");
+            if (!row) {
+                return null;
+            }
+            var button = row.querySelector("button[type=\"submit\"]");
+            if (button) {
+                button.hidden = true;
+            }
+            var after = row.nextElementSibling && row.nextElementSibling.id === "scope-counts-source" ? row.nextElementSibling : row;
+            status.className = "visually-hidden";
+            status.textContent = "";
+            after.parentNode.insertBefore(status, after.nextSibling);
+            return row;
+        }
+        place();
+
+        function announce() {
+            window.clearTimeout(statusTimer);
+            status.textContent = "";
+            window.setTimeout(function () {
+                status.textContent = updatedText;
+                statusTimer = window.setTimeout(function () {
+                    status.textContent = "";
+                }, 4000);
+            }, 50);
+        }
+
+        function run() {
+            var section = document.getElementById("result");
+            if (!section) {
+                return;
+            }
+            var url = new URL(form.getAttribute("action") || window.location.pathname, window.location.href);
+            url.hash = "";
+            sequence += 1;
+            var mine = sequence;
+            if (controller) {
+                controller.abort();
+            }
+            controller = window.AbortController ? new AbortController() : null;
+            section.setAttribute("aria-busy", "true");
+            fetch(url.toString(), { method: "POST", body: new FormData(form), credentials: "same-origin", signal: controller ? controller.signal : undefined })
+                .then(function (response) {
+                    if (response.status === 429 && tooManyText) {
+                        var limited = new Error("HTTP 429");
+                        limited.rateLimited = true;
+                        throw limited;
+                    }
+                    if (!response.ok) {
+                        throw new Error("HTTP " + response.status);
+                    }
+                    return response.text();
+                })
+                .then(function (html) {
+                    if (mine !== sequence) {
+                        return;
+                    }
+                    var next = new DOMParser().parseFromString(html, "text/html").getElementById("result");
+                    if (!next || !next.querySelector(".update-scope-choice")) {
+                        throw new Error("The page has no comparison");
+                    }
+                    var active = document.activeElement;
+                    var focusId = active && section.contains(active) && active.id ? active.id : null;
+                    var anchor = (focusId && document.getElementById(focusId)) || section.querySelector(".update-scope-choice");
+                    var anchorTop = anchor ? anchor.getBoundingClientRect().top : null;
+                    var replacement = document.importNode(next, true);
+                    section.querySelectorAll("details[id]").forEach(function (details) {
+                        var same = replacement.querySelector("details[id=\"" + details.id + "\"]");
+                        if (same) {
+                            same.open = details.open;
+                        }
+                    });
+                    section.parentNode.replaceChild(replacement, section);
+                    showCopyButtons(replacement);
+                    fitTextareas(replacement);
+                    var row = place();
+                    var again = (focusId && document.getElementById(focusId)) || row;
+                    if (again && focusId) {
+                        again.focus({ preventScroll: true });
+                    }
+                    if (again && anchorTop !== null) {
+                        window.scrollBy(0, again.getBoundingClientRect().top - anchorTop);
+                    }
+                    announce();
+                })
+                .catch(function (error) {
+                    if (mine !== sequence || (error && error.name === "AbortError")) {
+                        return;
+                    }
+                    section.removeAttribute("aria-busy");
+                    if (error && error.rateLimited) {
+                        window.clearTimeout(statusTimer);
+                        status.className = "live-status";
+                        status.textContent = tooManyText;
+                        var button = section.querySelector(".update-scope-choice button[type=\"submit\"]");
+                        if (button) {
+                            button.hidden = false;
+                        }
+                        return;
+                    }
+                    form.submit();
+                });
+        }
+
+        // Each arrow key on a closed list changes the choice, so the form is sent only once the
+        // choice has stayed the same for a moment.
+        document.addEventListener("change", function (event) {
+            var target = event.target;
+            if (!target || target.tagName !== "SELECT" || !target.closest || !target.closest("#result .update-scope-choice")) {
+                return;
+            }
+            window.clearTimeout(timer);
+            timer = window.setTimeout(run, 400);
+        });
+    }
+
     // The group page's list editor: when the list type changes, show the options of that type
     // (data-list-type="bullets" or "tables") and hide the others. Hidden options are still sent,
     // so switching back keeps them as they were.
@@ -686,6 +827,7 @@
     setUpListType();
     setUpNotesTaxa();
     setUpLiveOptions();
+    setUpLiveComparison();
     setUpSuggestions();
     setUpTextareas();
 })();

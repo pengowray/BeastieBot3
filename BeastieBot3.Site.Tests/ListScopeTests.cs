@@ -655,7 +655,6 @@ public sealed class ListScopeTests {
         var extra = Assert.Single(result.MissingExtra!);
         Assert.Equal(-1, extra.TaxonId);
         Assert.Equal("* ''[[Panthera spzz]]''", ListScope.MissingLines(result.MissingExtra!, SpeciesListStyle.ScientificNameFirst));
-        Assert.Equal(3, result.ListedIn[4]);
     }
 
     [Theory]
