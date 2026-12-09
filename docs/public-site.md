@@ -101,9 +101,9 @@ these steps in the same order. Apart from "Find the Wikidata items of assessment
 
 - "Download GBIF's copy of the IUCN checklist" compares the newest checklist's Red List release
   with the release in the IUCN Red List database.
-- "Find missing DOIs" counts the latest global assessments that have no DOI from IUCN's citation
-  text, the GBIF checklist or Wikidata, and how many of them the DOI cache has not checked yet. Its
-  buttons run `iucn resolve-dois`, `iucn resolve-dois --scope latest-regional` and
+- "Find missing DOIs" counts the latest global assessments that have no DOI from IUCN (its citation
+  text or the CSV export's DOI list), the GBIF checklist or Wikidata, and how many of them the DOI
+  cache has not checked yet. Its buttons run `iucn resolve-dois`, `iucn resolve-dois --scope latest-regional` and
   `iucn resolve-dois --status`.
 - "Build the site database" compares the site database's schema version and Red List release with
   the current ones, and names each input that changed after the build.
@@ -1304,7 +1304,8 @@ The site's option for this is "Full given names instead of initials" (see
 
 ### Missing DOIs (`iucn resolve-dois`)
 
-`iucn resolve-dois` works on the assessments in a scope that have no DOI from IUCN's citation
+`iucn resolve-dois` works on the assessments in a scope that have no DOI from the CSV export's DOI
+list (`export_dois`; for the history scope also the previous release's list), IUCN's citation
 text, GBIF or Wikidata (checked the way `site build-db` checks them), and saves what it finds in
 the DOI cache (`Datastore:IUCN_doi_cache_sqlite`). `--scope` takes `latest-global` (the default:
 the CSV export's global assessments, including subspecies, varieties and subpopulations),
@@ -1326,7 +1327,9 @@ does not include). It has two sources:
    errata version published from 2015 to 2018, the DOIs of the assessments it replaced are tried
    first. An assessment that is in the current release's CSV export but not the previous
    release's was new in the current release, so that release is tried first. An assessment
-   published before 1996 gets no candidates.
+   published before 1996 gets no candidates. A candidate for release 2026-2 or later is a 10.83278
+   DOI with no language suffix (IUCN registers those with DataCite, so they are not in Crossref's
+   list); doi.org's handle API answers for them in the same way.
    `--doi-org recent` (the default) checks only assessments published in the year Crossref's list
    was downloaded or the year before, or new in the current release; the others are saved with no
    DOI. `--doi-org all` checks every assessment, and `--doi-org never` checks none. Requests start
