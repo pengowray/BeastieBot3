@@ -233,10 +233,18 @@ public static partial class UpdateText {
     public static string UnplacedLinesLabel(int n) =>
         n == 1 ? "List line for the 1 missing taxon that was not added (read only)" : $"List lines for the {Count(n)} missing taxa that were not added (read only)";
 
-    /// One group of the "Compare with" list: "Family Muridae (800 species)". How many of them the
-    /// wikitext includes is in the comparison's own sentence once the group is chosen.
-    public static string ScopeOption(GroupRow group) => $"{GroupList.HeadingText(group)} ({Count(group.SpeciesCount)} species)";
-    public const string ScopeCountsSource = "Species counts are from the IUCN Red List.";
+    /// One group of the "Compare with" list: "Family Muridae (800 species, 144 more in CoL)", or
+    /// "Genus Corvus (46 species)" when the Catalogue of Life has no species IUCN does not have.
+    /// colOnly is not the Catalogue of Life's total for the group, which the site does not know, so
+    /// the option says "more". How many species the wikitext includes is in the comparison's own
+    /// sentence once the group is chosen.
+    public static string ScopeOption(GroupRow group, int colOnly = 0) => colOnly > 0
+        ? $"{GroupList.HeadingText(group)} ({Count(group.SpeciesCount)} species, {Count(colOnly)} more in CoL)"
+        : $"{GroupList.HeadingText(group)} ({Count(group.SpeciesCount)} species)";
+    /// The line under the choices. col: an option has a "more in CoL" count.
+    public static string ScopeCountsSource(bool col) => col
+        ? "Species counts are from the IUCN Red List. \"More in CoL\" counts Catalogue of Life species not in the IUCN Red List."
+        : "Species counts are from the IUCN Red List.";
     /// site.js runs the comparison again as soon as a choice changes, and says so in a status line.
     public const string ComparisonUpdated = "Comparison updated";
     /// After this, site.js puts the choices back to the ones the comparison on screen was made with.

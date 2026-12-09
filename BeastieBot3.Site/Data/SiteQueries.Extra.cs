@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using BeastieBot3.Shared.SiteData;
 using BeastieBot3.Site.Lists;
 using Microsoft.Data.Sqlite;
 using static BeastieBot3.Site.Data.ReaderValues;
@@ -82,6 +84,70 @@ public sealed partial class SiteQueries {
             }
         }
         return splits.ToDictionary(s => s.Key, s => new ExtraSpeciesCounts(0, 0, 0, 0) { Split = s.Value }.For(sources));
+    }
+
+    // One set of counts per database file: a new file has a new snapshot.
+    private static readonly ConditionalWeakTable<SiteSnapshot, Lazy<IReadOnlyDictionary<int, int>>> ColOnlyCounts = new();
+
+    /// How many species the Catalogue of Life has in a group that IUCN does not have: the number of
+    /// species SiteListScopeLookup.ExtraSpeciesIn returns for the group. higher_taxon_extra_count is
+    /// not that number: it also counts species whose name IUCN has for a taxon as its name or a
+    /// synonym (family Felidae: 66 there, 43 here, in December 2026). Every group is counted the
+    /// first time one is asked for, which reads the 1.45 million extra species once (about 3
+    /// seconds); Program.cs asks at start so that no reader waits. 0 when the database is not ready.
+    public int GetColOnlySpeciesCount(int nodeId) {
+        if (_db.Snapshot is not { } snapshot) {
+            return 0;
+        }
+        return ColOnlyCounts.GetValue(snapshot, _ => new Lazy<IReadOnlyDictionary<int, int>>(LoadColOnlyCounts)).Value.GetValueOrDefault(nodeId);
+    }
+
+    // Counts the species by the node they are placed under, then sums the nodes of each group: node
+    // ids are numbered depth-first, so a group's nodes are node_id to last_node_id.
+    private IReadOnlyDictionary<int, int> LoadColOnlyCounts() {
+        using var connection = _db.OpenConnection();
+        // name_key.key is SiteNameKey.Fold of the name, so the species' names are folded the same way.
+        connection.CreateFunction("site_fold", (string name) => SiteNameKey.Fold(name), isDeterministic: true);
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT e.node_id, COUNT(*)
+            FROM extra_species e
+            WHERE (e.sources & 1) <> 0
+              AND NOT EXISTS (SELECT 1 FROM extra_overlap o WHERE o.extra_id = e.extra_id AND o.likely = 1 AND o.taxon_id IS NOT NULL)
+              AND NOT EXISTS (
+                  SELECT 1 FROM name_key k JOIN name n ON n.name_id = k.name_id JOIN taxon t ON t.taxon_id = k.taxon_id
+                  WHERE k.key = site_fold(e.scientific_name) AND n.name_type IN ('scientific', 'synonym') AND t.in_release = 1)
+            GROUP BY e.node_id
+            """;
+        var placed = new List<(int NodeId, int Count)>();
+        using (var reader = command.ExecuteReader()) {
+            while (reader.Read()) {
+                placed.Add((reader.GetInt32(0), reader.GetInt32(1)));
+            }
+        }
+        command.CommandText = "SELECT node_id, last_node_id FROM higher_taxon_extra";
+        var groups = new List<(int NodeId, int LastNodeId)>();
+        using (var reader = command.ExecuteReader()) {
+            while (reader.Read()) {
+                groups.Add((reader.GetInt32(0), reader.GetInt32(1)));
+            }
+        }
+        var last = Math.Max(placed.Count == 0 ? 0 : placed.Max(p => p.NodeId), groups.Count == 0 ? 0 : groups.Max(g => g.LastNodeId));
+        // before[i]: the species placed under the nodes with an id below i.
+        var before = new int[last + 2];
+        foreach (var (nodeId, count) in placed) {
+            before[nodeId + 1] = count;
+        }
+        for (var i = 1; i < before.Length; i++) {
+            before[i] += before[i - 1];
+        }
+        var counts = new Dictionary<int, int>();
+        foreach (var (nodeId, lastNodeId) in groups) {
+            if (before[lastNodeId + 1] - before[nodeId] is > 0 and var count) {
+                counts[nodeId] = count;
+            }
+        }
+        return counts;
     }
 
     private const string ExtraColumns = """

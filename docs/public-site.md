@@ -2524,8 +2524,14 @@ colspan and rowspan; `StatusUpdater` decides the edits, and `StatusTaxonResolver
     (9 of them had no comparison before: genus articles with fewer than 10 listed species).
   - The reader can choose a group above it, or below it when that group holds half the listed taxa
     (form field `scope`, "rank/name"). Each choice in the "Compare with" list gives the group's
-    IUCN species count ("Family Muridae (800 species)"), with one line under the choices that
-    says where the counts come from. How many of them the text lists is only in the chosen
+    IUCN species count, and how many species the Catalogue of Life has in the group that IUCN
+    does not ("Family Muridae (800 species, 144 more in CoL)"), with one line under the choices
+    that says what the two counts are. The second count is `SiteQueries.GetColOnlySpeciesCount`:
+    the number of species "Also compare with Catalogue of Life species" adds for the group, not
+    the Catalogue of Life's total, which the site database does not have. It is counted for
+    every group once per database file (about 3 seconds, started by `Program.cs` when the site
+    starts); `higher_taxon_extra_count` is higher, because it also counts species whose name
+    IUCN has for a taxon (family Felidae: 66 there, 43 here). How many of them the text lists is only in the chosen
     group's own sentence. When a choice of the group, the categories or the area changes,
     `site.js` (`setUpLiveComparison`) sends the form after 400 ms and replaces `#result` in
     place, so a reader can go through the groups. The Compare button is hidden. The section dims

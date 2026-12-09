@@ -62,6 +62,10 @@ public sealed class UpdateModel : PageModel {
     /// few taxa (ListScope).
     public ListScopeResult? Scope { get; private set; }
 
+    /// For each group of Scope.Path, by node id: the species the Catalogue of Life has in it that
+    /// IUCN does not (SiteQueries.GetColOnlySpeciesCount), for the "Compare with" list.
+    public IReadOnlyDictionary<int, int> ScopeColOnly { get; private set; } = new Dictionary<int, int>();
+
     /// The missing taxa put into the wikitext (AddMissingField), or null when not asked for.
     public ListPlacementResult? Placement { get; private set; }
 
@@ -393,6 +397,7 @@ public sealed class UpdateModel : PageModel {
         Scope = ListScope.Check(Result.Members ?? [], scopeLookup,
             new ListScopeOptions(string.IsNullOrWhiteSpace(scope) ? null : scope, listAnyway, extraSpecies,
                 extraSpecies ? WrittenNames(text) : null) { Categories = Categories, Area = Area?.Code, AreaMode = AreaMode, Region = Region });
+        ScopeColOnly = Scope?.Path.ToDictionary(g => g.NodeId, g => _queries.GetColOnlySpeciesCount(g.NodeId)) ?? new Dictionary<int, int>();
         ExtraSpecies = extraSpecies;
         AddMissing = addMissing;
         Forms = ListForms.Of(text, Result.Members ?? []);

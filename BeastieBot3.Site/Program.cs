@@ -77,6 +77,17 @@ app.MapRazorPages();
 
 app.Services.GetRequiredService<SiteDatabase>().CheckAtStartup();
 
+// The status update page shows, for each group a list can be compared with, how many species the
+// Catalogue of Life has that IUCN does not. Counting them takes about 3 seconds once per database
+// file, so it is done here, off the request path; a request that comes first waits for this count.
+app.Lifetime.ApplicationStarted.Register(() => Task.Run(() => {
+    try {
+        app.Services.GetRequiredService<SiteQueries>().GetColOnlySpeciesCount(0);
+    } catch (Exception e) {
+        app.Logger.LogWarning(e, "Could not count the Catalogue of Life species at start");
+    }
+}));
+
 app.Run();
 
 public partial class Program;

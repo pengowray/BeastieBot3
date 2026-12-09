@@ -33,7 +33,7 @@
             <label for="scope-choice">@UpdateText.ScopeChooseLabel</label>
             <select id="scope-choice" name="@UpdateModel.ScopeField" form="update-form" aria-describedby="scope-counts-source">
                 @foreach (var group in r.Path.Reverse()) {
-                    <option value="@ListScope.Key(group)" selected="@(group.NodeId == r.Scope.NodeId)">@UpdateText.ScopeOption(group)</option>
+                    <option value="@ListScope.Key(group)" selected="@(group.NodeId == r.Scope.NodeId)">@UpdateText.ScopeOption(group, Model.ColOnly.GetValueOrDefault(group.NodeId))</option>
                 }
             </select>
             </span>
@@ -77,7 +77,7 @@
         <button type="submit" form="update-form">@UpdateText.ScopeChooseButton</button>
     </p>
     @if (r.Path.Count > 1) {
-        <p class="help" id="scope-counts-source">@UpdateText.ScopeCountsSource</p>
+        <p class="help" id="scope-counts-source">@UpdateText.ScopeCountsSource(r.Path.Any(g => Model.ColOnly.GetValueOrDefault(g.NodeId) > 0))</p>
     }
     @if (r.Partial && r.Missing is null) {
         <p>@UpdateText.ScopePartial(r, Model.AreaName) <button type="submit" form="update-form" name="@UpdateModel.ListAnywayField" value="1">@UpdateText.ScopeListAnywayButton</button></p>

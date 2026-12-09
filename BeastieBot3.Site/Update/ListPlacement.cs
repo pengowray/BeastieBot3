@@ -76,6 +76,8 @@ public sealed record ListScopeView(ListScopeResult Scope, ListPlacementResult? P
     BeastieBot3.Site.Display.OtherStatusColumn? OtherStatuses = null, bool CategoriesFromTitle = false,
     BeastieBot3.Shared.Wikitext.AreaNames? Areas = null) {
     public IReadOnlySet<long>? Removing { get; init; }
+    /// For each group of Scope.Path, by node id: the Catalogue of Life species in it that IUCN does not have.
+    public IReadOnlyDictionary<int, int> ColOnly { get; init; } = new Dictionary<int, int>();
     /// The rebuilt list, when the reader asked for one (ListRebuild), and the rebuild's choices.
     public RebuildResult? Rebuild { get; init; }
     public RebuildOptions RebuildChoices { get; init; } = new();

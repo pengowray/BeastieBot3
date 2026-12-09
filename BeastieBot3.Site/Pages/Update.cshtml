@@ -206,6 +206,7 @@
         @if (Model.Scope is { } scope) {
             @await Html.PartialAsync("_ListScope", new ListScopeView(scope, Model.Placement, Model.AddMissing, Model.ExtraSpecies, Model.Categories, Model.OtherStatuses, Model.CategoriesFromTitle, Model.Areas) {
                 Removing = Model.Removing,
+                ColOnly = Model.ScopeColOnly,
                 Rebuild = Model.Rebuild,
                 RebuildChoices = Model.RebuildChoices,
                 HeadingsByRank = Model.HeadingsByRank,
