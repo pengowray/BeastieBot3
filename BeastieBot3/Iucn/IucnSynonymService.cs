@@ -6,32 +6,28 @@ using System.Text.Json;
 using System.Threading;
 using Microsoft.Data.Sqlite;
 using BeastieBot3.Col;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.Taxonomy;
 
-// Aggregates synonyms from two sources: IUCN API cache (taxa.json synonym array)
-// and COL database (via ColTaxonRepository). Caches results in memory by sis_id.
-// Used by WikipediaListGenerator to include synonym redirects in species lists.
-// Opens both Datastore:IUCN_api_cache_sqlite and Datastore:COL_sqlite.
+// Aggregates synonyms from two sources: IUCN's synonyms of the taxon (IucnTaxonNamesSource: the API
+// cache's taxon record, else the CSV export) and the COL database (via ColTaxonRepository). Caches
+// IUCN's synonyms in memory by sis_id. Used by wikipedia match-taxa and the Wikidata coverage and
+// backfill commands to offer other names to look up. Opens Datastore:IUCN_api_cache_sqlite, the IUCN
+// CSV database and Datastore:COL_sqlite.
 
 namespace BeastieBot3.Iucn;
 
 internal sealed class IucnSynonymService : IDisposable {
-    private readonly SqliteConnection? _iucnApiConnection;
+    private readonly IucnTaxonNamesSource _iucnNames;
     private readonly SqliteConnection? _colConnection;
     private readonly ColTaxonRepository? _colRepository;
     private readonly ColNameResolver? _colNameResolver;
     private readonly Dictionary<long, IReadOnlyList<string>> _iucnSynonymCache = new();
 
-    public IucnSynonymService(string? iucnApiCachePath, string? colDatabasePath) {
-        if (!string.IsNullOrWhiteSpace(iucnApiCachePath) && File.Exists(iucnApiCachePath)) {
-            var builder = new SqliteConnectionStringBuilder {
-                DataSource = iucnApiCachePath,
-                Mode = SqliteOpenMode.ReadOnly
-            };
-
-            _iucnApiConnection = new SqliteConnection(builder.ConnectionString);
-            _iucnApiConnection.Open();
-        }
+    /// iucnCsvPath is the IUCN CSV export database; its synonyms are used for taxa that have no record
+    /// in the API cache. Any path may be null or name no file.
+    public IucnSynonymService(string? iucnApiCachePath, string? iucnCsvPath, string? colDatabasePath) {
+        _iucnNames = IucnTaxonNamesSource.Open(iucnApiCachePath, iucnCsvPath);
 
         if (!string.IsNullOrWhiteSpace(colDatabasePath) && File.Exists(colDatabasePath)) {
             var builder = new SqliteConnectionStringBuilder {
@@ -46,7 +42,8 @@ internal sealed class IucnSynonymService : IDisposable {
         }
     }
 
-    public bool HasIucnApiCache => _iucnApiConnection is not null;
+    /// True when IUCN's synonyms can be read from the API cache or the CSV export.
+    public bool HasIucnSynonyms => _iucnNames.HasApiCache || _iucnNames.ExportHasNames;
     public bool HasColDatabase => _colRepository is not null;
 
     public IReadOnlyList<TaxonNameCandidate> GetCandidates(IucnTaxonomyRow row, CancellationToken cancellationToken) {
@@ -95,7 +92,7 @@ internal sealed class IucnSynonymService : IDisposable {
         }
 
         var sisId = row.TaxonId;
-        foreach (var synonym in GetIucnApiSynonyms(sisId, cancellationToken)) {
+        foreach (var synonym in GetIucnSynonyms(sisId, cancellationToken)) {
             AddCandidate(synonym, TaxonNameSource.IucnSynonym);
         }
 
@@ -128,7 +125,7 @@ internal sealed class IucnSynonymService : IDisposable {
             // also return no accepted name, and running the hop for those would add several CoL
             // queries per taxon across the whole Red List for nothing.
             if (resolution.NameIsUnknownToCol) {
-                foreach (var synonym in GetIucnApiSynonyms(sisId, cancellationToken)) {
+                foreach (var synonym in GetIucnSynonyms(sisId, cancellationToken)) {
                     var bare = BareScientificName.Strip(synonym.Trim());
                     if (bare.Length == 0 || bare.IndexOf(' ') < 0) {
                         continue;
@@ -146,61 +143,25 @@ internal sealed class IucnSynonymService : IDisposable {
     }
 
     public void Dispose() {
-        _iucnApiConnection?.Dispose();
+        _iucnNames.Dispose();
         _colConnection?.Dispose();
     }
 
-    private IReadOnlyList<string> GetIucnApiSynonyms(long sisId, CancellationToken cancellationToken) {
-        if (_iucnApiConnection is null) {
-            return Array.Empty<string>();
-        }
-
+    // IUCN's synonyms of the taxon as IUCN writes them, with their authority.
+    private IReadOnlyList<string> GetIucnSynonyms(long sisId, CancellationToken cancellationToken) {
         if (_iucnSynonymCache.TryGetValue(sisId, out var cached)) {
             return cached;
         }
 
-        using var command = _iucnApiConnection.CreateCommand();
-        command.CommandText = "SELECT json FROM taxa WHERE root_sis_id=@id LIMIT 1";
-        command.Parameters.AddWithValue("@id", sisId);
         cancellationToken.ThrowIfCancellationRequested();
-        var json = command.ExecuteScalar() as string;
-        var names = ParseIucnSynonyms(json);
-        _iucnSynonymCache[sisId] = names;
-        return names;
-    }
-
-    private static IReadOnlyList<string> ParseIucnSynonyms(string? json) {
-        if (string.IsNullOrWhiteSpace(json)) {
-            return Array.Empty<string>();
-        }
-
-        try {
-            using var document = JsonDocument.Parse(json);
-            if (!document.RootElement.TryGetProperty("taxon", out var taxon) || taxon.ValueKind != JsonValueKind.Object) {
-                return Array.Empty<string>();
-            }
-
-            if (!taxon.TryGetProperty("synonyms", out var synonyms) || synonyms.ValueKind != JsonValueKind.Array) {
-                return Array.Empty<string>();
-            }
-
-            var list = new List<string>();
-            foreach (var item in synonyms.EnumerateArray()) {
-                if (!item.TryGetProperty("name", out var nameElement)) {
-                    continue;
-                }
-
-                var name = nameElement.GetString();
-                if (!string.IsNullOrWhiteSpace(name)) {
-                    list.Add(name.Trim());
-                }
-            }
-
-            return list.Count == 0 ? Array.Empty<string>() : list;
-        }
-        catch (JsonException) {
-            return Array.Empty<string>();
-        }
+        var names = _iucnNames.Get(sisId, cancellationToken)?.Synonyms
+            .Select(synonym => synonym.FullName?.Trim())
+            .Where(name => !string.IsNullOrEmpty(name))
+            .Select(name => name!)
+            .ToList();
+        IReadOnlyList<string> result = names is { Count: > 0 } ? names : Array.Empty<string>();
+        _iucnSynonymCache[sisId] = result;
+        return result;
     }
 
     private IReadOnlyList<string> GetColSynonyms(IucnTaxonomyRow row, CancellationToken cancellationToken) {

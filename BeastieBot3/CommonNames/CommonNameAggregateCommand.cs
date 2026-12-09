@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -11,11 +12,13 @@ using Spectre.Console;
 using Spectre.Console.Cli;
 using BeastieBot3.Configuration;
 using BeastieBot3.Infrastructure;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.Taxonomy;
 using BeastieBot3.Wikidata;
 
 // Imports vernacular names from each source into CommonNameStore. Sources:
-// - IUCN: main_common_name from CSV import + names from API cache JSON
+// - IUCN: common names and synonyms from the API cache's taxon records, and from the CSV export for
+//   taxa the API cache has no record for (IucnTaxonNamesSource)
 // - Wikidata: P1843 (taxon common name) claims with language qualifiers
 // - Wikipedia: taxobox "name" field from cached wikitext
 // - COL: VernacularName.tsv from ColDP archives
@@ -46,6 +49,17 @@ internal sealed class CommonNameAggregateCommand : AsyncCommand<CommonNameAggreg
         [Description("Path to the IUCN API cache SQLite database.")]
         public string? IucnApiCachePath { get; init; }
 
+        [CommandOption("--iucn-database <PATH>")]
+        [Description("Path to the IUCN CSV export database. Its common names and synonyms are used for taxa " +
+                     "that have no record in the IUCN API cache. Defaults to paths.ini value.")]
+        public string? IucnDatabasePath { get; init; }
+
+        [CommandOption("--prefer-source <SOURCE>")]
+        [Description("The IUCN source to read first for a taxon's IUCN common names and synonyms: api (the " +
+                     "IUCN API cache, the default) or export (the CSV export). The other source gives the " +
+                     "names of taxa the first does not have.")]
+        public string? PreferSource { get; init; }
+
         [CommandOption("--wikidata-cache <PATH>")]
         [Description("Path to the Wikidata cache SQLite database.")]
         public string? WikidataCachePath { get; init; }
@@ -59,7 +73,7 @@ internal sealed class CommonNameAggregateCommand : AsyncCommand<CommonNameAggreg
         public string? ColSqlitePath { get; init; }
 
         [CommandOption("--include-synonyms")]
-        [Description("Also imports IUCN scientific-name synonyms from the IUCN API cache, when --source is " +
+        [Description("Also imports IUCN scientific-name synonyms, from the same sources as the common names, when --source is " +
                      "iucn or all. With --replace, IUCN synonyms are deleted and imported again.")]
         public bool IncludeSynonyms { get; init; }
 
@@ -113,21 +127,30 @@ internal sealed class CommonNameAggregateCommand : AsyncCommand<CommonNameAggreg
         }
 
         if (source is "all" or "iucn") {
+            IucnSourceOrder order;
+            switch (settings.PreferSource?.Trim().ToLowerInvariant()) {
+                case null or "" or "api":
+                    order = IucnSourceOrder.ApiFirst;
+                    break;
+                case "export":
+                    order = IucnSourceOrder.ExportFirst;
+                    break;
+                default:
+                    AnsiConsole.MarkupLine("[red]--prefer-source must be api or export.[/]");
+                    return 1;
+            }
             var iucnApiPath = settings.IucnApiCachePath ?? paths.GetIucnApiCachePath();
-            if (!string.IsNullOrWhiteSpace(iucnApiPath) && File.Exists(iucnApiPath)) {
+            var iucnCsvPath = settings.IucnDatabasePath ?? paths.GetIucnDatabasePath();
+            using var iucnNames = IucnTaxonNamesSource.Open(iucnApiPath, iucnCsvPath, order);
+            if (iucnNames.HasApiCache || iucnNames.ExportHasNames) {
                 if (settings.Replace) {
                     // IUCN synonyms are only re-imported with --include-synonyms; without it,
                     // purging them would drop names nothing is going to put back.
                     ReplaceSource(store, "iucn", settings.IncludeSynonyms);
                 }
-                await AggregateIucnCommonNamesAsync(store, iucnApiPath, settings.Limit, cancellationToken);
-
-                // Also import IUCN synonyms if requested
-                if (settings.IncludeSynonyms) {
-                    await AggregateIucnSynonymsAsync(store, iucnApiPath, settings.Limit, cancellationToken);
-                }
+                await AggregateIucnNamesAsync(store, iucnNames, iucnApiPath, iucnCsvPath, settings.IncludeSynonyms, settings.Limit, cancellationToken);
             } else {
-                AnsiConsole.MarkupLine("[yellow]Skipping IUCN:[/] API cache not found");
+                AnsiConsole.MarkupLine("[yellow]Skipping IUCN:[/] no IUCN API cache, and no CSV export database with common names and synonyms");
             }
         }
 
@@ -194,274 +217,114 @@ internal sealed class CommonNameAggregateCommand : AsyncCommand<CommonNameAggreg
             (removed.Taxa > 0 ? $", {removed.Taxa:N0} taxa left with nothing referring to them" : string.Empty) + ".");
     }
 
-    private static Task AggregateIucnCommonNamesAsync(CommonNameStore store, string iucnApiPath, int? limit, CancellationToken cancellationToken) {
+    // Imports each taxon's IUCN common names, and its synonyms when includeSynonyms is set, from
+    // the API cache's taxon records or the CSV export (IucnTaxonNamesSource). Taxa that are not in
+    // the store are skipped.
+    private static Task AggregateIucnNamesAsync(CommonNameStore store, IucnTaxonNamesSource source, string? apiPath, string? csvPath,
+        bool includeSynonyms, int? limit, CancellationToken cancellationToken) {
         return Task.Run(() => {
-            AnsiConsole.MarkupLine("[yellow]Aggregating IUCN common names...[/]");
-            AnsiConsole.MarkupLine($"[blue]IUCN API cache:[/] {iucnApiPath}");
+            AnsiConsole.MarkupLine(includeSynonyms
+                ? "[yellow]Aggregating IUCN common names and synonyms...[/]"
+                : "[yellow]Aggregating IUCN common names...[/]");
+            AnsiConsole.MarkupLine(source.HasApiCache
+                ? $"[blue]IUCN API cache:[/] {Markup.Escape(apiPath ?? "")}"
+                : "[yellow]IUCN API cache:[/] not found");
+            AnsiConsole.MarkupLine(source.ExportHasNames
+                ? $"[blue]IUCN CSV export:[/] {Markup.Escape(csvPath ?? "")}"
+                : source.HasExport
+                    ? $"[yellow]IUCN CSV export:[/] {Markup.Escape(csvPath ?? "")} has no common names or synonyms (imported before release 2026-2)"
+                    : "[yellow]IUCN CSV export:[/] not found");
+            AnsiConsole.MarkupLine($"[blue]Read first:[/] {(source.Order == IucnSourceOrder.ExportFirst ? "CSV export" : "API cache")}");
 
-            var runId = store.BeginImportRun("common_names_iucn");
-            var processed = 0;
-            var added = 0;
-            var errors = 0;
+            var namesRunId = store.BeginImportRun("common_names_iucn");
+            var synonymsRunId = includeSynonyms ? store.BeginImportRun("synonyms_iucn") : (long?)null;
+            var taxaRead = 0;
+            var taxaInStore = 0;
+            var fromExport = 0;
+            var namesAdded = 0;
+            var synonymsAdded = 0;
             var skippedNoTaxon = 0;
 
-            using var iucnConnection = new SqliteConnection($"Data Source={iucnApiPath};Mode=ReadOnly");
-            iucnConnection.Open();
+            ProgressConsole.Run("[green]IUCN names[/]", limit ?? 0, progress => {
+                foreach (var names in source.ReadAll(cancellationToken)) {
+                    if (limit.HasValue && taxaRead >= limit.Value) break;
+                    taxaRead++;
+                    progress.Increment(1);
 
-            // Query IUCN API cached assessments (which contain common names in taxon.common_names)
-            // We use assessments table because it has the full taxon data including common_names
-            using var command = iucnConnection.CreateCommand();
-            command.CommandText = limit.HasValue
-                ? "SELECT sis_id, json FROM assessments WHERE json IS NOT NULL LIMIT @limit"
-                : "SELECT sis_id, json FROM assessments WHERE json IS NOT NULL";
-            if (limit.HasValue) {
-                command.Parameters.AddWithValue("@limit", limit.Value);
-            }
-
-            // Track which taxa we've already processed to avoid duplicates
-            var processedTaxa = new HashSet<long>();
-
-            ProgressConsole.Run("[green]IUCN common names[/]", limit ?? 0, progress => {
-
-                    using var reader = command.ExecuteReader();
-                    while (reader.Read()) {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        processed++;
-                        progress.Increment(1);
-
-                        var sisId = reader.GetInt64(0);
-                        var json = reader.IsDBNull(1) ? null : reader.GetString(1);
-
-                        if (string.IsNullOrWhiteSpace(json)) continue;
-
-                        // Skip if we've already processed this taxon (multiple assessments per taxon)
-                        if (!processedTaxa.Add(sisId)) continue;
-
-                        // Find the taxon in our store
-                        var taxonId = store.FindTaxonBySourceId("iucn", sisId.ToString());
-                        if (!taxonId.HasValue) {
-                            skippedNoTaxon++;
-                            continue;
-                        }
-
-                        try {
-                            var extraction = ExtractIucnCommonNamesWithScientific(json);
-                            foreach (var (name, isPreferred, language) in extraction.CommonNames) {
-                                // Skip names that match the scientific name (case-insensitive)
-                                if (IsScientificNameMatch(name, extraction.ScientificName, extraction.GenusName, extraction.SpeciesEpithet)) continue;
-
-                                var normalized = CommonNameNormalizer.NormalizeForMatching(name);
-                                if (normalized == null) continue;
-
-                                store.InsertCommonName(
-                                    taxonId.Value,
-                                    name,
-                                    normalized,
-                                    language,
-                                    "iucn",
-                                    sisId.ToString(),
-                                    isPreferred
-                                );
-                                added++;
-                            }
-                        } catch (Exception ex) {
-                            errors++;
-                            if (errors <= 5) {
-                                AnsiConsole.MarkupLine($"[red]Error parsing IUCN JSON for SIS {sisId}:[/] {ex.Message}");
-                            }
-                        }
+                    var sisId = names.TaxonId.ToString(CultureInfo.InvariantCulture);
+                    var taxonId = store.FindTaxonBySourceId("iucn", sisId);
+                    if (!taxonId.HasValue) {
+                        skippedNoTaxon++;
+                        continue;
                     }
-                });
+                    taxaInStore++;
+                    if (names.Source == IucnDetailSource.CsvExport) fromExport++;
 
-            store.CompleteImportRun(runId, processed, added, 0, errors,
-                $"Skipped {skippedNoTaxon} records with no matching taxon, processed {processedTaxa.Count} unique taxa");
-            AnsiConsole.MarkupLine($"[green]IUCN:[/] {added:N0} common names from {processedTaxa.Count:N0} taxa ({errors} errors, {skippedNoTaxon} skipped)");
+                    foreach (var row in IucnStoreCommonNames(names)) {
+                        var normalized = CommonNameNormalizer.NormalizeForMatching(row.Name);
+                        if (normalized == null) continue;
+                        store.InsertCommonName(taxonId.Value, row.Name, normalized, row.Language, "iucn", sisId, row.IsPreferred);
+                        namesAdded++;
+                    }
+
+                    if (!includeSynonyms) continue;
+                    foreach (var (normalized, originalName) in IucnStoreSynonyms(names)) {
+                        store.InsertSynonym(taxonId.Value, normalized, originalName, "iucn", "synonym");
+                        synonymsAdded++;
+                    }
+                }
+            });
+
+            var note = $"Skipped {skippedNoTaxon} taxa not in the store, processed {taxaInStore} taxa, {fromExport} of them from the CSV export";
+            store.CompleteImportRun(namesRunId, taxaRead, namesAdded, 0, source.UnreadableRecords, note);
+            if (synonymsRunId.HasValue) {
+                store.CompleteImportRun(synonymsRunId.Value, taxaRead, synonymsAdded, 0, source.UnreadableRecords, note);
+            }
+            AnsiConsole.MarkupLine($"[green]IUCN:[/] {namesAdded:N0} common names from {taxaInStore:N0} taxa, " +
+                $"{fromExport:N0} of them from the CSV export ({source.UnreadableRecords} unreadable API records, {skippedNoTaxon:N0} taxa not in the store)");
+            if (includeSynonyms) {
+                AnsiConsole.MarkupLine($"[green]IUCN synonyms:[/] {synonymsAdded:N0} synonyms");
+            }
         }, cancellationToken);
     }
 
-    private static Task AggregateIucnSynonymsAsync(CommonNameStore store, string iucnApiPath, int? limit, CancellationToken cancellationToken) {
-        return Task.Run(() => {
-            AnsiConsole.MarkupLine("[yellow]Aggregating IUCN scientific name synonyms...[/]");
+    internal readonly record struct IucnStoreCommonName(string Name, string Language, bool IsPreferred);
 
-            var runId = store.BeginImportRun("synonyms_iucn");
-            var processed = 0;
-            var added = 0;
-            var errors = 0;
-
-            using var iucnConnection = new SqliteConnection($"Data Source={iucnApiPath};Mode=ReadOnly");
-            iucnConnection.Open();
-
-            using var command = iucnConnection.CreateCommand();
-            command.CommandText = limit.HasValue
-                ? "SELECT sis_id, json FROM assessments WHERE json IS NOT NULL LIMIT @limit"
-                : "SELECT sis_id, json FROM assessments WHERE json IS NOT NULL";
-            if (limit.HasValue) {
-                command.Parameters.AddWithValue("@limit", limit.Value);
-            }
-
-            var processedTaxa = new HashSet<long>();
-
-            ProgressConsole.Run("[green]IUCN synonyms[/]", limit ?? 0, progress => {
-
-                    using var reader = command.ExecuteReader();
-                    while (reader.Read()) {
-                        cancellationToken.ThrowIfCancellationRequested();
-                        processed++;
-                        progress.Increment(1);
-
-                        var sisId = reader.GetInt64(0);
-                        var json = reader.IsDBNull(1) ? null : reader.GetString(1);
-
-                        if (string.IsNullOrWhiteSpace(json)) continue;
-                        if (!processedTaxa.Add(sisId)) continue;
-
-                        var taxonId = store.FindTaxonBySourceId("iucn", sisId.ToString());
-                        if (!taxonId.HasValue) continue;
-
-                        try {
-                            var synonyms = ExtractIucnSynonyms(json);
-                            foreach (var (originalName, genusName, speciesName) in synonyms) {
-                                // Build the canonical synonym name
-                                var synonymScientific = string.IsNullOrWhiteSpace(genusName) || string.IsNullOrWhiteSpace(speciesName)
-                                    ? originalName
-                                    : $"{genusName} {speciesName}";
-
-                                var normalized = ScientificNameNormalizer.Normalize(synonymScientific);
-                                if (normalized == null) continue;
-
-                                store.InsertSynonym(
-                                    taxonId.Value,
-                                    normalized,
-                                    originalName,
-                                    "iucn",
-                                    "synonym"
-                                );
-                                added++;
-                            }
-                        } catch (Exception ex) {
-                            errors++;
-                            if (errors <= 5) {
-                                AnsiConsole.MarkupLine($"[red]Error parsing IUCN synonyms for SIS {sisId}:[/] {ex.Message}");
-                            }
-                        }
-                    }
-                });
-
-            store.CompleteImportRun(runId, processed, added, 0, errors,
-                $"Processed {processedTaxa.Count} unique taxa");
-            AnsiConsole.MarkupLine($"[green]IUCN synonyms:[/] {added:N0} synonyms from {processedTaxa.Count:N0} taxa ({errors} errors)");
-        }, cancellationToken);
+    /// The common names of one taxon as the store keeps them: trimmed, without "Species code: ..."
+    /// entries or names equal to the taxon's scientific name, genus or epithet, and with a two-letter
+    /// code for the common languages (NormalizeLanguageCode). A name with no language is English.
+    internal static IEnumerable<IucnStoreCommonName> IucnStoreCommonNames(IucnTaxonNames names) {
+        var (genus, epithet) = GenusAndEpithet(names.ScientificName);
+        foreach (var entry in names.CommonNames) {
+            var name = entry.Name.Trim();
+            if (name.Length == 0) continue;
+            if (name.StartsWith("Species code", StringComparison.OrdinalIgnoreCase)) continue;
+            if (IsScientificNameMatch(name, names.ScientificName, genus, epithet)) continue;
+            yield return new IucnStoreCommonName(name, NormalizeLanguageCode(entry.LanguageCode ?? "eng"), entry.IsMain);
+        }
     }
 
-    private static IReadOnlyList<(string OriginalName, string? GenusName, string? SpeciesName)> ExtractIucnSynonyms(string json) {
-        var results = new List<(string, string?, string?)>();
-
-        try {
-            using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
-
-            // Synonyms are in taxon.synonyms
-            JsonElement synonymsElement = default;
-
-            if (root.TryGetProperty("taxon", out var taxon) && taxon.TryGetProperty("synonyms", out var syn)) {
-                synonymsElement = syn;
-            }
-
-            if (synonymsElement.ValueKind == JsonValueKind.Array) {
-                foreach (var entry in synonymsElement.EnumerateArray()) {
-                    if (entry.ValueKind != JsonValueKind.Object) continue;
-
-                    var name = GetStringProperty(entry, "name");
-                    if (string.IsNullOrWhiteSpace(name)) continue;
-
-                    var genusName = GetStringProperty(entry, "genus_name");
-                    var speciesName = GetStringProperty(entry, "species_name");
-
-                    results.Add((name.Trim(), genusName?.Trim(), speciesName?.Trim()));
-                }
-            }
-        } catch (JsonException) {
-            // Ignore malformed JSON
+    /// The synonyms of one taxon as the store keeps them: (normalized name, the name as IUCN writes it).
+    /// The normalized name is made from the genus and epithet when IUCN gives both, else from the full name.
+    internal static IEnumerable<(string Normalized, string OriginalName)> IucnStoreSynonyms(IucnTaxonNames names) {
+        foreach (var entry in names.Synonyms) {
+            var originalName = entry.FullName?.Trim();
+            if (string.IsNullOrEmpty(originalName)) continue;
+            var genus = entry.Genus?.Trim();
+            var species = entry.Species?.Trim();
+            var scientific = string.IsNullOrWhiteSpace(genus) || string.IsNullOrWhiteSpace(species)
+                ? originalName
+                : $"{genus} {species}";
+            var normalized = ScientificNameNormalizer.Normalize(scientific);
+            if (normalized == null) continue;
+            yield return (normalized, originalName);
         }
-
-        return results;
     }
 
-    /// <summary>
-    /// Result of extracting common names and scientific name data from IUCN JSON.
-    /// </summary>
-    private sealed record IucnCommonNameExtraction(
-        IReadOnlyList<(string Name, bool IsPreferred, string Language)> CommonNames,
-        string? ScientificName,
-        string? GenusName,
-        string? SpeciesEpithet
-    );
-
-    /// <summary>
-    /// Extracts common names along with the scientific name from IUCN JSON.
-    /// This allows filtering common names that are actually the scientific name.
-    /// </summary>
-    private static IucnCommonNameExtraction ExtractIucnCommonNamesWithScientific(string json) {
-        var commonNames = new List<(string, bool, string)>();
-        string? scientificName = null;
-        string? genusName = null;
-        string? speciesEpithet = null;
-
-        try {
-            using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
-
-            // Extract scientific name parts from taxon
-            JsonElement taxonElement = default;
-            if (root.TryGetProperty("taxon", out var taxon)) {
-                taxonElement = taxon;
-            } else {
-                taxonElement = root;
-            }
-
-            scientificName = GetStringProperty(taxonElement, "scientific_name")
-                ?? GetStringProperty(taxonElement, "scientificName");
-            genusName = GetStringProperty(taxonElement, "genus_name")
-                ?? GetStringProperty(taxonElement, "genusName");
-            speciesEpithet = GetStringProperty(taxonElement, "species_name")
-                ?? GetStringProperty(taxonElement, "speciesName");
-
-            // Extract common names
-            JsonElement commonNamesElement = default;
-            if (taxonElement.TryGetProperty("common_names", out var tcn)) {
-                commonNamesElement = tcn;
-            } else if (root.TryGetProperty("common_names", out var cn)) {
-                commonNamesElement = cn;
-            }
-
-            if (commonNamesElement.ValueKind == JsonValueKind.Array) {
-                foreach (var entry in commonNamesElement.EnumerateArray()) {
-                    if (entry.ValueKind != JsonValueKind.Object) continue;
-
-                    var name = GetStringProperty(entry, "name");
-                    if (string.IsNullOrWhiteSpace(name)) continue;
-
-                    var trimmedName = name.Trim();
-
-                    // Skip "Species code:" entries (e.g., "Species code: Zp")
-                    if (trimmedName.StartsWith("Species code", StringComparison.OrdinalIgnoreCase)) continue;
-
-                    // Get language (IUCN uses "eng", "fra", "spa", etc.)
-                    var language = GetStringProperty(entry, "language") ?? "eng";
-                    language = NormalizeLanguageCode(language);
-
-                    // Check if this is the "main" (preferred) common name
-                    var isMain = entry.TryGetProperty("main", out var mainProp) &&
-                                 mainProp.ValueKind == JsonValueKind.True;
-
-                    commonNames.Add((trimmedName, isMain, language));
-                }
-            }
-        } catch (JsonException) {
-            // Ignore malformed JSON
-        }
-
-        return new IucnCommonNameExtraction(commonNames, scientificName, genusName, speciesEpithet);
+    // The first two words of a scientific name.
+    private static (string? Genus, string? Epithet) GenusAndEpithet(string? scientificName) {
+        var words = scientificName?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
+        return (words.Length > 0 ? words[0] : null, words.Length > 1 ? words[1] : null);
     }
 
     /// <summary>

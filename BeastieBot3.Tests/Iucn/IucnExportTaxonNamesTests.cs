@@ -23,15 +23,15 @@ public class IucnExportTaxonNamesTests {
         using var csv = new SqliteConnection("Data Source=:memory:");
         csv.Open();
         Execute(csv, """
-            CREATE TABLE export_common_names (taxonId TEXT, name TEXT, language TEXT, main TEXT);
-            CREATE TABLE export_synonyms (taxonId TEXT, name TEXT, genusName TEXT, speciesName TEXT, speciesAuthor TEXT, infraType TEXT, infrarankAuthor TEXT);
+            CREATE TABLE export_common_names (taxonId TEXT, scientificName TEXT, name TEXT, language TEXT, main TEXT);
+            CREATE TABLE export_synonyms (taxonId TEXT, scientificName TEXT, name TEXT, genusName TEXT, speciesName TEXT, speciesAuthor TEXT, infraType TEXT, infrarankAuthor TEXT);
             INSERT INTO export_common_names VALUES
-                ('10', 'Lobo', 'Spanish; Castilian', 'False'),
-                ('10', 'Grey Wolf', 'English', 'True'),
-                ('11', 'Other', 'English', 'True');
+                ('10', 'Canis lupus', 'Lobo', 'Spanish; Castilian', 'False'),
+                ('10', 'Canis lupus', 'Grey Wolf', 'English', 'True'),
+                ('11', 'Canis simensis', 'Other', 'English', 'True');
             INSERT INTO export_synonyms VALUES
-                ('10', 'Canis lycaon Schreber, 1775', 'Canis', 'lycaon', 'Schreber, 1775', NULL, NULL),
-                ('10', 'Canis lupus ssp. arabs Pocock, 1934', 'Canis', 'lupus', NULL, 'ssp.', 'Pocock, 1934');
+                ('10', 'Canis lupus', 'Canis lycaon Schreber, 1775', 'Canis', 'lycaon', 'Schreber, 1775', NULL, NULL),
+                ('10', 'Canis lupus', 'Canis lupus ssp. arabs Pocock, 1934', 'Canis', 'lupus', NULL, 'ssp.', 'Pocock, 1934');
             """);
 
         var names = IucnExportTaxonNames.Read(csv, new HashSet<long> { 10 }, CancellationToken.None);

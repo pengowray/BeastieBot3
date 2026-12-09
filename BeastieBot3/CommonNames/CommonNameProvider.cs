@@ -5,26 +5,31 @@ using System.Linq;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using BeastieBot3.Iucn;
+using BeastieBot3.Iucn.Sources;
 using BeastieBot3.Taxonomy;
 using BeastieBot3.Wikidata;
 
-// Retrieves the best common name for a taxon by querying Wikidata and IUCN API
-// caches. Uses priority ordering: Wikidata P1843 claims (with English preferred),
-// then IUCN main_common_name. Caches results in memory to avoid repeated DB queries.
-// Consumed by WikipediaListGenerator for building species lists. Requires both
-// Datastore:wikidata_cache_sqlite and Datastore:IUCN_api_cache_sqlite paths.
+// Retrieves the best common name for a taxon by querying the Wikidata cache and IUCN's
+// names. Uses priority ordering: Wikidata P1843 claims (with English preferred), then
+// IUCN's main English name, else its first English name (IucnTaxonNamesSource: the API
+// cache's taxon record, else the CSV export). Caches results in memory to avoid repeated
+// DB queries. Consumed by WikipediaListGenerator when there is no common names store, and
+// by wikidata coverage-details. Reads Datastore:wikidata_cache_sqlite,
+// Datastore:IUCN_api_cache_sqlite and the IUCN CSV database.
 
 namespace BeastieBot3.CommonNames;
 
 internal sealed class CommonNameProvider : IDisposable {
     private readonly SqliteConnection? _wikidataConnection;
-    private readonly SqliteConnection? _iucnConnection;
+    private readonly IucnTaxonNamesSource _iucnNames;
     private readonly Dictionary<string, IReadOnlyList<string>> _wikidataCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<long, string?> _iucnCache = new();
 
-    public CommonNameProvider(string? wikidataPath, string? iucnApiPath) {
+    /// iucnCsvPath is the IUCN CSV export database; its names are used for taxa that have no record
+    /// in the API cache. Any path may be null or name no file.
+    public CommonNameProvider(string? wikidataPath, string? iucnApiPath, string? iucnCsvPath) {
         _wikidataConnection = OpenReadOnlyConnection(wikidataPath);
-        _iucnConnection = OpenReadOnlyConnection(iucnApiPath);
+        _iucnNames = IucnTaxonNamesSource.Open(iucnApiPath, iucnCsvPath);
     }
 
     public string? GetBestCommonName(IucnTaxonomyRow row, IReadOnlyList<string>? entityIds, IEnumerable<string?>? extraScientificNames = null) {
@@ -44,7 +49,7 @@ internal sealed class CommonNameProvider : IDisposable {
 
     public void Dispose() {
         _wikidataConnection?.Dispose();
-        _iucnConnection?.Dispose();
+        _iucnNames.Dispose();
     }
 
     private static SqliteConnection? OpenReadOnlyConnection(string? path) {
@@ -129,82 +134,25 @@ internal sealed class CommonNameProvider : IDisposable {
     }
 
     private string? GetIucnCommonName(string? sisIdText, HashSet<string> disallowed) {
-        if (_iucnConnection is null || string.IsNullOrWhiteSpace(sisIdText) || !long.TryParse(sisIdText, out var sisId)) {
+        if (string.IsNullOrWhiteSpace(sisIdText) || !long.TryParse(sisIdText, out var sisId)) {
             return null;
         }
 
-        if (_iucnCache.TryGetValue(sisId, out var cached)) {
-            return IsAcceptableCommonName(cached, disallowed) ? cached : null;
+        if (!_iucnCache.TryGetValue(sisId, out var preferred)) {
+            preferred = _iucnNames.Get(sisId, System.Threading.CancellationToken.None) is { } names ? PreferredEnglishName(names) : null;
+            _iucnCache[sisId] = preferred;
         }
-
-        using var command = _iucnConnection.CreateCommand();
-        command.CommandText = @"SELECT t.json
-FROM taxa_lookup l
-JOIN taxa t ON t.id = l.taxa_id
-WHERE l.sis_id=@sis
-ORDER BY CASE WHEN l.scope='species' THEN 0 ELSE 1 END
-LIMIT 1";
-        command.Parameters.AddWithValue("@sis", sisId);
-        var json = command.ExecuteScalar() as string;
-        var preferred = ExtractIucnPreferredName(json);
-        _iucnCache[sisId] = preferred;
         return IsAcceptableCommonName(preferred, disallowed) ? preferred : null;
     }
 
-    private static string? ExtractIucnPreferredName(string? json) {
-        if (string.IsNullOrWhiteSpace(json)) {
-            return null;
-        }
-
-        try {
-            using var document = JsonDocument.Parse(json);
-            var root = document.RootElement;
-            return ReadPreferredCommonName(root)
-                ?? (root.TryGetProperty("taxon", out var taxon) ? ReadPreferredCommonName(taxon) ?? ReadCommonNamesArray(taxon) : null)
-                ?? ReadCommonNamesArray(root);
-        }
-        catch (JsonException) {
-            return null;
-        }
-    }
-
-    private static string? ReadPreferredCommonName(JsonElement element) {
-        if (element.ValueKind != JsonValueKind.Object) {
-            return null;
-        }
-
-        if (element.TryGetProperty("preferred_common_name", out var preferred) && preferred.ValueKind == JsonValueKind.String) {
-            var value = preferred.GetString();
-            if (!string.IsNullOrWhiteSpace(value)) {
-                return value.Trim();
-            }
-        }
-
-        return null;
-    }
-
-    private static string? ReadCommonNamesArray(JsonElement element) {
-        if (!element.TryGetProperty("common_names", out var array) || array.ValueKind != JsonValueKind.Array) {
-            return null;
-        }
-
-        foreach (var entry in array.EnumerateArray()) {
-            if (entry.ValueKind != JsonValueKind.Object) {
-                continue;
-            }
-
-            var language = entry.TryGetProperty("language", out var langElement) ? langElement.GetString() : null;
-            if (!string.IsNullOrWhiteSpace(language) && !language.StartsWith("en", StringComparison.OrdinalIgnoreCase)) {
-                continue;
-            }
-
-            var name = entry.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : null;
-            if (!string.IsNullOrWhiteSpace(name)) {
-                return name.Trim();
-            }
-        }
-
-        return null;
+    /// IUCN's main English name of the taxon, else its first English name. A name with no
+    /// language counts as English.
+    internal static string? PreferredEnglishName(IucnTaxonNames names) {
+        var english = names.CommonNames
+            .Where(n => !string.IsNullOrWhiteSpace(n.Name)
+                && (string.IsNullOrWhiteSpace(n.LanguageCode) || n.LanguageCode.StartsWith("en", StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+        return (english.FirstOrDefault(n => n.IsMain) ?? english.FirstOrDefault())?.Name.Trim();
     }
 
     private static HashSet<string> BuildScientificNameSet(IucnTaxonomyRow row, IEnumerable<string?>? extras) {

@@ -188,8 +188,9 @@ public sealed class WikipediaListCommand : Command<WikipediaListCommand.Settings
             } else {
                 var wikidataCachePath = paths.GetWikidataCachePath();
                 var iucnApiCachePath = paths.GetIucnApiCachePath();
-                ReportLegacyNameSource(plan, commonNamesDbPath, storeNotConfiguredMessage, wikidataCachePath, iucnApiCachePath);
-                var legacyProvider = new CommonNameProvider(wikidataCachePath, iucnApiCachePath);
+                var iucnCsvPath = paths.GetIucnDatabasePath();
+                ReportLegacyNameSource(plan, commonNamesDbPath, storeNotConfiguredMessage, wikidataCachePath, iucnApiCachePath, iucnCsvPath);
+                var legacyProvider = new CommonNameProvider(wikidataCachePath, iucnApiCachePath, iucnCsvPath);
                 providerToDispose = legacyProvider;
                 generator = new WikipediaListGenerator(query, templates, rules, legacyProvider, taxonRules, chartData);
             }
@@ -341,7 +342,8 @@ public sealed class WikipediaListCommand : Command<WikipediaListCommand.Settings
         string? storePath,
         string? storeNotConfiguredMessage,
         string? wikidataCachePath,
-        string? iucnApiCachePath) {
+        string? iucnApiCachePath,
+        string? iucnCsvPath) {
         switch (plan.StoreFallback) {
             case StoreFallback.NotFound:
                 AnsiConsole.MarkupLine($"[yellow]Common names store not found:[/] {Markup.Escape(storePath ?? "")}");
@@ -354,6 +356,7 @@ public sealed class WikipediaListCommand : Command<WikipediaListCommand.Settings
 
         var wikidataFound = !string.IsNullOrWhiteSpace(wikidataCachePath) && File.Exists(wikidataCachePath);
         var iucnApiFound = !string.IsNullOrWhiteSpace(iucnApiCachePath) && File.Exists(iucnApiCachePath);
+        var iucnCsvFound = !string.IsNullOrWhiteSpace(iucnCsvPath) && File.Exists(iucnCsvPath);
         if (wikidataFound) {
             AnsiConsole.MarkupLine($"[grey]Using English common names (P1843) from the Wikidata cache:[/] {Markup.Escape(wikidataCachePath!)}");
         }
@@ -363,8 +366,11 @@ public sealed class WikipediaListCommand : Command<WikipediaListCommand.Settings
                 : "Using English common names from the IUCN API cache:";
             AnsiConsole.MarkupLine($"[grey]{label}[/] {Markup.Escape(iucnApiCachePath!)}");
         }
-        if (!wikidataFound && !iucnApiFound) {
-            AnsiConsole.MarkupLine("[yellow]No common names available: the Wikidata cache and the IUCN API cache were not found.[/]");
+        if (iucnCsvFound) {
+            AnsiConsole.MarkupLine($"[grey]Using English common names from the IUCN CSV export for taxa the IUCN API cache has no record for:[/] {Markup.Escape(iucnCsvPath!)}");
+        }
+        if (!wikidataFound && !iucnApiFound && !iucnCsvFound) {
+            AnsiConsole.MarkupLine("[yellow]No common names available: the Wikidata cache, the IUCN API cache and the IUCN CSV database were not found.[/]");
         }
 
         if (plan.Col == ColEnrichment.NeedsStore) {

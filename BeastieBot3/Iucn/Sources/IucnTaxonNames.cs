@@ -37,12 +37,18 @@ internal sealed record IucnTaxonNames(
     long TaxonId,
     IucnDetailSource Source,
     IReadOnlyList<IucnCommonNameEntry> CommonNames,
-    IReadOnlyList<IucnSynonymEntry> Synonyms);
+    IReadOnlyList<IucnSynonymEntry> Synonyms) {
+    /// The taxon's scientific name as the same source gives it (taxon.scientific_name, or the
+    /// scientificName column of the export's name rows); null when the source has none.
+    public string? ScientificName { get; init; }
+}
 
 internal static class IucnApiTaxonNames {
     /// The names in a taxon object (a record's taxon, or an entry of subpopulation_taxa[]).
     public static IucnTaxonNames FromTaxon(long taxonId, JsonElement taxon) => new(taxonId, IucnDetailSource.ApiPayload,
-        CommonNames(taxon), Synonyms(taxon));
+        CommonNames(taxon), Synonyms(taxon)) {
+        ScientificName = ReadString(taxon, "scientific_name"),
+    };
 
     private static List<IucnCommonNameEntry> CommonNames(JsonElement taxon) {
         var names = new List<IucnCommonNameEntry>();
@@ -88,43 +94,64 @@ internal static class IucnExportTaxonNames {
     public static bool HasNameTables(SqliteConnection csv) => TableExists(csv, "export_common_names") && TableExists(csv, "export_synonyms");
 
     /// The names of the given taxa (every taxon when taxonIds is null), by taxon id; a taxon with no
-    /// common name and no synonym in the export is left out. Names are in file order.
+    /// common name and no synonym in the export is left out. Names are in file order. A short list of
+    /// taxa is read through the taxonId index; a long list or every taxon by reading both tables.
     public static Dictionary<long, IucnTaxonNames> Read(SqliteConnection csv, IReadOnlySet<long>? taxonIds, CancellationToken cancellationToken) {
         var common = new Dictionary<long, List<IucnCommonNameEntry>>();
         var synonyms = new Dictionary<long, List<IucnSynonymEntry>>();
+        var scientificNames = new Dictionary<long, string>();
         if (HasNameTables(csv)) {
-            using (var command = csv.CreateCommand()) {
-                command.CommandText = "SELECT taxonId, name, language, main FROM export_common_names ORDER BY rowid";
-                using var reader = command.ExecuteReader();
-                while (reader.Read()) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (TaxonId(reader) is not { } id || (taxonIds is not null && !taxonIds.Contains(id)) || Text(reader, 1) is not { } name) continue;
-                    if (!common.TryGetValue(id, out var list)) common[id] = list = [];
-                    list.Add(new IucnCommonNameEntry(name, IucnExportLanguages.Code(Text(reader, 2)),
-                        string.Equals(Text(reader, 3), "true", StringComparison.OrdinalIgnoreCase)));
-                }
+            var byIndex = taxonIds is not null && taxonIds.Count <= ByIndexLimit;
+            foreach (var reader in Rows(csv, "SELECT taxonId, name, language, main, scientificName FROM export_common_names", taxonIds, byIndex)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (TaxonId(reader) is not { } id || (taxonIds is not null && !taxonIds.Contains(id))) continue;
+                if (Text(reader, 4) is { } scientificName) scientificNames.TryAdd(id, scientificName);
+                if (Text(reader, 1) is not { } name) continue;
+                if (!common.TryGetValue(id, out var list)) common[id] = list = [];
+                list.Add(new IucnCommonNameEntry(name, IucnExportLanguages.Code(Text(reader, 2)),
+                    string.Equals(Text(reader, 3), "true", StringComparison.OrdinalIgnoreCase)));
             }
-            using (var command = csv.CreateCommand()) {
-                command.CommandText = "SELECT taxonId, name, genusName, speciesName, speciesAuthor, infraType, infrarankAuthor FROM export_synonyms ORDER BY rowid";
-                using var reader = command.ExecuteReader();
-                while (reader.Read()) {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (TaxonId(reader) is not { } id || (taxonIds is not null && !taxonIds.Contains(id))) continue;
-                    if (!synonyms.TryGetValue(id, out var list)) synonyms[id] = list = [];
-                    var fullName = Text(reader, 1);
-                    var infraType = Text(reader, 5);
-                    list.Add(new IucnSynonymEntry(fullName, Text(reader, 2), Text(reader, 3), infraType,
-                        infraType is null ? null : InfraNameFromFullName(fullName, Text(reader, 2), Text(reader, 3)),
-                        SubpopulationName: null, Text(reader, 4), Text(reader, 6)));
-                }
+            foreach (var reader in Rows(csv, "SELECT taxonId, name, genusName, speciesName, speciesAuthor, infraType, infrarankAuthor, scientificName FROM export_synonyms", taxonIds, byIndex)) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (TaxonId(reader) is not { } id || (taxonIds is not null && !taxonIds.Contains(id))) continue;
+                if (Text(reader, 7) is { } scientificName) scientificNames.TryAdd(id, scientificName);
+                if (!synonyms.TryGetValue(id, out var list)) synonyms[id] = list = [];
+                var fullName = Text(reader, 1);
+                var infraType = Text(reader, 5);
+                list.Add(new IucnSynonymEntry(fullName, Text(reader, 2), Text(reader, 3), infraType,
+                    infraType is null ? null : InfraNameFromFullName(fullName, Text(reader, 2), Text(reader, 3)),
+                    SubpopulationName: null, Text(reader, 4), Text(reader, 6)));
             }
         }
         var result = new Dictionary<long, IucnTaxonNames>();
         foreach (var id in common.Keys.Union(synonyms.Keys)) {
             result[id] = new IucnTaxonNames(id, IucnDetailSource.CsvExport,
-                common.TryGetValue(id, out var c) ? c : [], synonyms.TryGetValue(id, out var s) ? s : []);
+                common.TryGetValue(id, out var c) ? c : [], synonyms.TryGetValue(id, out var s) ? s : []) {
+                ScientificName = scientificNames.GetValueOrDefault(id),
+            };
         }
         return result;
+    }
+
+    // Up to this many taxa are read one at a time through the taxonId index.
+    private const int ByIndexLimit = 1000;
+
+    // The rows of a query in file order: for each wanted taxon in turn when byIndex, else the whole table.
+    private static IEnumerable<SqliteDataReader> Rows(SqliteConnection csv, string select, IReadOnlySet<long>? taxonIds, bool byIndex) {
+        using var command = csv.CreateCommand();
+        if (!byIndex) {
+            command.CommandText = select + " ORDER BY rowid";
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) yield return reader;
+            yield break;
+        }
+        command.CommandText = select + " WHERE taxonId = @id ORDER BY rowid";
+        var parameter = command.Parameters.Add("@id", SqliteType.Integer);
+        foreach (var id in taxonIds!) {
+            parameter.Value = id;
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) yield return reader;
+        }
     }
 
     /// The word after the first rank marker that follows the genus and species in the full name

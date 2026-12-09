@@ -48,7 +48,7 @@ public sealed class WikidataCoverageDetailsCommand : AsyncCommand<WikidataCovera
         var generatedAt = DateTimeOffset.Now;
         var (synonymPath, unmatchedPath) = ResolveOutputPaths(paths, settings, result.IucnDatabasePath, generatedAt);
 
-        using var commonNames = new CommonNameProvider(result.WikidataDatabasePath, result.IucnApiCachePath);
+        using var commonNames = new CommonNameProvider(result.WikidataDatabasePath, result.IucnApiCachePath, result.IucnDatabasePath);
         var synonymMarkdown = BuildSynonymDocument(result, commonNames);
         var unmatchedMarkdown = BuildUnmatchedDocument(result, commonNames);
 

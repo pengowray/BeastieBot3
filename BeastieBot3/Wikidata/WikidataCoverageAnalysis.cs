@@ -72,10 +72,10 @@ internal static class WikidataCoverageAnalysis {
         using var wikidataConnection = new SqliteConnection(wikidataConnectionString);
         iucnConnection.Open();
         wikidataConnection.Open();
-        using var synonymService = new IucnSynonymService(iucnApiCachePath, colDbPath);
+        using var synonymService = new IucnSynonymService(iucnApiCachePath, iucnDb, colDbPath);
 
-        if (!synonymService.HasIucnApiCache) {
-            AnsiConsole.MarkupLine("[yellow]IUCN API cache not available; only locally derived names will be used for synonyms.[/]");
+        if (!synonymService.HasIucnSynonyms) {
+            AnsiConsole.MarkupLine("[yellow]No IUCN synonyms: the IUCN API cache was not found and the IUCN database has no synonyms table. Only locally derived names will be used for synonyms.[/]");
         }
 
         if (!synonymService.HasColDatabase) {

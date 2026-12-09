@@ -121,11 +121,11 @@ public sealed class WikidataIucnBackfillCommand : AsyncCommand<WikidataIucnBackf
         using var iucnConnection = OpenReadOnlyConnection(iucnPath);
         using var store = WikidataCacheStore.Open(wikidataCachePath);
         using var wikidataIndexConnection = OpenReadOnlyConnection(wikidataCachePath);
-        using var synonymService = new IucnSynonymService(iucnApiCachePath, colPath);
+        using var synonymService = new IucnSynonymService(iucnApiCachePath, iucnPath, colPath);
         using var wikidataClient = new WikidataApiClient(WikidataConfiguration.FromEnvironment());
 
-        if (!synonymService.HasIucnApiCache) {
-            AnsiConsole.MarkupLine("[yellow]IUCN API cache not available; only local synonyms will be used.[/]");
+        if (!synonymService.HasIucnSynonyms) {
+            AnsiConsole.MarkupLine("[yellow]No IUCN synonyms: the IUCN API cache was not found and the IUCN database has no synonyms table. Only local synonyms will be used.[/]");
         }
 
         if (!synonymService.HasColDatabase) {
