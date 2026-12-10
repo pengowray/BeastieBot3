@@ -35,7 +35,8 @@ must never be reachable from outside the machine.
    "Re-importing the API cache for a new release". Wait until `iucn api refresh-status` shows that
    the refresh session has closed: the site's history and citations come from the API cache.
 2. Refresh the other inputs, so new taxa get names and links: `wikipedia update` (Wikidata items and
-   Wikipedia articles), `common-names aggregate` (English names), and `col build-placement`
+   Wikipedia articles), `common-names init` then `common-names aggregate` (English names; `init`
+   adds the new release's taxa to the store, and `aggregate` skips taxa that are not there), and `col build-placement`
    (Catalogue of Life ids; the placement file only covers the species of the IUCN release it was
    built from). SPRAT changes rarely; run `sprat download` and `sprat import --force` when you want
    newer EPBC listings. Run `wikidata iucn-assessment-items` to find the Wikidata items of

@@ -60,7 +60,7 @@ internal sealed class StatusListNameIndex {
         return found;
     }
 
-    private static readonly string[] Kingdoms = { "ANIMALIA", "PLANTAE", "FUNGI", "CHROMISTA", "PROTISTA", "BACTERIA" };
+    private static readonly string[] Kingdoms = { "ANIMALIA", "PLANTAE", "FUNGI", "CHROMISTA", "PROTOZOA", "PROTISTA", "BACTERIA" };
 
     /// IUCN's kingdom for a status list's kingdom ("Animalia", "Animal", "Plant"); null when unknown.
     public static string? Kingdom(string? kingdom) => kingdom?.Trim().ToUpperInvariant() switch {
@@ -68,6 +68,7 @@ internal sealed class StatusListNameIndex {
         "PLANTAE" or "PLANT" => "PLANTAE",
         "FUNGI" or "FUNGUS" => "FUNGI",
         "CHROMISTA" => "CHROMISTA",
+        "PROTOZOA" or "PROTOZOAN" => "PROTOZOA",
         _ => null,
     };
 

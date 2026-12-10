@@ -11,6 +11,10 @@ using BeastieBot3.WikipediaLists;
 //   redlistCategory            "NT" -> "Near Threatened", "LR/nt" -> "Lower Risk/near threatened"
 //   possiblyExtinct,
 //   possiblyExtinctInTheWild   "True" -> "true", "False" -> "false"
+//   phylumName, className,
+//   orderName, familyName      "NOTASSIGNED" -> "NOT ASSIGNED", "INCERTAESEDIS" -> "INCERTAE SEDIS"
+//                              (taxonomy and taxonomy_html; simple_summary.csv and the API keep the
+//                              space, and IucnNotAssignedRules compares the spaced text)
 //
 // `iucn import` runs it after every import, so it also converts a database imported before this
 // step existed. It changes only rows whose value differs, so a second run changes nothing. A category
@@ -24,8 +28,14 @@ namespace BeastieBot3.Iucn;
 internal static class IucnExportValues {
     private static readonly string[] Tables = { "assessments", "assessments_html" };
     private static readonly string[] FlagColumns = { "possiblyExtinct", "possiblyExtinctInTheWild" };
+    private static readonly string[] TaxonomyTables = { "taxonomy", "taxonomy_html" };
+    private static readonly string[] RankColumns = { "phylumName", "className", "orderName", "familyName" };
+    private static readonly (string Written, string Stored)[] RankPlaceholders = {
+        ("NOTASSIGNED", "NOT ASSIGNED"),
+        ("INCERTAESEDIS", "INCERTAE SEDIS"),
+    };
 
-    internal sealed record Result(int CategoriesChanged, int FlagsChanged, IReadOnlyList<string> UnknownCategories);
+    internal sealed record Result(int CategoriesChanged, int FlagsChanged, IReadOnlyList<string> UnknownCategories, int RanksChanged = 0);
 
     /// Converts the values in both assessment tables, inside the given transaction (or none).
     public static Result Normalise(SqliteConnection connection, SqliteTransaction? transaction = null) {
@@ -69,7 +79,21 @@ internal static class IucnExportValues {
                 }
             }
         }
-        return new Result(categories, flags, unknown.ToList());
+        var ranks = 0;
+        foreach (var table in TaxonomyTables) {
+            foreach (var column in RankColumns.Where(c => HasColumns(connection, transaction, table, c))) {
+                foreach (var (written, stored) in RankPlaceholders) {
+                    using var command = connection.CreateCommand();
+                    command.Transaction = transaction;
+                    command.CommandText = $"UPDATE {table} SET {column} = @stored WHERE {column} = @written";
+                    command.Parameters.AddWithValue("@stored", stored);
+                    command.Parameters.AddWithValue("@written", written);
+                    command.CommandTimeout = 0;
+                    ranks += command.ExecuteNonQuery();
+                }
+            }
+        }
+        return new Result(categories, flags, unknown.ToList(), ranks);
     }
 
     // The export's codes with the names of the exports up to 2026-1 (IucnRedlistStatus). The

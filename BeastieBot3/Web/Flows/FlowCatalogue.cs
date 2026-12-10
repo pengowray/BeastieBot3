@@ -1005,13 +1005,13 @@ public static class FlowCatalogue {
                 },
                 new FlowStep {
                     Id = "site-common-names",
-                    Title = "Aggregate common names",
-                    Description = "The site's English names come from the Common names store.",
-                    Commands = new[] { "common-names aggregate" },
+                    Title = "Add new taxa and their common names",
+                    Description = "The site's English names come from the Common names store. `common-names init` (first button) adds the taxa of the IUCN release to the store, and `common-names aggregate` (second button) reads their names from IUCN, Wikidata, Wikipedia and the Catalogue of Life.",
+                    Commands = new[] { "common-names init", "common-names aggregate" },
                     InputSourceIds = new[] { "iucn-main" },
                     OutputSourceIds = new[] { "common-names" },
                     Group = "1 · Inputs",
-                    Note = "Run it after updating the caches, so the store gets the names found in them. When the Common names store does not exist yet, run `common-names init` first (Wikipedia reports pipeline).",
+                    Note = "Run both after a new IUCN release and after updating the caches. `common-names aggregate` skips taxa that are not in the store, so a new release's taxa get no English name until `common-names init` has run. Neither command downloads anything.",
                 },
                 new FlowStep {
                     Id = "site-col-placement",

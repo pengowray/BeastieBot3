@@ -41,7 +41,7 @@ public class SiteProbableScopesTests {
     public void TheRulesFileReads() {
         var scopes = IucnProbableScopes.Load(Path.Combine(AppContext.BaseDirectory, "rules", IucnProbableScopes.FileName));
         Assert.NotNull(scopes.SourcePath);
-        Assert.Equal(51, scopes.Count);
+        Assert.Equal(53, scopes.Count);
         Assert.Equal("United Arab Emirates", scopes.For(280430982)!.Scope);
     }
 

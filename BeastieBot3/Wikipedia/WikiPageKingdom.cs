@@ -23,6 +23,7 @@ internal static class WikiPageKingdom {
     public const string Plantae = "PLANTAE";
     public const string Fungi = "FUNGI";
     public const string Chromista = "CHROMISTA";
+    public const string Protozoa = "PROTOZOA";
 
     private static readonly string[] Animal = [Animalia];
     // IUCN puts the brown algae in CHROMISTA and the red and green algae in PLANTAE, and Wikipedia
@@ -30,6 +31,8 @@ internal static class WikiPageKingdom {
     private static readonly string[] PlantOrAlga = [Plantae, Chromista];
     // IUCN puts lichens in FUNGI.
     private static readonly string[] Fungus = [Fungi];
+    // IUCN has put the slime moulds (Myxogastria) in PROTOZOA since release 2026-2.
+    private static readonly string[] SlimeMould = [Protozoa];
 
     // Words in title and taxobox brackets, in the order a list link prefers them: for a plant,
     // "(plant)" before "(tree)" or "(palm)".
@@ -40,6 +43,7 @@ internal static class WikiPageKingdom {
         ("moss", PlantOrAlga), ("liverwort", PlantOrAlga), ("hornwort", PlantOrAlga),
         ("alga", PlantOrAlga), ("seaweed", PlantOrAlga),
         ("fungus", Fungus), ("mushroom", Fungus), ("lichen", Fungus),
+        ("slime mold", SlimeMould), ("slime mould", SlimeMould),
         ("animal", Animal),
         ("fish", Animal), ("shark", Animal), ("sturgeon", Animal), ("flounder", Animal),
         ("bird", Animal), ("goose", Animal), ("duck", Animal), ("parrot", Animal), ("owl", Animal),

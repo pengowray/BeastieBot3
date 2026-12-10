@@ -182,12 +182,15 @@ public sealed class IucnImportCommand : Command<IucnImportCommand.Settings> {
             return -2;
         }
 
-        // Since 2026-2 the export writes category codes and True/False; store the earlier values.
+        // Since 2026-2 the export writes category codes, True/False and NOTASSIGNED; store the earlier values.
         using (var transaction = connection.BeginTransaction()) {
             var values = IucnExportValues.Normalise(connection, transaction);
             transaction.Commit();
             if (values.CategoriesChanged + values.FlagsChanged > 0) {
                 AnsiConsole.MarkupLine($"[grey]Category codes changed to names:[/] {values.CategoriesChanged:N0} rows; [grey]True/False flags changed to lower case:[/] {values.FlagsChanged:N0} values");
+            }
+            if (values.RanksChanged > 0) {
+                AnsiConsole.MarkupLine($"[grey]NOTASSIGNED and INCERTAESEDIS changed to NOT ASSIGNED and INCERTAE SEDIS:[/] {values.RanksChanged:N0} values");
             }
             if (values.UnknownCategories.Count > 0) {
                 AnsiConsole.MarkupLine($"[yellow]Categories this program does not know (stored as written):[/] {Markup.Escape(string.Join(", ", values.UnknownCategories))}");

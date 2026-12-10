@@ -140,6 +140,9 @@ internal static class TaxonGroups {
         ["FLORIDEOPHYCEAE"] = new("Algae", "Red algae"),
         ["PHAEOPHYCEAE"] = new("Algae", "Brown algae"),
 
+        // Slime moulds, in IUCN's kingdom PROTOZOA since release 2026-2.
+        ["MYXOGASTREA"] = new("Slime moulds", null),
+
         // Fungi. The four mixed ascomycete classes get no detail: "sac fungi" is the gloss for the
         // whole phylum, which the lichen classes above share, so it would name the wrong level.
         ["AGARICOMYCETES"] = new("Fungi", "Mushrooms"),

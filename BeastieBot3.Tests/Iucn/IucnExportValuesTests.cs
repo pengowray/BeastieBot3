@@ -41,6 +41,30 @@ public class IucnExportValuesTests {
         Assert.Equal("Near Threatened|false|true", Row(db, "assessments", 1));
     }
 
+    [Fact]
+    public void Normalise_PutsTheSpaceBackInNotAssignedAndIncertaeSedis() {
+        using var db = Open();
+        Execute(db, """
+            CREATE TABLE taxonomy (taxonId INTEGER, className TEXT, orderName TEXT, familyName TEXT);
+            CREATE TABLE taxonomy_html (taxonId INTEGER, className TEXT, orderName TEXT, familyName TEXT);
+            INSERT INTO taxonomy VALUES (1, 'ACTINOPTERYGII', 'NOTASSIGNED', 'PSEUDOCHROMIDAE'), (2, 'NOTASSIGNED', 'NOTASSIGNED', 'INCERTAESEDIS');
+            INSERT INTO taxonomy_html VALUES (1, 'ACTINOPTERYGII', 'NOTASSIGNED', 'PSEUDOCHROMIDAE');
+            """);
+
+        var first = IucnExportValues.Normalise(db);
+
+        Assert.Equal(5, first.RanksChanged);
+        Assert.Equal("NOT ASSIGNED|NOT ASSIGNED|INCERTAE SEDIS", Ranks(db, "taxonomy", 2));
+        Assert.Equal("ACTINOPTERYGII|NOT ASSIGNED|PSEUDOCHROMIDAE", Ranks(db, "taxonomy_html", 1));
+        Assert.Equal(0, IucnExportValues.Normalise(db).RanksChanged);
+    }
+
+    private static string Ranks(SqliteConnection db, string table, long id) {
+        using var command = db.CreateCommand();
+        command.CommandText = $"SELECT className || '|' || orderName || '|' || familyName FROM {table} WHERE taxonId = {id}";
+        return (string)command.ExecuteScalar()!;
+    }
+
     private static SqliteConnection Open() {
         var db = new SqliteConnection("Data Source=:memory:");
         db.Open();

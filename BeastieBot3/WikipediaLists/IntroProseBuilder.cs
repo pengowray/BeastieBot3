@@ -240,6 +240,7 @@ internal sealed class IntroProseBuilder {
             "PLANTAE" => "plant",
             "FUNGI" => "fungus",
             "CHROMISTA" => "chromist",
+            "PROTOZOA" => "protozoan",
             _ => null,
         };
     }

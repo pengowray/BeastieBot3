@@ -73,6 +73,10 @@ public class TaxonGroupTests {
     public void UnrecognisedKingdomKeepsItsName() =>
         Assert.Equal("Protozoa: Ciliophora", TaxonGroups.For("PROTOZOA", null, "CILIOPHORA", null).Label);
 
+    [Fact]
+    public void SlimeMouldsHaveTheirOwnLabel() =>
+        Assert.Equal("Slime moulds", TaxonGroups.For("PROTOZOA", "AMOEBOZOA", "MYXOGASTREA", null).Label);
+
     [Theory]
     [InlineData("THEOCOSTRACA")]
     [InlineData("THECOSTRACA")]

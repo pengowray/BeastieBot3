@@ -52,6 +52,8 @@ scopes:
     kind: national
     evidence: Greece is the only country in the assessment's locations.
     assessments:
+      308072934: Isoetes todaroana
+      302499847: Epipactis purpurata
       295354092: Beta vulgaris
       293422850: Ampullaceana relicta
       293023108: Stagnicola fuscus
@@ -80,7 +82,7 @@ scopes:
       The assessment's rationale is about the species in Greece, although its locations include
       other countries.
     assessments:
-      297328394: Aquilegia ottonis_new
+      297328394: Aquilegia ottonis
       292343570: Valencia letourneuxi
       292290912: Austropotamobius torrentium
       277310698: Oxynoemacheilus theophilii
