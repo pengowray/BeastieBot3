@@ -46,7 +46,7 @@ internal static class IucnScientificNameVerifier {
 
             if (normalizedAssess is not null && normalizedTaxonomy is not null && !string.Equals(normalizedAssess, normalizedTaxonomy, StringComparison.Ordinal)) {
                 result.FieldMismatchCount++;
-                result.AddSample(ScientificNameMismatchKind.FieldDisagreement, BuildSample(row, composition, normalizedAssess, normalizedTaxonomy, normalizedReconstructed, "scientificName vs scientificName:1"));
+                result.AddSample(ScientificNameMismatchKind.FieldDisagreement, BuildSample(row, composition, normalizedAssess, normalizedTaxonomy, normalizedReconstructed, "Recorded is the scientificName in the assessments file; Expected is the scientificName in the taxonomy file."));
             }
 
             if (primaryName is not null && normalizedReconstructed is not null && !string.Equals(primaryName, normalizedReconstructed, StringComparison.Ordinal)) {

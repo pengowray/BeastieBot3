@@ -44,7 +44,7 @@ public sealed class IucnApiCacheAssessmentsSettings : CommonSettings {
     public long? Limit { get; init; }
 
     [CommandOption("--force")]
-    [Description("Force download even if we already have cached JSON.")]
+    [Description("Download every queued assessment again, including assessments already in the IUCN API cache and those the API answered 404 for. A stopped --force run starts again from the first assessment. A run with --refresh-before, or during a refresh started with iucn api refresh-start, carries on where the last run stopped.")]
     public bool Force { get; init; }
 
     [CommandOption("--max-age-hours <HOURS>")]
@@ -56,11 +56,11 @@ public sealed class IucnApiCacheAssessmentsSettings : CommonSettings {
     public string? RefreshBefore { get; init; }
 
     [CommandOption("--retry-tombstones")]
-    [Description("Also re-check assessments the API previously said were gone (404), and the ones it keeps erroring on. Skipped by default.")]
+    [Description("Also ask again for the queued assessments a run skips by default: those the API answered 404 for (not found), and those whose last download failed and whose wait before the next try has not ended (the wait doubles from 5 minutes up to 3 days). Assessments with a 404 that no taxon record lists are asked for again too, except with --latest-only.")]
     public bool RetryTombstones { get; init; }
 
     [CommandOption("--failed-only")]
-    [Description("Only retry items that previously failed (skip the backlog queue).")]
+    [Description("Download only the assessments whose earlier download failed and whose wait before the next try has ended, and leave every other queued assessment for a later run.")]
     public bool FailedOnly { get; init; }
 
     [CommandOption("--csv-missing")]
@@ -86,7 +86,7 @@ public sealed class IucnApiCacheAssessmentsSettings : CommonSettings {
     Rerun = RerunEffect.IdempotentAdd,
     RerunNote = "Downloads queued assessments that are not in the IUCN API cache yet, current assessments first and then historical assessments, newest first. Failed downloads are retried last, after a delay that doubles from 5 minutes up to 3 days, and assessments reported as not found (404) are skipped unless --retry-tombstones or --force is given. --latest-only downloads only current assessments and leaves historical ones for a later run; --force downloads every queued assessment, including those already cached or reported as not found. "
         + RerunNotes.DuringIucnRefreshPrefix + "every cached assessment downloaded before the refresh's cutoff date, including those no taxon record lists. "
-        + "With --csv-missing, a run downloads only the assessments in the IUCN CSV export that are not cached yet. With --stale-latest, a run downloads again only the cached assessments whose latest flag disagrees with their taxon record and that were downloaded before the taxon record.",
+        + "With --csv-missing, a run downloads only the assessments in the IUCN CSV export that are not cached yet. With --stale-latest, a run downloads again only the cached assessments whose latest flag differs from the flag for the same assessment in their taxon record, and that were downloaded before the taxon record.",
     Examples = new[] {
         "iucn api cache-assessments",
         "iucn api cache-assessments --latest-only",

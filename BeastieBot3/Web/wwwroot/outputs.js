@@ -82,9 +82,9 @@
     }
     if (generatedAt) {
       note.hidden = false;
-      note.textContent = 'Taxa counts cached from the last generation ' +
+      note.textContent = 'Taxa counts come from structure-metrics.json, last written by wikipedia generate-lists ' +
         (B.formatRelative ? B.formatRelative(generatedAt) : '') +
-        '. A “~” marks a list rebuilt since then (count may be stale).';
+        '. A “~” after a count means the .wikitext file of that list was changed after structure-metrics.json was written, so the count may not match the file.';
     } else {
       note.hidden = false;
       note.innerHTML = 'No taxa counts: <code>structure-metrics.json</code> is missing or unreadable. '
@@ -221,7 +221,7 @@
       const s = document.createElement('span');
       s.className = 'wt-stale';
       s.textContent = '~';
-      s.title = 'Rebuilt since the cached count was taken — count may be out of date.';
+      s.title = 'Count may not match the file: the .wikitext file of this list was changed after structure-metrics.json was written.';
       span.appendChild(s);
     }
     return span;

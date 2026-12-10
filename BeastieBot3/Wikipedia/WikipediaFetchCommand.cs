@@ -62,7 +62,7 @@ public sealed class WikipediaFetchCommand : AsyncCommand<WikipediaFetchCommand.S
         public bool ExistsFirst { get; init; }
 
         [CommandOption("--failed-only")]
-        [Description("Only retry titles whose last download attempt failed. They sit behind the whole queue otherwise.")]
+        [Description("Only retry titles whose last download attempt failed. Without this option, a run tries those titles after every title not yet downloaded.")]
         public bool FailedOnly { get; init; }
     }
 

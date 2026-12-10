@@ -55,11 +55,11 @@ internal sealed class FieldHygieneProducer : IAuditReportProducer {
         var findings = new List<AuditFinding>();
         foreach (var s in stats) {
             if (s.Total == 0 && s.Null > 0) {
-                findings.Add(Make(s, "all-null-column", s.Null, null, null, "Every value in this column is null in this release."));
+                findings.Add(Make(s, "all-null-column", s.Null, null, null, "This field is empty for every taxon in this release."));
                 continue;
             }
             if (s.LeadingTrailing > 0) {
-                findings.Add(Make(s, "leading-or-trailing-whitespace", s.LeadingTrailing, s.ExampleTrim, s.ExampleTrim?.Trim(), "Values have surrounding whitespace; the suggested value trims it."));
+                findings.Add(Make(s, "leading-or-trailing-whitespace", s.LeadingTrailing, s.ExampleTrim, s.ExampleTrim?.Trim(), "Some values begin or end with whitespace; the Suggested column shows the example with that whitespace removed."));
             }
             if (s.Repeated > 0) {
                 findings.Add(Make(s, "repeated-spaces", s.Repeated, null, null, "Values contain repeated spaces."));
@@ -85,8 +85,9 @@ internal sealed class FieldHygieneProducer : IAuditReportProducer {
             DataSourceLabel = $"IUCN Red List {ctx.Release} (CSV export, taxonomy file)",
             Blurb = "A field-by-field profile of text irregularities in the taxonomy data, showing which fields have the most stray whitespace or unusual characters.",
             Summary =
-                "The table below profiles the text of each taxonomy field, one row per field and characteristic: what share of the field's values have surrounding whitespace, repeated spaces, non-breaking or control characters, or non-NFC Unicode normalisation. " +
-                "Counts cover every value in the field.\n\n" +
+                "The table below has one row for each text field of the taxonomy file and each kind of irregularity found in it, with the number and share of the field's values affected. " +
+                "The kinds are whitespace at the start or end, two or more spaces in a row, a non-breaking, zero-width or control character (such as a tab or line break), and text not in Unicode normalisation form NFC (for example, an accented letter stored as a plain letter followed by a separate accent character). " +
+                "A field that is empty for every taxon also has a row. Counts cover every value in the field.\n\n" +
                 "### Why it matters\n\n" +
                 "This profile shows which fields have the most text irregularities, so cleanup effort can be aimed where it has the most effect.\n\n" +
                 "### Suggestion\n\n" +
@@ -94,7 +95,7 @@ internal sealed class FieldHygieneProducer : IAuditReportProducer {
             Columns = new List<AuditColumn> {
                 AuditColumns.Field(),
                 AuditColumns.IssueType("Irregularity"),
-                AuditColumns.Custom("affectedRows", "Rows affected", AuditColumnType.Number),
+                AuditColumns.Custom("affectedRows", "Values affected", AuditColumnType.Number),
                 AuditColumns.Custom("affectedPct", "% of values", AuditColumnType.Number),
                 AuditColumns.CurrentValue("Example", AuditColumnType.Whitespace),
                 AuditColumns.SuggestedValue("Suggested", AuditColumnType.Code),

@@ -47,11 +47,11 @@ internal sealed class TaxonomyConsistencyProducer : IAuditReportProducer {
 
         var summary = new List<IReadOnlyList<string>> {
             new[] { "scientificName differs between the assessments and taxonomy files", result.FieldMismatchCount.ToString("N0") },
-            new[] { "name not rebuilt from components", result.ReconstructionMismatchCount.ToString("N0") },
-            new[] { "genus token missing from name", result.GenusMismatchCount.ToString("N0") },
-            new[] { "species token missing from name", result.SpeciesMismatchCount.ToString("N0") },
-            new[] { "infra-name token missing from name", result.InfraNameMismatchCount.ToString("N0") },
-            new[] { "subpopulation token mismatch", result.SubpopulationMismatchCount.ToString("N0") },
+            new[] { "scientificName differs from the name built from the separate fields", result.ReconstructionMismatchCount.ToString("N0") },
+            new[] { "scientificName does not begin with the genus", result.GenusMismatchCount.ToString("N0") },
+            new[] { "scientificName does not contain the species epithet", result.SpeciesMismatchCount.ToString("N0") },
+            new[] { "scientificName does not contain the infraName", result.InfraNameMismatchCount.ToString("N0") },
+            new[] { "scientificName does not end with the subpopulation name", result.SubpopulationMismatchCount.ToString("N0") },
         };
 
         // With nothing to flag, the recorded names and the structured components agree throughout,
@@ -64,7 +64,7 @@ internal sealed class TaxonomyConsistencyProducer : IAuditReportProducer {
             Title = "Scientific names that do not match their genus and species fields",
             Action = isClean ? ActionClass.Informational : ActionClass.ByHand,
             TriageRank = isClean ? 0 : 4,
-            TriageReason = "Few rows, each a plain typo in one field.",
+            TriageReason = "The recorded name and the genus, species and other name fields differ; each row needs a person to check which is right.",
             DataSourceLabel = $"IUCN Red List {ctx.Release} (CSV export)",
             Blurb = "Assessments whose recorded scientific name does not agree with the separate genus, species, and infrarank fields it should be built from.",
             Summary =

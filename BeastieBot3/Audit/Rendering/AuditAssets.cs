@@ -461,7 +461,7 @@ footer.site a { color: var(--accent); }
         rows[i].style.display = match ? "" : "none";
         if (match) shown++;
       }
-      if (counter) counter.textContent = shown.toLocaleString() + " rows";
+      if (counter) counter.textContent = q === "" ? rows.length.toLocaleString() + " rows" : shown.toLocaleString() + " of " + rows.length.toLocaleString() + " rows";
     });
   });
 
@@ -565,8 +565,8 @@ footer.site a { color: var(--accent); }
       '<em>' + escapeHtml(name) + '</em>' + (d.viewField ? ' · ' + escapeHtml(d.viewField) : '');
     var meta = [];
     if (d.viewIssue) meta.push(escapeHtml(d.viewIssue));
-    if (d.viewHtmllen) meta.push("HTML " + escapeHtml(d.viewHtmllen) + " chars");
-    if (d.viewRatio) meta.push(escapeHtml(d.viewRatio) + "× readable size");
+    if (d.viewHtmllen) meta.push("HTML source " + escapeHtml(d.viewHtmllen) + " characters");
+    if (d.viewRatio) meta.push("HTML " + escapeHtml(d.viewRatio) + " times as long as its readable text");
     m.querySelector(".audit-modal-meta").innerHTML = meta.join(" · ");
 
     // Plain-language notes above the panes: a one-line "what changed", then how the field compares
@@ -597,10 +597,10 @@ footer.site a { color: var(--accent); }
       var note = m.querySelector(".audit-clean-note");
       if (d.viewCleanVerified === "yes") {
         note.className = "audit-clean-note";
-        note.textContent = "Not reviewed, but an automatic comparison found no change to the readable text. Removes only redundant markup, invisible characters and blank space at either end.";
+        note.textContent = "The readable text is the same before and after this automatic clean-up, which removes only redundant markup, invisible characters and blank space at either end. No person has checked it.";
       } else {
         note.className = "audit-clean-note warn";
-        note.textContent = "Check before use: not reviewed, and an automatic comparison found that the clean-up changed the readable text. Removes redundant markup, invisible characters and blank space at either end.";
+        note.textContent = "This automatic clean-up changed the readable text, so some text may have been altered or lost. Compare it with the HTML source above before using it; no person has checked it.";
       }
       cleanSection.removeAttribute("hidden");
     } else {

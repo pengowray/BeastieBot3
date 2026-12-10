@@ -68,9 +68,9 @@ internal sealed class HtmlConsistencyProducer : IAuditReportProducer {
 
         var summary =
             "The table below lists assessments where the plain-text version of a narrative field does not match the HTML version. " +
-            "Six narrative fields (rationale, habitat, threats, population, range, use and trade) appear in two of the IUCN CSV exports: assessments_with_html.csv contains them with HTML markup, and assessments.csv contains a plain-text version of the same text. " +
+            "The CSV export has two files with the same six narrative fields (rationale, habitat, threats, population, range, and use and trade): assessments.csv has them as plain text, and assessments_with_html.csv has them with HTML markup. " +
             "To compare the two, the HTML version is reduced to plain text and checked against the plain-text version for each assessment. " +
-            "Differences that are only whitespace, non-breaking spaces, or entity encoding are not listed, so every row here is a genuine difference in the readable text. Only the formatting and encoding of the text is compared; nothing here comments on the scientific content.";
+            "Differences only in whitespace, non-breaking spaces or HTML entities are not listed. The comparison is between the text of the two files; this website makes no judgement about what the assessments say.";
 
         // A common cause is heavy redundant markup: some fields carry a large amount of repeated empty
         // tags (for example long runs of nested empty spans from a rich-text editor), and the
@@ -83,14 +83,18 @@ internal sealed class HtmlConsistencyProducer : IAuditReportProducer {
             var ratio = worst.Get("markupRatio");
             var len = worst.Get("htmlLen");
             summary += "\n\n" +
-                       $"A recurring pattern is heavy redundant markup: the HTML contains long runs of repeated empty tags, and the plain-text version then comes out empty or truncated. " +
-                       $"The most extreme case here is {worst.ScientificName} ({worst.Field}), whose HTML runs to about {len} characters, roughly {ratio} times its readable text, while its plain-text version is cut off inside that markup. " +
-                       $"These rows are marked \"redundant markup\" and explained in the detail column.";
+                       $"In some rows the HTML has long runs of repeated empty tags, and the plain-text version of the same field is empty or stops early; it appears that the plain text was cut off inside that markup. " +
+                       $"The case with the most markup relative to its text is the {worst.Field} field of {worst.ScientificName}: its HTML is about {len} characters long, about {ratio} times the length of its readable text. " +
+                       $"These rows have \"redundant markup\" in the Observation column, and the Detail column explains each one.";
         }
 
         summary += "\n\n" +
-            "Use the Compare button on any row to open a side-by-side view of the assessments.csv plain text and the suggested plain text extracted from assessments_with_html.csv, with the HTML source shown colour-coded so the empty-tag runs are visible, plus a suggested cleaned-up HTML with the redundant markup removed. " +
-            "Each view opens with a short note on what changed (for example, an invisible character that accounts for an otherwise hidden difference) and, where the same assessment was retrieved from the IUCN API, a note on whether the field matches the API.";
+            "The Compare button in each row opens a view of that row's field with:\n\n" +
+            "- the plain text from assessments.csv\n" +
+            "- the plain text that this website extracted from the HTML\n" +
+            "- the HTML source, coloured so that runs of empty tags stand out\n" +
+            "- a suggested cleaned-up HTML with the redundant markup removed, when there was markup to remove\n\n" +
+            "A note at the top of the view says how the two versions differ, for example by one invisible character. When this website has downloaded assessments from the IUCN API, a second note says whether this assessment's HTML for the field matches the API's.";
 
         summary +=
             "\n\n### Why it matters\n\n" +
@@ -125,7 +129,7 @@ internal sealed class HtmlConsistencyProducer : IAuditReportProducer {
                 new AuditColumn {
                     Key = "view", Header = "Compare", Type = AuditColumnType.Viewer, HtmlOnly = true,
                     Value = _ => "Compare",
-                    Help = "Open a side-by-side view of the assessments.csv plain text, the suggested plain text extracted from the HTML, the assessments_with_html.csv HTML source, and a suggested cleaned-up HTML, with a note on what changed and how it compares with the IUCN API.",
+                    Help = "Shows the field's text from both files side by side, with the HTML source and a note on how the two versions differ.",
                     Data = new Dictionary<string, Func<AuditFinding, string?>> {
                         ["view-name"] = f => f.ScientificName,
                         ["view-field"] = f => f.Field,
@@ -243,7 +247,7 @@ internal sealed class HtmlConsistencyProducer : IAuditReportProducer {
 
                 if (sameText) {
                     issueType = "text lost inside a tag"; severity = 4;
-                    detail = "Both versions read the same, but the HTML holds further text only as attribute names of a pasted-in tag, so that text is missing from both. See the Compare view for the words.";
+                    detail = "The readable text is the same in both versions, but one HTML tag contains a passage of ordinary text in place of attribute names, so a browser does not show the passage and assessments.csv does not have it. It appears that pasted text was read as part of the tag. The Compare view quotes the passage.";
                 } else if (plainText.Length == 0 && htmlText.Length > 0) {
                     if (redundant) {
                         issueType = "plain text empty (redundant markup)"; severity = 5;
@@ -357,7 +361,7 @@ internal sealed class HtmlConsistencyProducer : IAuditReportProducer {
             return "The readable text is the same in both versions.";
         }
         if (redundant) {
-            return $"Heavy redundant markup: the HTML is about {ratio:N0} times the size of its readable text, and the assessments.csv plain text does not get past it. The suggested cleaned-up HTML below restores the readable text.";
+            return $"The HTML is about {ratio:N0} times as long as its readable text, because of runs of empty tags. The assessments.csv plain text appears to have been cut off inside those tags.";
         }
         if (plainText.Length == 0) {
             return "The assessments.csv field is empty; the assessments_with_html.csv version contains the text shown below.";
@@ -382,8 +386,8 @@ internal sealed class HtmlConsistencyProducer : IAuditReportProducer {
         }
         // Show both ends: the run often opens with a duplicate of a visible paragraph and only the
         // tail is the text nobody can read.
-        var preview = trapped.Length > 130 ? trapped[..60].TrimEnd() + " â€¦ " + trapped[^60..].TrimStart() : trapped;
-        return $" A pasted-in tag in the HTML has swallowed further text as attribute names (\"{preview}\"). That text is not readable in either export and the cleaned-up HTML cannot restore it; it needs re-entering by hand.";
+        var preview = trapped.Length > 130 ? trapped[..60].TrimEnd() + " … " + trapped[^60..].TrimStart() : trapped;
+        return $" One HTML tag contains a passage of ordinary text in place of attribute names (\"{preview}\"), so a browser does not show the passage and assessments.csv does not have it. The suggested cleaned-up HTML does not include the passage either, so the passage would have to be typed into the assessment again.";
     }
 
     // When the two readable texts match once zero-width / soft-hyphen characters are removed, the only
@@ -404,7 +408,7 @@ internal sealed class HtmlConsistencyProducer : IAuditReportProducer {
         var (ch, word) = found.Value;
         var name = InvisibleNames.TryGetValue(ch, out var n) ? n : "zero-width character";
         var inWord = string.IsNullOrEmpty(word) ? "" : $" inside “{word}”";
-        note = $"The only difference is an invisible {name} (U+{(int)ch:X4}){inWord}: assessments.csv keeps it (it shows here as a gap), while the HTML drops it. Recommend deleting the character.";
+        note = $"The only difference is an invisible {name} (U+{(int)ch:X4}){inWord} in the assessments.csv text, shown as a gap in that pane. This website removes invisible characters when it extracts text from the HTML, so it was not checked whether the HTML also contains the character. The character could be deleted from the text.";
         return true;
     }
 
@@ -424,7 +428,7 @@ internal sealed class HtmlConsistencyProducer : IAuditReportProducer {
         if (string.Equals(apiText, htmlText, StringComparison.Ordinal)) {
             return "The assessments_with_html.csv HTML matches the IUCN API in readable text for this field (markup or encoding aside).";
         }
-        return "The assessments_with_html.csv HTML differs from the IUCN API for this field, so the difference may have appeared after the API export.";
+        return "The readable text of this field differs between the assessments_with_html.csv HTML and the HTML from the IUCN API. The API copy was downloaded on a different date from the CSV export, so the text may have been edited between the two downloads.";
     }
 
     // Reads the IUCN API's documentation object for one assessment from the API cache and maps the six

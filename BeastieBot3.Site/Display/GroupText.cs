@@ -41,11 +41,17 @@ public static partial class GroupText {
     /// all of its species are in that order." iucnParentRank and iucnParentName: the nearest IUCN
     /// taxon above it.
     public static string ColGroupNote(string heading, string rank, string? iucnParentRank, string? iucnParentName) {
-        var first = $"{heading} is from the Catalogue of Life.";
-        var ranks = rank == "unranked" ? "IUCN does not use it." : $"IUCN does not use {RankPlural(rank)}.";
+        // IUCN has kingdoms, phyla, classes, orders, families and genera, so a Catalogue of Life group of one of
+        // those ranks (order Cetacea inside IUCN's order Artiodactyla) has its rank named and no "IUCN does not use" sentence.
+        var first = rank switch {
+            "unranked" => $"{heading} is from the Catalogue of Life. IUCN does not use it.",
+            "order" => $"{heading} is an order from the Catalogue of Life.",
+            "kingdom" or "phylum" or "class" or "family" or "genus" => $"{heading} is a {rank} from the Catalogue of Life.",
+            _ => $"{heading} is from the Catalogue of Life. IUCN does not use {RankPlural(rank)}.",
+        };
         return iucnParentRank is null || iucnParentName is null
-            ? $"{first} {ranks}"
-            : $"{first} {ranks} The site shows it inside IUCN's {iucnParentRank} {iucnParentName} because nearly all of its species are in that {iucnParentRank}.";
+            ? first
+            : $"{first} The site shows it inside IUCN's {iucnParentRank} {iucnParentName} because nearly all of its species are in that {iucnParentRank}.";
     }
 
     public static string RuleGroupNote(string rank) =>

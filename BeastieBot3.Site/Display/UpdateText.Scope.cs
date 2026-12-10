@@ -82,7 +82,7 @@ public static partial class UpdateText {
     public const string AddMissingHeadings = "A missing species with no other species of its genus listed goes on a new line under the heading of its order, family or other group. If the wikitext has no heading for that order or family, one is added beside the other order or family headings, in the same format.";
     public const string AddMissingNoHeadings = "In a list without headings, a missing species with no other species of its genus listed goes among the list lines in alphabetical order. If the list is not in alphabetical order, that species goes after the last line.";
     public const string AddMissingSpeciesTables = "A missing species gets a new {{Species table/row}} in the {{Species table}} of its genus. A genus without a {{Species table}} gets a new one next to the tables of the other genera in its family.";
-    public const string AddMissingTableRows = "In ordinary wikitables, a missing species gets a new row next to a species of its genus, except in tables that use rowspan or colspan.";
+    public const string AddMissingTableRows = "In ordinary wikitables, a missing species gets a new row next to a species of its genus, except in tables that use rowspan or colspan, have rows with different numbers of cells, or have no single header row at the top.";
     public const string AddMissingInfra = "A missing subspecies or variety goes on a new indented line under its species' line.";
     public const string AddMissingOrder = "New lines and rows go in alphabetical order among their neighbours, by scientific name or by common name, whichever the list is sorted by.";
 
@@ -95,7 +95,7 @@ public static partial class UpdateText {
 
     public const string ColumnWhyNotAdded = "Why not added";
     public static string UnplacedReasonText(UnplacedReason reason) => reason switch {
-        UnplacedReason.TableLayout => "The species of its genus are in a wikitable that uses rowspan or colspan.",
+        UnplacedReason.TableLayout => "The species of its genus are in a wikitable that uses rowspan or colspan, has rows with different numbers of cells, or has no single header row at the top.",
         UnplacedReason.SpeciesNotOnLine => "The species it belongs to is not on a list line.",
         UnplacedReason.RowLayout => "The {{Species table/row}} rows of its genus are missing a name, binomial or iucn-status parameter.",
         UnplacedReason.RemovedLine => "It would have gone next to a line that was removed from the updated wikitext.",
@@ -120,13 +120,13 @@ public static partial class UpdateText {
     /// Under the table of missing taxa while rebuilding. infraLeftOut: the table has subspecies or
     /// varieties, and the rebuild options leave them out.
     public static string RebuildAddsMissing(bool infraLeftOut) => infraLeftOut
-        ? "Every species in this table is in the rebuilt list, in the updated wikitext. Subspecies and varieties are left out, as chosen in \"" + RebuildOptionsLegend + "\"."
-        : "Every taxon in this table is in the rebuilt list, in the updated wikitext.";
+        ? "The rebuilt list in the updated wikitext has a line for every missing species. The missing subspecies and varieties are left out, as chosen under \"" + RebuildInfraLabel + "\" in \"" + RebuildOptionsLegend + "\"."
+        : "The rebuilt list in the updated wikitext has a line for every missing taxon.";
     /// speciesOnly: the missing taxa are all species (for the name of the AddMissingButton).
     public static string RebuildRefused(RebuildRefusal refusal, int taxa, GroupRow group, bool speciesOnly) => refusal switch {
         RebuildRefusal.NotLineList => $"List not rebuilt: less than half of the Red List taxa in the wikitext are on list lines; the rest are in tables. Only lists made of list lines can be rebuilt. To add the missing taxa without rebuilding, use \"{AddMissingButton(speciesOnly)}\".",
         RebuildRefusal.Partial => $"List not rebuilt: the wikitext may be a regional list or a list of part of {GroupList.HeadingText(group)}, and a rebuild would add every missing taxon in the whole group. To rebuild it anyway, click \"{ScopeListAnywayButton}\".",
-        RebuildRefusal.TooLong => $"List not rebuilt: it would have {Count(taxa)} taxa. Lists have at most {Count(GroupList.MaxLines)} taxa, about the number of {{{{IUCN status}}}} templates one Wikipedia page can hold.",
+        RebuildRefusal.TooLong => $"List not rebuilt: it would have {Count(taxa)} taxa, and this page rebuilds lists of at most {Count(GroupList.MaxLines)} taxa, about the number of {{{{IUCN status}}}} templates one Wikipedia page can hold. To rebuild it, choose a smaller group under \"{ScopeChooseLabel}\" or fewer categories under \"{CategoriesChooseLabel}\".",
         _ => string.Empty,
     };
     /// One line for each count that is not 0. categories: the categories the list is of, or null.
@@ -252,7 +252,7 @@ public static partial class UpdateText {
 
     // Species of the Catalogue of Life that are not in the IUCN Red List (ListScopeResult.MissingExtra).
     public const string ExtraSpeciesOption = "Also compare with Catalogue of Life species not in the IUCN Red List";
-    public const string ExtraSpeciesHelp = "Most are species that IUCN has not assessed. Some are fossils, hybrids, or names that IUCN treats as synonyms. Species the wikitext already names are not listed.";
+    public const string ExtraSpeciesHelp = "Most of the Catalogue of Life species added have not been assessed by IUCN. Some are fossils or hybrids, and some may be listed by IUCN under another name. Species are left out when the wikitext already names or links them, or when their name is the scientific name or a synonym of an IUCN taxon.";
     public const string ExtraSpeciesButton = "Add Catalogue of Life species to the comparison";
     public static string ExtraHeading(int n) => n == 1
         ? "1 Catalogue of Life species not in the IUCN Red List is missing from the wikitext"
@@ -263,7 +263,7 @@ public static partial class UpdateText {
         $"The Catalogue of Life has no species in {GroupList.HeadingText(group)} that are not in the IUCN Red List.";
     public static string ExtraLinesLabel(int n) => $"List lines for the {Count(n)} missing Catalogue of Life species (read only)";
     public const string CopyExtraAccessible = "Copy the list lines for the missing Catalogue of Life species";
-    public const string ExtraLinesHelp = "These lines have no {{IUCN status}}. Check each species before you add it: some may be fossils, hybrids, or names that IUCN treats as synonyms.";
+    public const string ExtraLinesHelp = "These lines have no {{IUCN status}}, because the species are not in the IUCN Red List. Check each species before you add it: some may be fossils or hybrids, and some may be listed by IUCN under another name.";
     public static string AddExtraResult(int added, int missing) =>
         $"Added {Count(added)} of the {Count(missing)} missing Catalogue of Life species to the updated wikitext.";
 

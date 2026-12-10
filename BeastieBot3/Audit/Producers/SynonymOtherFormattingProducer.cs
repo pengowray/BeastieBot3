@@ -52,12 +52,12 @@ internal sealed class SynonymOtherFormattingProducer : IAuditReportProducer {
             DataSourceLabel = "IUCN API (taxon synonyms)",
             Blurb = "Synonym names containing HTML markup, stray HTML entities, or typographic quotes, each with a cleaned plain-text suggestion.",
             Summary =
-                "The table below lists synonym names with a formatting problem other than whitespace: embedded HTML markup, a stray HTML entity, or curly quotes where straight quotes are the norm. Each row includes a cleaned suggestion. " +
-                "Ordinary accented letters are not treated as a problem; only characters that look like markup or an encoding mistake are flagged. The summary shows all checks, including any that found nothing. " +
-                "The scientific name column shows the accepted taxon the synonym belongs to.\n\n" +
+                "The table below lists synonym names that contain HTML markup (a tag such as <i>), an HTML entity (such as &amp;), curly or typographic quotes, or an unusual character or encoding (a soft hyphen, zero-width character, replacement character or control character); accented letters such as é, ñ and ü are not flagged. The Synonym (fixed) column shows each name with tags removed, entities decoded, quotes straightened and whitespace tidied. " +
+                "Whitespace is checked on the page [Synonym names with whitespace irregularities](synonym-whitespace.html), so a synonym can be on both pages. The table “Issues by kind” has a row for every check, including checks that found nothing. " +
+                "\n\n" +
                 "### Why it matters\n\n" +
                 "Markup and encoding artefacts in a synonym appear verbatim in search results and exports, and they stop the synonym from matching the clean text other databases hold. " +
-                "The second table shows how rare HTML is in this field, which is what makes the HTML-bearing names stand out as candidates to normalise.\n\n" +
+                "\n\n" +
                 "### Suggestion\n\n" +
                 "Apply the cleaned suggestion: strip the markup, decode the stray entity, and replace typographic quotes with straight ones. Review case by case where a character may be intentional.",
             Columns = new List<AuditColumn> {
@@ -65,7 +65,7 @@ internal sealed class SynonymOtherFormattingProducer : IAuditReportProducer {
                 AuditColumns.Field(),
                 AuditColumns.CurrentValue("Synonym (current)", AuditColumnType.Whitespace),
                 AuditColumns.SuggestedValue("Synonym (fixed)", AuditColumnType.Code),
-                AuditColumns.IssueType("Problem"),
+                AuditColumns.IssueType("Issue"),
                 AuditColumns.Status(),
                 AuditColumns.Group(),
                 AuditColumns.Class(csvOnly: true),

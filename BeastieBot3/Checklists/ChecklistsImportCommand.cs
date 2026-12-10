@@ -23,7 +23,7 @@ namespace BeastieBot3.Checklists;
 internal sealed class ChecklistsImportCommand : AsyncCommand<ChecklistsImportCommand.Settings> {
     public sealed class Settings : CommonSettings {
         [CommandOption("--source <KEY>")]
-        [Description("mdd, wcvp, reptiledb, amphibiaweb, or all.")]
+        [Description("mdd, wcvp, reptiledb, amphibiaweb, gbif, or all (the default). With all, the GBIF counts are imported only when checklists gbif-fetch has downloaded some.")]
         public string Source { get; init; } = "all";
 
         [CommandOption("--file <PATH>")]

@@ -290,10 +290,10 @@ internal sealed class ProvisionalNamesProducer : IAuditReportProducer {
             // Three different facts, and saying the wrong one misreports the check: no candidate was
             // built at all, a candidate was built and CoL did not have it, or CoL was never read.
             var colClause = !hadCandidate
-                ? "The tag on the IUCN name gave no binomial to look up in the Catalogue of Life."
+                ? "The IUCN name has no single lower-case word in quotation marks, so no name was formed to look up in the Catalogue of Life."
                 : colChecked
-                    ? "The Catalogue of Life lookup found no described name for it."
-                    : "The Catalogue of Life was not checked for this build.";
+                    ? "The name formed from the quoted word was looked up in the Catalogue of Life and not found."
+                    : "The Catalogue of Life was not checked, because its data was not available when this page was made.";
             return $"This taxon is named {describedName} on {source}. {colClause}";
         }
 
@@ -326,7 +326,9 @@ internal sealed class ProvisionalNamesProducer : IAuditReportProducer {
             var span = gap == 1 ? "1 year" : $"{gap} years";
             return $", published in {colYear}, {span} after the {iucnYear} assessment.";
         }
-        return $", published in {colYear}. The name already existed when the taxon was assessed in {iucnYear}.";
+        return colYear == iucnYear
+            ? $", published in {colYear}, the same year as the {iucnYear} assessment, so which was published first is not known."
+            : $", published in {colYear}, before the {iucnYear} assessment was published.";
     }
 
     private static string SourcePhrase(OtherSourceHit other, IReadOnlyList<string> otherNames) {
@@ -466,14 +468,14 @@ ORDER BY i.scientificName, i.taxonId";
             "The table below lists taxa assessed under a provisional name (Genus sp. nov. 'epithet', for example Notogomphus sp. nov. 'gorilla') for which the Catalogue of Life, Wikidata, or English Wikipedia now records a described name that IUCN's own synonym list does not. " +
             "Assessing a species before it is formally described is deliberate and valid, and the provisional name is expected in that case. Each row is a case where a described name may since have been published for the same species.";
         if (!hasSynonyms) {
-            opening += " IUCN synonym data was not available for this build, so the check for described names IUCN already lists as synonyms did not run. Some rows may be relationships IUCN already records.";
+            opening += " IUCN's synonym lists were not available when this page was made, so taxa whose synonym list already has a described name were not left out. Some listed taxa may already have the described name in IUCN's synonym list.";
         }
         if (others is null && !hasCol) {
-            opening += " Neither the Catalogue of Life nor the Wikidata and Wikipedia caches were available for this build, so no source could be checked.";
+            opening += " Neither the Catalogue of Life nor Wikidata and English Wikipedia were available when this page was made, so no source was checked for a described name.";
         } else if (others is null) {
-            opening += " The Wikidata and Wikipedia check did not run for this build, so only the Catalogue of Life was consulted.";
+            opening += " Wikidata and English Wikipedia were not available when this page was made, so only the Catalogue of Life was checked.";
         } else if (!hasCol) {
-            opening += " The Catalogue of Life database was not available for this build, so only Wikidata and Wikipedia were consulted.";
+            opening += " The Catalogue of Life was not available when this page was made, so only Wikidata and English Wikipedia were checked.";
         }
 
         return opening + "\n\n" +
@@ -482,13 +484,13 @@ ORDER BY i.scientificName, i.taxonId";
             "A tag that is a locality, a collector code, or a description ('Bavispe Trout', 'HC - blind', 'B = Bester 11112') gives no candidate. " +
             "Each candidate is matched against CoL as an exact name, so a described name published under a different genus, or with a different ending, is reachable only through the other two sources. " +
             "Separately, Wikidata and English Wikipedia are checked by IUCN taxon id for any non-provisional name they record for the taxon.\n\n" +
-            "Two exclusions keep the list conservative. " +
-            $"Where IUCN's own synonym list for the taxon already holds a described name, the described name is already on record and the row is dropped ({known:N0} taxa this release). " +
-            "A synonym that is itself provisional does not count, so those taxa stay listed. " +
-            $"Where the tag carries cf. or aff., as in Barbus sp. nov. 'cf. gurneyi', the assessor compared the species with gurneyi and left its identity open, so the row is dropped ({qualified:N0} taxa). " +
-            $"The remaining {none:N0} taxa have no described name in any source checked. The table under this description gives the breakdown.\n\n" +
-            "A match is a lead. The same binomial can belong to a different species from the one assessed, and only a reader of the published description can confirm that the two names refer to the same taxon. " +
-            "The catalogues checked change between releases, so this page is rebuilt with each one, and a taxon absent now may appear later.\n\n" +
+            "Two groups of taxa are not listed in the table. " +
+            $"For {known:N0} taxa, IUCN's own synonym list for the taxon already has a described name. " +
+            "A synonym that is itself a provisional name does not count as a described name, so a taxon whose synonyms are all provisional names can still be listed. " +
+            $"For {qualified:N0} taxa, the quoted part of the name starts with cf. or aff., as in Barbus sp. nov. 'cf. gurneyi', where the assessor compared the species with gurneyi without identifying it as gurneyi. " +
+            $"The other {none:N0} taxa with a provisional name are not listed because no described name was found for them in any source checked. The table under this description gives the number for each outcome.\n\n" +
+            "A row shows that a described name was found. The same binomial can have been published for a different species, so only a reader of the published description can confirm that the described name and the provisional name refer to the same taxon. " +
+            "The Catalogue of Life, Wikidata and English Wikipedia change over time, and this page is made again for each Red List release, so a taxon not listed now may be listed for a later release.\n\n" +
             "### Why it matters\n\n" +
             "Once a species is described, its provisional name and its binomial are two different strings, and no field on either side points to the other. " +
             "A search for the described name does not find the assessment, a reader of the assessment has no route to the description, and any database that matches the Red List by name files the taxon as unmatched. " +
@@ -515,7 +517,7 @@ ORDER BY i.scientificName, i.taxonId";
             AuditColumns.Custom("colAuthority", "CoL authority", AuditColumnType.Text,
                 "Authorship (with year) of the described name in the Catalogue of Life. Blank when the name was found only on Wikidata or Wikipedia."),
             AuditColumns.Custom("colYear", "CoL year", AuditColumnType.Number,
-                "Year of the Catalogue of Life name: its name-published year, or the year in its authority."),
+                "Year the Catalogue of Life gives for the publication of the described name, else the year in the name's authority. Blank when neither gives a year or the name is not in CoL."),
             AuditColumns.Custom("colStatus", "CoL status", AuditColumnType.Text,
                 "Whether the Catalogue of Life treats the described name as an accepted name or as a synonym of another name. Blank when the name is not in CoL."),
             AuditColumns.ColLink(),

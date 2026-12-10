@@ -156,7 +156,7 @@ public static partial class SiteText {
     public static string StatusNoValue(string iucnLabel, string code) =>
         $"No commands: Wikidata has no IUCN conservation status value for {iucnLabel} ({code}).";
     public static string StatusBlockedSeveral(int count, string value) =>
-        $"No commands: {count} statements on the item have {value}, and QuickStatements cannot be told which one gets the reference.";
+        $"No commands: {count} statements on the item have {value}, and QuickStatements could add the reference to the wrong statement.";
     public static string StatusBlockedDeprecated(string value) =>
         $"No commands: a deprecated statement on the item has {value}, and QuickStatements could add the reference to that statement.";
     public const string StatusNotSpecies = "No commands: this site offers them for species and subspecies only.";
@@ -179,7 +179,7 @@ public static partial class SiteText {
     public static string StatusAddValue(string value, bool same = false) =>
         same ? $"add {value} with the same reference" : $"add {value} with the reference below";
     public static string StatusAddReference(string value, bool same = false) =>
-        same ? $"add the same reference to the {value} statement" : $"add the reference below to the {value} statement";
+        same ? $"add the reference above to the {value} statement" : $"add the reference below to the {value} statement";
     public static string StatusRemove(string value) => $"remove {value}";
     /// Why the commands shown first remove or keep the old status (WikidataStatusEdit.RecommendedChoice).
     public const string StatusReplaceReason = "None of the item's statements has preferred rank, so these commands remove the old status.";

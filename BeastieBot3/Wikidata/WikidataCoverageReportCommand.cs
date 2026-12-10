@@ -54,11 +54,11 @@ public sealed class WikidataCoverageReportSettings : CommonSettings {
     public string? OutputDirectory { get; init; }
 
     [CommandOption("--synonym-output <FILE>")]
-    [Description("Optional path for the synonym matches Markdown output file.")]
+    [Description("Used only by wikidata report-coverage-details: path of the Markdown file of taxa matched only through a synonym, in place of the timestamped file wikidata-coverage-synonyms-*.md in the --output-dir folder.")]
     public string? SynonymOutputPath { get; init; }
 
     [CommandOption("--unmatched-output <FILE>")]
-    [Description("Optional path for the unmatched taxa Markdown output file.")]
+    [Description("Used only by wikidata report-coverage-details: path of the Markdown file of taxa with no match, in place of the timestamped file wikidata-coverage-unmatched-*.md in the --output-dir folder.")]
     public string? UnmatchedOutputPath { get; init; }
 }
 

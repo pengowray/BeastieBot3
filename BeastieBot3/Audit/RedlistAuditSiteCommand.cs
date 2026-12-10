@@ -171,7 +171,7 @@ internal sealed class RedlistAuditSiteCommand : Command<RedlistAuditSiteCommand.
         }
 
         var countsFile = Path.Combine(outputDir, AuditSiteRenderer.ReleaseCountsFileName);
-        AnsiConsole.MarkupLineInterpolated($"[grey]Row counts for release-counts.yml (also saved as {countsFile}):[/]");
+        AnsiConsole.MarkupLineInterpolated($"[grey]Row counts of this release, also saved as {countsFile}. Paste them into rules/audit/release-counts.yml when this release's site is final:[/]");
         AnsiConsole.WriteLine(AuditSiteRenderer.ReleaseCountsBlock(document));
         // A report that threw is missing from the site, so the job must not show as a success.
         return failed.Count > 0 ? 1 : 0;

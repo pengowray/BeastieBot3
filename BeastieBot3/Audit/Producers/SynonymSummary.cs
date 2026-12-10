@@ -78,7 +78,7 @@ internal static class SynonymSummary {
             return "No synonyms were available to examine.";
         }
         if (html == 0) {
-            return $"None of the {total:N0} synonym names examined contain HTML. The field is uniformly plain text, so there is no inconsistency to resolve.";
+            return $"None of the {total:N0} synonym names examined contain HTML tags or entities.";
         }
         var pct = 100.0 * html / total;
         var pctText = Percent(html, total);

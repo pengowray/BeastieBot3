@@ -57,7 +57,7 @@ public static class JobsEndpoints {
             var cts = job.CancellationSource;
             if (cts is null || job.Status is not (JobStatus.Pending or JobStatus.Running)) {
                 return Results.BadRequest(new {
-                    error = $"job is {job.Status.ToString().ToLowerInvariant()}; only running jobs can be cancelled",
+                    error = $"the job had already ended (status: {job.Status.ToString().ToLowerInvariant()}).",
                 });
             }
             try { cts.Cancel(); } catch (ObjectDisposedException) { /* completed concurrently */ }

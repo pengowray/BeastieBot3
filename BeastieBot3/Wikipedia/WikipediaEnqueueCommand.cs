@@ -14,7 +14,7 @@ using BeastieBot3.Wikidata;
 namespace BeastieBot3.Wikipedia;
 
 [CommandInfo("wikipedia enqueue-wikidata", CommandKind.Mutates,
-    "Seed the Wikipedia cache with titles discovered via Wikidata enwiki sitelinks.",
+    "Add the English Wikipedia sitelink title of each item in the Wikidata cache to the Wikipedia download queue.",
     Reason = "Seeds the Wikipedia cache with titles from Wikidata enwiki sitelinks.",
     Rerun = RerunEffect.IdempotentAdd,
     Examples = new[] {

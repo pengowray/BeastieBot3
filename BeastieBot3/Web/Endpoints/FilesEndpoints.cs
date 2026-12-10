@@ -67,7 +67,7 @@ public static class FilesEndpoints {
 
             var info = new FileInfo(target);
             if (info.Length > MaxReadBytes) {
-                return Results.Json(new { error = $"File too large ({info.Length} bytes); max {MaxReadBytes}" }, statusCode: 413);
+                return Results.Json(new { error = $"File too large to show: {(info.Length + 1023) / 1024:N0} KB. The file viewer shows files up to {MaxReadBytes / 1024:N0} KB. Open the file in another program: {target}" }, statusCode: 413);
             }
             try {
                 var text = File.ReadAllText(target);

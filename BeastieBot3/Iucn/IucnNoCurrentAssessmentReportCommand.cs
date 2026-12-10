@@ -22,7 +22,7 @@ using BeastieBot3.Infrastructure;
 namespace BeastieBot3.Iucn;
 
 [CommandInfo("iucn api report-no-latest", CommandKind.ReadOnly,
-    "Report all cached taxa with no current (latest) assessment, grouped phylogenetically. Outputs Markdown and CSV.",
+    "Report all cached taxa with no current (latest) assessment, sorted by kingdom, class, order and family. Outputs Markdown and CSV.",
     Examples = new[] {
         "iucn api report-no-latest",
         "iucn api report-no-latest --limit 500",

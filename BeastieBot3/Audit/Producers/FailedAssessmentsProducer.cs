@@ -57,7 +57,7 @@ internal sealed class FailedAssessmentsProducer : IAuditReportProducer {
             IgnoresRowLimit = true,
             DataSourceLabel = "IUCN API, with species and taxonomy from the CSV export",
             Blurb = only404
-                ? "Historical assessment ids that appear in a taxon's API record but return HTTP 404 (not found) when requested directly."
+                ? "Assessment ids that appear in a taxon's API record but return HTTP 404 (not found) when requested directly."
                 : "Assessment ids that appear in a taxon's API record but return an error when requested directly.",
             Summary =
                 "The table below lists assessments that the IUCN API says exist but cannot return. " +
@@ -94,9 +94,14 @@ internal sealed class FailedAssessmentsProducer : IAuditReportProducer {
                 AuditColumns.Year(),
                 AuditColumns.Custom("attemptCount", "Attempts", AuditColumnType.Number),
                 AuditColumns.TaxonId(),
-                AuditColumns.RedlistLink("Red List (fails)"),
+                new() {
+                    Key = "redlistUrl", Header = "Red List", Type = AuditColumnType.Url,
+                    Value = f => f.RedlistUrl, Href = f => f.RedlistUrl,
+                    Help = "The failed assessment's page on iucnredlist.org. This site did not check whether the page opens.",
+                },
                 AuditColumns.Detail(),
-                AuditColumns.Custom("lastError", "Last error", AuditColumnType.LongText),
+                AuditColumns.Custom("lastError", "Last error", AuditColumnType.LongText,
+                    "This site's log entry for the last failed request, with the API's answer after \"Body:\"."),
                 AuditColumns.Custom("rootSisId", "Root SIS id", AuditColumnType.Number),
             },
             Findings = findings,
@@ -178,10 +183,12 @@ ORDER BY (f.last_status IS NULL), f.last_status DESC, b.latest, b.sis_id";
             IssueType = is500 ? "api-empty-scope-500" : "api-download-failure",
             SeverityTier = (r.Latest == true ? 10 : 0) + (is500 ? 5 : 3),
             Detail = is500
-                ? "The API returns HTTP 500 for this assessment. Records with a blank geographic scope answered this way until August 2026; those are listed under \"Assessments with no geographic scope\"."
+                ? "The API returns HTTP 500 (a server error) for this assessment, so its geographic scope is not known. Until late August 2026 the API returned HTTP 500 for assessments with no geographic scope; it now returns them, and they are listed under \"Assessments with no geographic scope\"."
                 : r.HttpStatus == 404
                     ? "Listed in the taxon's assessments, but a direct request for this assessment id returns HTTP 404 (not found)."
-                    : $"Requesting the assessment returned HTTP {(r.HttpStatus?.ToString(CultureInfo.InvariantCulture) ?? "no response")}.",
+                    : r.HttpStatus is null
+                        ? "A direct request to the API for this assessment failed, and no HTTP status was recorded."
+                        : $"A direct request to the API for this assessment returned HTTP {r.HttpStatus.Value.ToString(CultureInfo.InvariantCulture)}.",
         };
         finding.Extra["httpStatus"] = r.HttpStatus?.ToString(CultureInfo.InvariantCulture);
         finding.Extra["attemptCount"] = r.Attempts.ToString(CultureInfo.InvariantCulture);

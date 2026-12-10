@@ -70,7 +70,7 @@ public sealed class WikipediaListCommand : Command<WikipediaListCommand.Settings
         public bool UseLegacyNames { get; init; }
 
         [CommandOption("--common-names-db <PATH>")]
-        [System.ComponentModel.Description("Path to the Common names store (default: Datastore:common_names_sqlite in paths.ini, or common_names.sqlite in Datastore:datastore_dir when common_names_sqlite is not set). A common name shared by two or more taxa in the store is skipped as ambiguous, and the list shows another common name for the taxon. If every common name the store has for a taxon is ambiguous, or the store has none, the list shows only the taxon's scientific name. A common name set for a taxon in rules/rules-list.txt is used even if it is ambiguous. 'common-names report --report ambiguous' lists the ambiguous names.")]
+        [System.ComponentModel.Description("Path to the Common names store (default: Datastore:common_names_sqlite in paths.ini, or common_names.sqlite in Datastore:datastore_dir when common_names_sqlite is not set). When two or more taxa of the same kingdom in the store have the same common name, the list uses the name for at most one of those taxa: the taxon that has the name from the highest-priority source. Each other taxon with the name is shown with its next common name, or with only its scientific name when it has no other usable common name. A common name set for a taxon in rules/rules-list.txt is used even if another taxon has the same name. 'common-names report --report ambiguous' lists these shared names and shows which taxon each name is used for.")]
         public string? CommonNamesDbPath { get; init; }
 
         [CommandOption("--col-database <PATH>")]

@@ -147,7 +147,7 @@ public static class TaxaGroupingEndpoints {
                 // "default" means remove the override (fall back to the entry's explicit presets).
                 var value = split == "default" ? null : split;
                 // size_budget (above) is already written by now, so a failure here is a partial save.
-                var budgetSaved = changed.Count > 0 ? "size_budget saved to draft taxa-groups.yml. " : "";
+                var budgetSaved = changed.Count > 0 ? "the category split was not saved, but the size budget was saved to the draft taxa-groups.yml. " : "";
                 if (!TrySetListCategorySplit(original, req.Group!, value, out var updated, out var err))
                     return Results.BadRequest(new { error = budgetSaved + err, hint = $"To set category_split by hand, open wikipedia-lists.yml in the Rules editor and add or edit the list entry for taxa_group '{req.Group}'." });
                 if (!YamlStillParses(updated, out var rtErr))
@@ -172,7 +172,7 @@ public static class TaxaGroupingEndpoints {
 
             var key = (req.Key ?? "").Trim();
             if (!Regex.IsMatch(key, "^[a-z0-9][a-z0-9-]*$"))
-                return Results.BadRequest(new { error = "key must be a lowercase slug (a-z, 0-9, hyphen), e.g. 'magnoliopsida'" });
+                return Results.BadRequest(new { error = "Key must start with a lower-case letter or a digit, and have only lower-case letters a to z, digits and hyphens, as in 'magnoliopsida'." });
             var name = (req.Name ?? "").Trim();
             if (name.Length == 0)
                 return Results.BadRequest(new { error = "name is required" });

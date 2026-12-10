@@ -42,7 +42,7 @@ internal sealed class NoLatestAssessmentProducer : IAuditReportProducer {
             AuditColumns.Status("Last status"),
             AuditColumns.Year("Last assessed"),
             AuditColumns.Custom("lastScope", "Scope of last assessment", AuditColumnType.Text,
-                "Geographic scope of the most recent assessment. Regional-only taxa were never assessed globally."),
+                "Geographic scopes of the taxon's most recent assessment only, separated by semicolons. \"(blank)\" means that assessment has no scope."),
         };
         if (matches is not null) {
             columns.Add(MatchColumn(SameNameKey, SameNameHeader, SameNameHelp(ctx.Release), matches, m => m.SameName));
@@ -70,7 +70,7 @@ internal sealed class NoLatestAssessmentProducer : IAuditReportProducer {
             Title = "Taxa with no current assessment",
             Action = ActionClass.Policy,
             DataSourceLabel = "IUCN API",
-            Blurb = "Taxa whose assessments are all historical: none is flagged as current, usually because the taxon was removed, merged, or reclassified. Split by when the last assessment was published and by its scope.",
+            Blurb = "Taxa in the API with no assessment flagged as current, usually because the taxon was removed, merged, or reclassified. The page counts them by the year published and the scope of their most recent assessment.",
             Summary =
                 "The table below lists IUCN-assessed species and other taxa from the IUCN API where none of the taxon's assessments is flagged as the current (latest) one. " +
                 "This commonly happens when a taxon was removed from the Red List, merged into another taxon, or reclassified, so only historical assessments remain. " +
@@ -78,7 +78,7 @@ internal sealed class NoLatestAssessmentProducer : IAuditReportProducer {
                 CsvSentence(inCsv, ctx.Release) + " " +
                 MatchSentence(findings, matches, ctx.Release) + "\n\n" +
                 "The list sorts most recently assessed first. A taxon last assessed in the past few years is most likely a taxonomic change made since, and is the easiest to confirm; one last assessed in 1996 or 1998 has stayed in this state through every release since. " +
-                "The Scope column separates taxa whose only assessments were regional (Europe, the Mediterranean, Pan-Africa) from taxa that once had a global assessment.\n\n" +
+                "The Scope of last assessment column gives the scope of each taxon's most recent assessment only, so a regional scope there does not show whether the taxon ever had a global assessment.\n\n" +
                 "### Why it matters\n\n" +
                 "These pages are easy to mistake for current assessments on the Red List website. " +
                 "Many do not come up through search on iucnredlist.org, yet each stays reachable through its direct species URL. " +
@@ -376,7 +376,7 @@ ORDER BY t.root_sis_id";
 
     private static string CsvSentence(int? inCsv, string release) => inCsv switch {
         null => "Whether these taxa appear in the CSV export was not checked.",
-        0 => $"None of these taxa is in the {release} CSV export, so each is genuinely absent from the current release rather than a current taxon missing a flag.",
+        0 => $"None of these taxa is in the {release} CSV export, so the export agrees with the API: these taxa have no current assessment in {release}.",
         var n => $"{n:N0} of these taxa are in the {release} CSV export, so for those the taxon is current and only the API flag is missing.",
     };
 
@@ -404,7 +404,7 @@ ORDER BY t.root_sis_id";
             .ToList();
         return new AuditSummaryTable {
             Title = "By scope of last assessment",
-            Note = "Taxa whose scope was only ever regional were never globally assessed, which is a different situation from a global assessment that was withdrawn.",
+            Note = "Each row counts the listed taxa whose most recent assessment had that scope. A row without Global means that assessment was regional only; an earlier assessment of the taxon may still have been global.",
             Headers = new[] { "Scope", "Taxa" }, Rows = rows, NumericColumns = new[] { 1 },
         };
     }

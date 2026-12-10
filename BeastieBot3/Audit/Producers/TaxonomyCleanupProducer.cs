@@ -71,8 +71,8 @@ internal sealed class TaxonomyCleanupProducer : IAuditReportProducer {
             DataSourceLabel = $"IUCN Red List {ctx.Release} (CSV export)",
             Blurb = "Taxonomy field values with stray whitespace (leading, trailing, doubled, or non-breaking), each with a suggested cleaned-up value.",
             Summary =
-                "The table below lists taxonomy field values with a whitespace problem: leading or trailing spaces, repeated spaces, or non-breaking and tab characters. Every row includes a suggested normalised value. " +
-                "The same scan also checks for infrarank markers written into the wrong field and for the scientificName column disagreeing between the assessments and taxonomy files of the CSV export; the summary below shows what each check found, including checks that found nothing. " +
+                "The table below lists taxonomy field values with stray whitespace: leading or trailing spaces, repeated spaces, or non-breaking and tab characters. Every row includes a suggested normalised value. " +
+                "Two more checks are made on the same data: whether infraName begins with a rank marker such as ssp., subsp. or var. before the name, and whether a taxon's scientificName is written differently in the assessments file and the taxonomy file of the CSV export. The summary table below has a row for each check, including checks that found nothing. " +
                 "Otherwise-invisible characters in the current value are shown as visible markers, so the difference can be seen.\n\n" +
                 "### Why it matters\n\n" +
                 "Stray whitespace breaks exact-match comparisons, sort order, and search, and can appear as visible gaps on the website. Each case is small, but they add up across the release.\n\n" +
@@ -81,7 +81,7 @@ internal sealed class TaxonomyCleanupProducer : IAuditReportProducer {
             Columns = new List<AuditColumn> {
                 AuditColumns.ScientificName(),
                 AuditColumns.Field(),
-                AuditColumns.IssueType("Problem"),
+                AuditColumns.IssueType("Observation"),
                 AuditColumns.CurrentValue("Current value", AuditColumnType.Whitespace),
                 AuditColumns.SuggestedValue("Suggested value", AuditColumnType.Code),
                 AuditColumns.Status(),
@@ -103,11 +103,11 @@ internal sealed class TaxonomyCleanupProducer : IAuditReportProducer {
 
     // Candidate issue types in display order. Whitespace kinds are classified from the stored value;
     // the marker prefix and name-field disagreement are identified from the row's own issue label.
-    private static readonly string MarkerPrefix = "infrarank marker prefix";
+    private static readonly string MarkerPrefix = "infraName begins with a rank marker";
     private static readonly string Disagreement = "scientificName differs between the assessments and taxonomy files";
     private static readonly string[] IssueTypeOrder = {
         "leading whitespace", "trailing whitespace", "double spaces", "non-breaking or control whitespace",
-        "infrarank marker prefix", "scientificName differs between the assessments and taxonomy files",
+        MarkerPrefix, Disagreement,
     };
 
     private static AuditSummaryTable BuildIssueTypeSummary(IReadOnlyList<AuditFinding> findings) {
@@ -123,18 +123,18 @@ internal sealed class TaxonomyCleanupProducer : IAuditReportProducer {
             .ToList();
         rows.Add(new[] { "Total (distinct rows)", findings.Count.ToString("N0") });
         return new AuditSummaryTable {
-            Title = "By kind of problem",
+            Title = "By observation",
             Note = "Each kind is counted once per field row; because one field can have several, the kinds add up to more than the distinct total.",
-            Headers = new[] { "Problem", "Rows" }, Rows = rows, NumericColumns = new[] { 1 },
+            Headers = new[] { "Observation", "Rows" }, Rows = rows, NumericColumns = new[] { 1 },
         };
     }
 
     private static IEnumerable<string> Categories(AuditFinding f) {
         var label = f.IssueType ?? "";
-        if (label.Contains("marker prefix", System.StringComparison.Ordinal)) {
+        if (string.Equals(label, MarkerPrefix, System.StringComparison.Ordinal)) {
             return new[] { MarkerPrefix };
         }
-        if (label.Contains("disagreement", System.StringComparison.Ordinal)) {
+        if (string.Equals(label, Disagreement, System.StringComparison.Ordinal)) {
             return new[] { Disagreement };
         }
         var v = f.CurrentValue ?? "";
@@ -182,7 +182,7 @@ internal sealed class TaxonomyCleanupProducer : IAuditReportProducer {
 
     private static int Priority(string? label) => label switch {
         "scientificName differs between the assessments and taxonomy files" => 5,
-        "infraName marker prefix" => 4,
+        "infraName begins with a rank marker" => 4,
         "scientificName whitespace (assessments file)" or "scientificName whitespace (taxonomy file)" => 3,
         _ => 2,
     };
@@ -200,7 +200,7 @@ internal sealed class TaxonomyCleanupProducer : IAuditReportProducer {
         DataCleanupIssueKind.TaxonomyScientificNameWhitespace => "scientificName whitespace (taxonomy file)",
         DataCleanupIssueKind.ScientificNameDisagreement => "scientificName differs between the assessments and taxonomy files",
         DataCleanupIssueKind.InfraNameWhitespace => "infraName whitespace",
-        DataCleanupIssueKind.InfraNameMarkerPrefix => "infraName marker prefix",
+        DataCleanupIssueKind.InfraNameMarkerPrefix => "infraName begins with a rank marker",
         DataCleanupIssueKind.SubpopulationWhitespace => "subpopulationName whitespace",
         DataCleanupIssueKind.AuthorityWhitespace => "authority whitespace",
         DataCleanupIssueKind.InfraAuthorityWhitespace => "infraAuthority whitespace",

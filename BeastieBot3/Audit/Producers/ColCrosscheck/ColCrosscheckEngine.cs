@@ -174,8 +174,8 @@ internal sealed class ColCrosscheckEngine {
 
                 if (viaSynonym.SynonymUsage is not null) {
                     var leadDetail = viaSynonym.SynonymAcceptedName is null
-                        ? $"IUCN also lists {viaSynonym.Name} as a synonym of this taxon; the Catalogue of Life has {viaSynonym.Name} as a synonym but does not link it to an accepted name."
-                        : $"IUCN also lists {viaSynonym.Name} as a synonym of this taxon; the Catalogue of Life holds {viaSynonym.Name} as a synonym of {viaSynonym.SynonymAcceptedName}.";
+                        ? $"CoL records the IUCN synonym '{viaSynonym.Name}' as a synonym but gives no accepted name for it."
+                        : $"CoL records the IUCN synonym '{viaSynonym.Name}' as a synonym of {viaSynonym.SynonymAcceptedName}.";
                     var lead = SpeciesFinding(ColCrosscheckProducer.SynonymLeadId, row, rank, isFull, name,
                         "col-under-other-name", "scientificName", name, viaSynonym.SynonymAcceptedName,
                         viaSynonym.SynonymUsage.Id, severity, leadDetail);

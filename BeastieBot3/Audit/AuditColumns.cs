@@ -61,7 +61,7 @@ internal static class AuditColumns {
         Key = "family", Header = header, Type = AuditColumnType.Text, Value = f => f.Family, CsvOnly = csvOnly,
     };
 
-    public static AuditColumn Year(string header = "Year") => new() {
+    public static AuditColumn Year(string header = "Year published") => new() {
         Key = "yearPublished", Header = header, Type = AuditColumnType.Number, Value = f => f.YearPublished,
     };
 
@@ -74,7 +74,7 @@ internal static class AuditColumns {
         Help = "IUCN Species Information Service (SIS) taxon id.",
     };
 
-    public static AuditColumn AssessmentId(string header = "Assessment") => new() {
+    public static AuditColumn AssessmentId(string header = "Assessment id") => new() {
         Key = "assessmentId", Header = header, Type = AuditColumnType.Number, Value = f => AuditMapping.LongToString(f.AssessmentId),
     };
 

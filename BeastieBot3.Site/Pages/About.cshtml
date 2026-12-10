@@ -20,18 +20,26 @@
     <ul>
         <li>the category, criteria and population trend of its latest global assessment, with the date assessed and the year published</li>
         <li>its earlier global assessments, and its latest assessment in each region</li>
-        <li>common names and synonyms, and for a species, the subspecies and varieties that IUCN, the Catalogue of Life and Wikidata list</li>
-        <li>its status in other conservation lists that include it: the CITES appendices, Australia's EPBC Act and state and territory lists (as SPRAT records them), Brazil's national assessments of its fauna (ICMBio), the UK's red lists, wildlife laws and priority species lists (as JNCC records them), the US Endangered Species Act, Canada's COSEWIC and Species at Risk Act, NatureServe's global, national and state, province and territory ranks, and the New Zealand Threat Classification System</li>
-        <li>links to the assessment on the IUCN Red List website, the English Wikipedia article, the Wikidata item and the Catalogue of Life page, and for Australian species the SPRAT profile</li>
+        <li>common names in English and other languages, and synonyms; for a species, its subspecies and varieties from IUCN, Wikidata, the Catalogue of Life, the Mammal Diversity Database and The Reptile Database</li>
+        <li>its status in other conservation lists that include it, such as the CITES appendices, national red lists, national wildlife laws and NatureServe's ranks; the Data sources table below names every list</li>
+        <li>links to the assessment on the IUCN Red List website and, where this site has them, to the taxon's English Wikipedia article, Wikidata item, Wikispecies page, Wikimedia Commons gallery and category, Catalogue of Life page, SPRAT profile (for Australian species) and records in other databases such as GBIF and iNaturalist</li>
     </ul>
     <p>Each taxon also has a Citations tab, beside the Taxon page tab under its name, and linked from the Tools section at the bottom of the taxon page. Its row of choices starts with Wikidata, followed by English and eight other Wikipedias. For any of the taxon's assessments:</p>
     <ul>
-        <li>the English Wikipedia choice has wikitext to copy into Wikipedia: a {{cite iucn}} citation, an {{IUCN status}} template, and the taxobox status parameters (status, status_system and status_ref), labelled with the taxobox the article most likely uses: {{Speciesbox}} for a species, {{Subspeciesbox}} for an animal subspecies, and {{Infraspeciesbox}} for a plant or fungus subspecies or a variety; and a {{cite Q}} citation of the assessment's Wikidata item, when it has one. The other Wikipedias get their own citation templates and taxobox status parameters.</li>
+        <li>the English Wikipedia choice gives wikitext for the chosen assessment, each piece in its own box with a Copy button:
+            <ul>
+                <li>a {{cite iucn}} citation</li>
+                <li>an {{IUCN status}} template</li>
+                <li>the taxobox status parameters (status, status_system and status_ref), headed with the taxobox the article most likely uses: {{Speciesbox}} for a species, {{Subspeciesbox}} for an animal subspecies, and {{Infraspeciesbox}} for a plant or fungus subspecies or a variety</li>
+                <li>a {{cite Q}} citation of the assessment's Wikidata item, when the assessment has one</li>
+                <li>a {{cite iucn}} citation of the taxon's IUCN Green Status of Species assessment, when the taxon has one</li>
+            </ul>
+            The English Wikipedia choice also says whether the status in the taxon's English Wikipedia taxobox is up to date. Each of the eight other Wikipedias' choices gives that Wikipedia's own citation template and taxobox status parameters.</li>
         <li>the Wikidata choice has the assessment's Wikidata item, or QuickStatements commands to create that item, and for the latest global assessment of a species or subspecies, QuickStatements commands that bring the IUCN conservation status on its Wikidata item up to date</li>
     </ul>
     <p>Some taxa with no current assessment also have pages: old IUCN taxon IDs of taxa that IUCN now lists under another taxon ID, and taxa that IUCN no longer assesses. These pages show the taxon's earlier assessments, and their Citations tabs give wikitext for each.</p>
     <p>The <a href="/update-statuses">status update page</a> updates the IUCN statuses in pasted wikitext ({{IUCN status}} templates, status columns in wikitables, and taxoboxes) to match the latest global assessments. It does not save the text.</p>
-    <p>Search matches scientific names, common names in any language, and synonyms.</p>
+    <p>Search finds taxa by scientific name, common name in any language, synonym or IUCN taxon ID, and groups such as genera, families and orders by scientific or English name. Results list IUCN Red List taxa first, then species from the Catalogue of Life and Wikidata that are not on the Red List. The address of an English Wikipedia article, or a wiki link to it, opens that article in Update IUCN statuses.</p>
 
     <h2>Who runs this site</h2>
     <p>This site is run by <a href="https://en.wikipedia.org/wiki/User:Pengo">User:Pengo</a>, an English Wikipedia editor who also runs the Wikipedia bot account <a href="https://en.wikipedia.org/wiki/User:Beastie_Bot">Beastie Bot</a>.</p>
@@ -136,7 +144,7 @@
                         <th scope="row"><a href="@SiteText.AmphibiaWebUrl">AmphibiaWeb</a></th>
                         <td>English common names, synonyms and classification of amphibians</td>
                         <td><a href="@SiteText.LicenceCcByNc">CC BY-NC 4.0</a></td>
-                        <td>@Model.AmphibiaWebDate</td>
+                        <td>Names list of @Model.AmphibiaWebDate</td>
                     </tr>
                 }
                 @if (Model.IocVersion is not null) {
@@ -190,7 +198,7 @@
                         <th scope="row"><a href="@SiteText.NatureServeExplorerUrl">NatureServe Explorer</a>, NatureServe</th>
                         <td>NatureServe global, national and state, province and territory conservation status ranks, and the COSEWIC and Species at Risk Act statuses of Canadian species</td>
                         <td><a href="@SiteText.LicenceCcBy">CC BY 4.0</a></td>
-                        <td>@Model.NatureServeDate</td>
+                        <td>Downloaded on @Model.NatureServeDate</td>
                     </tr>
                 }
                 @if (Model.SalveDate is not null) {
@@ -198,7 +206,7 @@
                         <th scope="row"><a href="@SiteText.SalveUrl">SALVE (Sistema de Avaliação do Risco de Extinção da Biodiversidade)</a>, ICMBio</th>
                         <td>National assessments of the extinction risk of Brazil's fauna</td>
                         <td>Public data; ICMBio asks that the source be cited</td>
-                        <td>@Model.SalveDate</td>
+                        <td>Downloaded on @Model.SalveDate</td>
                     </tr>
                 }
                 @if (Model.NztcsDate is not null) {
@@ -206,7 +214,7 @@
                         <th scope="row"><a href="@SiteText.NztcsUrl">New Zealand Threat Classification System (NZTCS) database</a>, Department of Conservation</th>
                         <td>Conservation statuses of New Zealand species</td>
                         <td><a href="@SiteText.LicenceCcBy">CC BY 4.0</a></td>
-                        <td>@Model.NztcsDate</td>
+                        <td>Downloaded on @Model.NztcsDate</td>
                     </tr>
                 }
                 @if (Model.FranceDate is not null) {
@@ -214,15 +222,15 @@
                         <th scope="row"><a href="@SiteText.FranceBdcUrl">Base de connaissance « Statuts » des espèces (BDC Statuts)</a>, PatriNat (OFB, MNHN, CNRS, IRD), on data.gouv.fr; with <a href="@SiteText.FranceTaxrefUrl">TAXREF v18</a></th>
                         <td>France's national red list (metropolitan France and the overseas territories) and its national and overseas lists of protected species; TAXREF's names and IUCN taxon IDs to match them to this site's taxa</td>
                         <td><a href="@SiteText.LicenceOuverteUrl">Licence Ouverte / Open Licence 2.0 (Etalab)</a></td>
-                        <td>@Model.FranceDate</td>
+                        <td>Downloaded on @Model.FranceDate</td>
                     </tr>
                 }
                 @if (Model.JapanDate is not null) {
                     <tr>
                         <th scope="row"><a href="https://www.env.go.jp/nature/kisho/hozen/redlist/index.html">Red List 2020 and 5th Red List</a>, Ministry of the Environment, Japan</th>
-                        <td>The national Red List categories of Japan's species and threatened local populations</td>
+                        <td>The national Red List categories of Japan's species and threatened local populations, and the Japanese common names the lists give for them</td>
                         <td><a href="https://www.digital.go.jp/resources/open_data/public_data_license_v1.0">Public Data License (Version 1.0)</a>; this site gives the categories in English and matches the scientific names to its taxa</td>
-                        <td>@Model.JapanDate</td>
+                        <td>Downloaded on @Model.JapanDate</td>
                     </tr>
                 }
                 @if (Model.JnccDate is not null) {
@@ -238,15 +246,15 @@
                         <th scope="row"><a href="@SiteText.CitesChecklistUrl">Checklist of CITES Species</a>, CITES Secretariat and UNEP-WCMC</th>
                         <td>The CITES appendix listings of each species</td>
                         <td>Non-commercial use, with the source cited (<a href="https://speciesplus.net/terms-of-use">terms of use</a>)</td>
-                        <td>@Model.CitesDate</td>
+                        <td>Downloaded on @Model.CitesDate</td>
                     </tr>
                 }
                 @if (Model.RedLists.Count > 0) {
                     <tr>
-                        <th scope="row">Red lists published on <a href="https://www.gbif.org/">GBIF</a> (@Model.RedLists.Count lists from @Model.RedLists.Select(l => l.Country).Distinct().Count() countries, listed below)</th>
+                        <th scope="row">Red lists published on <a href="https://www.gbif.org/">GBIF</a> (@Model.RedLists.Count lists from @Model.RedLists.Select(l => l.Country).Distinct().Count() countries; each list's citation is below the table, under its country)</th>
                         <td>Statuses in those red lists, shown under "Other conservation statuses"</td>
                         <td>@string.Join(" or ", Model.RedLists.Select(l => l.Licence).OfType<string>().Distinct().Order()), depending on the dataset</td>
-                        <td>@(Model.RedLists.Select(l => l.Fetched).OfType<string>().Max() is { } fetched ? SiteFormat.Date(fetched) : "")</td>
+                        <td>@(Model.RedLists.Select(l => l.Fetched).OfType<string>().Max() is { } fetched ? "Downloaded on " + SiteFormat.Date(fetched) : "")</td>
                     </tr>
                 }
                 @if (Model.EcosDate is not null) {
@@ -254,7 +262,7 @@
                         <th scope="row"><a href="@SiteText.EcosUrl">Environmental Conservation Online System (ECOS)</a>, U.S. Fish and Wildlife Service</th>
                         <td>Listings under the US Endangered Species Act</td>
                         <td>Public domain (work of the U.S. federal government)</td>
-                        <td>@Model.EcosDate</td>
+                        <td>Downloaded on @Model.EcosDate</td>
                     </tr>
                 }
             </tbody>
@@ -287,7 +295,7 @@
             <li><strong>Plants of the World Online:</strong> @Html.Raw(AboutModel.CitationHtml($"POWO ({Model.PowoYear}). Plants of the World Online. Facilitated by the Royal Botanic Gardens, Kew. Published on the Internet; {SiteText.PowoUrl} Retrieved {Model.PowoDate}.", SiteText.PowoUrl))</li>
         }
         @if (Model.WormsDate is not null) {
-            <li><strong>WoRMS:</strong> @Html.Raw(AboutModel.CitationHtml($"WoRMS Editorial Board ({Model.WormsYear}). World Register of Marine Species. Available from {SiteText.WormsUrl} at VLIZ. Accessed {Model.WormsDate}. doi:10.14284/170.", "https://doi.org/10.14284/170"))</li>
+            <li><strong>WoRMS:</strong> @Html.Raw(AboutModel.CitationHtml($"WoRMS Editorial Board ({Model.WormsYear}). World Register of Marine Species. Available from {SiteText.WormsUrl} at VLIZ. Accessed {Model.WormsDate}.", SiteText.WormsUrl)) <a href="https://doi.org/10.14284/170">doi:10.14284/170</a>.</li>
         }
         @if (Model.ItisDate is not null) {
             <li><strong>ITIS:</strong> @Html.Raw(AboutModel.CitationHtml($"Retrieved {Model.ItisDate}, from the Integrated Taxonomic Information System (ITIS) on-line database, www.itis.gov, CC0.", "https://doi.org/10.5066/F7KH0KBK"))</li>
@@ -325,7 +333,7 @@
     <p>For the citation of the IUCN Red List, see <a href="#iucn-terms">IUCN Red List Terms of Use</a>.</p>
 
     <h2>How the wikitext is made</h2>
-    <p><strong>Authors.</strong> IUCN gives the authors of an assessment as a single list, such as "Wiig, Ø., Amstrup, S. &amp; Thiemann, G.". This site splits the list into one parameter for each author. About 1% of author names cannot be split with confidence. Those names are given exactly as IUCN wrote them, and a note under the citation asks you to check them.</p>
+    <p><strong>Authors.</strong> IUCN gives the authors of an assessment as a single list, such as "Wiig, Ø., Amstrup, S. &amp; Thiemann, G.". This site splits the list into one parameter for each author. About 0.5% of the author names in latest global assessments, and about 3.5% of the author names in all assessments, earlier and regional ones included, cannot be split with confidence. Those names are given exactly as IUCN wrote them, and a note under the citation asks you to check them.</p>
     <p><strong>DOI.</strong> The DOI comes from the first of these sources that has one:</p>
     <ol>
         <li>IUCN's citation text or IUCN's CSV download, which together have a DOI for about 93% of latest assessments</li>
@@ -334,25 +342,33 @@
         <li>Crossref's list of the DOIs IUCN has registered, and for recent assessments missing from it, possible DOIs checked at doi.org</li>
     </ol>
     <p>A note under the citation says when the DOI came from GBIF, Wikidata, Crossref or doi.org, or when no DOI was found. {{cite iucn}} works without a DOI.</p>
-    <p>Since version 2026-2, IUCN's new DOIs start with 10.83278 instead of 10.2305 and have no language ending such as ".en". {{cite iucn}} accepts these DOIs since 6 December 2026.</p>
+    <p>From Red List version 2026-2, IUCN's new DOIs start with 10.83278 instead of 10.2305 and have no language ending such as ".en". English Wikipedia's {{cite iucn}} template has accepted these DOIs since 6 December 2026.</p>
     <p><strong>Access date.</strong> By default, <code>|access-date=</code> is the date this site downloaded the details of the assessment@(SiteText.AccessDateSources(Model.IucnDownloads)). If you check the assessment on the IUCN Red List website yourself, choose today's date. This site gives today's date in UTC. You can also leave the access date out.</p>
     <p><strong>Citation options.</strong> On the English Wikipedia choice of each taxon's Citations tab you can choose:</p>
     <ul>
         <li>the author format: <code>|author=Surname, I.</code> with <code>|author2=</code>, <code>|author3=</code> and so on, which most articles use, or <code>|last1=</code> and <code>|first1=</code>, which the {{cite iucn}} documentation shows</li>
         <li>whether to use the authors' full given names instead of initials. This option is shown when IUCN gives the full given names of at least one author of the assessment. By default, the names are written with initials, as in IUCN's citation.</li>
+        <li>the name in <code>|title=</code>. This option is shown when IUCN's Table 7 (see Reason for change below) or the title registered with Crossref for the assessment's DOI gives a scientific name that is not the taxon's current name. By default, <code>|title=</code> has that name. On the form, that choice is labelled "Name when published", or "Name in DOI title" when the DOI was created more than a year after the assessment was published, because the DOI's title may then have a later name. The other choice, "Current name", is the name in IUCN's own citation.</li>
         <li>the access date: the date downloaded from IUCN (the default), today's date in UTC, or no access date</li>
         <li>whether to wrap the citation in <code>&lt;ref&gt;</code> tags, and the ref name. The default ref name is "iucn" for the latest global assessment, "iucn" and the year published for an earlier global assessment (such as "iucn2008"), and "iucn-" and the region for a regional assessment (such as "iucn-europe"), so citations of different assessments in one article have different names.</li>
         <li>whether to add <code>|name-list-style=amp</code>, which puts "&amp;" before the last author, as IUCN does</li>
-        <li>the citation template: {{cite iucn}} only; {{cite Q}} when the assessment has a Wikidata item (the default), in the taxobox status_ref and in a box below the {{cite iucn}} citation; or that and the QuickStatements commands for the assessment's Wikidata item</li>
+        <li>the year of the Green Status citation, for a species with an IUCN Green Status of Species assessment: the year assessed (the default), or a best guess of the year published, because IUCN gives no year published for Green Status assessments</li>
+        <li>the citation template:
+            <ul>
+                <li>{{cite iucn}}: every citation uses {{cite iucn}}.</li>
+                <li>{{cite Q}} if the assessment has a Wikidata item (the default): the taxobox <code>status_ref</code> uses {{cite Q}}, and a {{cite Q}} box is added below the {{cite iucn}} box. For an assessment with no Wikidata item, every citation uses {{cite iucn}}.</li>
+                <li>{{cite Q}}, and QuickStatements commands for the assessment's Wikidata item: the same as the default, and the page also shows QuickStatements commands that create the assessment's Wikidata item when the assessment has none, or that add the statements an existing item lacks and correct its title and label.</li>
+            </ul>
+        </li>
     </ul>
     <p>The wikitext changes as soon as you change an option. In a browser without JavaScript, select <strong>@SiteText.UpdateWikitext</strong> to load the page with the new wikitext.</p>
     <p><strong>Citing through Wikidata.</strong> {{cite Q}} cites a work from the details stored in its Wikidata item. When this site's data has a Wikidata item for an assessment, the English Wikipedia choice gives {{cite Q}} wikitext for that item, with the same ref options as {{cite iucn}}. It has an access date only when the item has a URL for the assessment, because {{cite Q}} reports an error for an access date without a URL. If the item is missing statements that this site can supply, such as the DOI or the authors, the Wikidata choice gives QuickStatements commands that add them. When this site's data has no item for the assessment, the Wikidata choice gives QuickStatements commands that create one like the assessment items already on Wikidata: a scholarly article published in the IUCN Red List, usually with the taxon's Wikidata item as its main subject (P921). The commands that create an item and the commands that add missing statements both leave out main subject (P921) when two or more Wikidata items have the taxon's IUCN taxon ID (P627), or when the taxon's item has that ID only at deprecated rank. In both cases you should first check which item is the taxon's, and the Wikidata choice says why main subject (P921) was left out.</p>
     <p><strong>Titles and labels of assessment items.</strong> Most assessment items on Wikidata have a title and English label of the form “Name: authors”, and {{cite Q}} shows the title as the title of the work. So the commands for an item take the authors out of its title and give it an English label such as “Batrachuperus karlschmidti. The IUCN Red List of Threatened Species 2004: e.T59083A11867696”. The page lists each title and label that the commands replace, beside the new one. The title, label and English description that the commands write contain a scientific name, which this site takes from the first of these it has: the name in the item's title (P1476), when the item has exactly one title that is not deprecated; the name that IUCN's Table 7 (see Reason for change below) gives for the assessment; the name in the title registered with Crossref for the assessment's DOI; or the name in IUCN's citation. IUCN's citation gives the taxon's current name, even for an older assessment: for the 2014 assessment of the black-backed jackal, the item's title “Canis mesomelas: Hoffmann, M” becomes “Canis mesomelas”, though IUCN's citation now gives Lupulella mesomelas. The page says when the name in the item's title or in the title registered with Crossref is different from IUCN's citation name, and when the commands use IUCN's citation name because this site has none of the others. When the name is not IUCN's citation name, the commands also add the label with the current name as an English alias, so that a search for either name finds the item, and, when Table 7 or a DOI registered when the assessment was published gives the name, they record it as “subject named as” (P1810) on main subject (P921). They add the alias only together with a new label, and “subject named as” only together with a new main subject, because this site does not know an item's aliases or qualifiers. An errata version that has the same DOI as the assessment it corrects shares that assessment's item, and the commands for the item are on that assessment's page.</p>
-    <p><strong>IUCN conservation status on Wikidata.</strong> For the latest global assessment of a species or subspecies whose Wikidata item states its IUCN taxon ID (P627), the Wikidata choice of the Citations tab compares the item's IUCN conservation status (P141) with the assessment and gives QuickStatements commands that bring it up to date. Only statements with a reference to IUCN are compared, and the commands never remove the others. The commands add the status with a reference to the assessment: its Wikidata item when this site's data has one, the IUCN taxon ID, the assessment's page, and the date this site downloaded the assessment. A statement that already has a reference with the taxon's IUCN taxon ID gets no second reference. When Wikidata gives a different status, the page gives two sets of commands. One keeps the old status, as items with a statement at preferred rank do; QuickStatements cannot set ranks, so you then set the ranks on the item's page. The other removes the old status, and is shown first when none of the item's statements has preferred rank. No commands are given when the IUCN taxon ID is on more than one Wikidata item, or is on the item only at deprecated rank, because which item is the taxon's needs checking first. Wikidata has no IUCN conservation status value for Lower Risk/conservation dependent (LR/cd), so taxa in that category get no commands.</p>
+    <p><strong>IUCN conservation status on Wikidata.</strong> For the latest global assessment of a species or subspecies whose Wikidata item states its IUCN taxon ID (P627), the Wikidata choice of the Citations tab compares the item's IUCN conservation status (P141) with the assessment and gives QuickStatements commands that bring it up to date. Only statements with a reference to IUCN are compared, and the commands never remove the others. The commands add the status with a reference to the assessment: its Wikidata item when this site's data has one, the IUCN taxon ID, the assessment's page, and the date this site downloaded the assessment. A statement that already has a reference with the taxon's IUCN taxon ID gets no second reference. When Wikidata gives a different status, the page gives two sets of commands. One keeps the old status, as items with a statement at preferred rank do; QuickStatements cannot set ranks, so you then set the ranks on the item's page. The other removes the old status, and is shown first when none of the item's statements has preferred rank. No commands are given when two or more Wikidata items state the taxon's IUCN taxon ID, or when the taxon's item states that ID only at deprecated rank. In both cases, first check on Wikidata which item is the taxon's; the page says why it gives no commands. Wikidata has no IUCN conservation status value for Lower Risk/conservation dependent (LR/cd), so taxa in that category get no commands.</p>
     <p>QuickStatements makes the edits with your own Wikidata account. This site never edits Wikidata.</p>
     <p>English Wikipedia's guidance on {{cite Q}}: check every detail that it takes from Wikidata, and don't use it in an article whose citations mostly give authors as “Last, First” or in Vancouver style. See <a href="@SiteText.CiteQGuidanceUrl">Wikipedia:Citing sources</a>.</p>
-    <p><strong>Earlier assessments.</strong> To cite an earlier assessment, select <strong>@SiteText.ShowWikitext</strong> in its row of the Assessment history table. The page then shows the wikitext for that assessment and says which assessment it is. In a @SiteText.HeadingCombinedHistory table, a row of another IUCN taxon ID links to that ID's page instead.</p>
-    <p><strong>Reason for change.</strong> IUCN publishes summary statistics tables as PDFs with each Red List version. Table 7, “Species changing IUCN Red List Status”, lists the species whose category changed since the last version of the year before, with IUCN's reason for each change: a genuine status change (a genuine improvement or deterioration in the species' status), a non-genuine status change (for example, because of new information or a taxonomic revision), or an error in the previous listing. The Assessment history table shows this reason in its @SiteText.ColReasonForChange column for changes from 2007 onwards. Each reason has a footnote with a link to the Table 7 it comes from. The assessments themselves do not include the reason, and the 2008 table lists genuine changes only. When Table 7 or Table 9, “Possibly Extinct and Possibly Extinct in the Wild Species” (published from 2014 to 2020), lists a species as Possibly Extinct and its assessment is not flagged as Possibly Extinct, the Assessment history table shows CR (PE) or CR (PEW) for that assessment. A footnote under the table says which of IUCN's tables, and which Red List versions, list the species as Possibly Extinct.</p>
+    <p><strong>Earlier assessments.</strong> To cite an earlier or regional assessment, open the taxon's Citations tab and select <strong>@SiteText.ShowWikitext</strong> in the assessment's row (<strong>@SiteText.ShowWikidata</strong> on the Wikidata choice). The page then shows the wikitext, or the Wikidata item, for that assessment, with the same citation options, and says which assessment it is. In a @SiteText.HeadingCombinedHistory table, a row of another IUCN taxon ID links to that ID's page instead.</p>
+    <p><strong>Reason for change.</strong> IUCN publishes summary statistics tables as PDFs with each Red List version. Each version's Table 7, “Species changing IUCN Red List Status”, lists the species whose category changed in that version or an earlier version of the same year: the Table 7 of version 2025-2, for example, lists the changes in versions 2025-1 and 2025-2. For each change, Table 7 gives IUCN's reason: a genuine status change (a genuine improvement or deterioration in the species' status), a non-genuine status change (for example, because of new information or a taxonomic revision), or an error in the previous listing. The Assessment history table shows this reason in its @SiteText.ColReasonForChange column for changes from 2007 onwards. Each reason has a footnote with a link to the Table 7 it comes from. The assessments themselves do not include the reason, and the 2008 table lists genuine changes only. When Table 7 or Table 9, “Possibly Extinct and Possibly Extinct in the Wild Species” (published from 2014 to 2020), lists a species as Possibly Extinct and its assessment is not flagged as Possibly Extinct, the Assessment history table shows CR (PE) or CR (PEW) for that assessment. A footnote under the table says which of IUCN's tables, and which Red List versions, list the species as Possibly Extinct.</p>
     <p><strong>Old IUCN taxon IDs.</strong> An old IUCN taxon ID has no assessment in the current Red List version. This site links it to a taxon in that version with the same scientific name, or to the only taxon in the same kingdom whose IUCN synonyms include the old ID's name. The old ID's page and the taxon's page then show a @SiteText.HeadingCombinedHistory: the global assessments of all the linked taxon IDs in one table. Regional assessments stay on each ID's own page. This site does not say why the ID changed, but links to IUCN's taxonomic notes when the newest assessment under an ID has them.</p>
 
     <h2 id="iucn-terms">IUCN Red List Terms of Use</h2>

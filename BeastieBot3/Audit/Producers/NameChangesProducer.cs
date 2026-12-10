@@ -61,10 +61,10 @@ internal sealed class NameChangesProducer : IAuditReportProducer {
             DataSourceLabel = "IUCN API (taxon assessment summaries)",
             Blurb = "Taxa whose assessments record more than one distinct scientific name.",
             Summary =
-                "The table below lists taxa whose assessments record more than one distinct scientific name. It is built by comparing the scientific name on each of a taxon's assessment summaries, grouped by SIS id. " +
-                "This page appears only when there is something to show: amended assessments normally keep the taxon's present name and record the former name in the errata text rather than in a field, so the comparison usually finds nothing.\n\n" +
+                "The table below lists taxa whose assessments have more than one scientific name, as given in the list of assessments in each taxon's IUCN API record (the assessment summaries). " +
+                "Usually every assessment in that list has the taxon's current name, because an amended assessment keeps the current name and gives the former name in its errata text; a taxon listed here is therefore unusual.\n\n" +
                 "### Why it matters\n\n" +
-                "A taxon whose assessments disagree on the scientific name is ambiguous to anything that keys on that field.\n\n" +
+                "When the assessments of one taxon give different scientific names, a person or program that finds or links assessments by scientific name can treat them as assessments of different taxa, or miss some of them. Linking by SIS id is not affected.\n\n" +
                 "### Suggestion\n\n" +
                 "Where a row appears, reconcile the assessments onto the taxon's current name. To track renames more completely, a dedicated former-name field would catch what the errata text currently hides.",
             Columns = new List<AuditColumn> {

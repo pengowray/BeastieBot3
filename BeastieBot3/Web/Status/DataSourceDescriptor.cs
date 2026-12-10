@@ -121,7 +121,7 @@ public static class DataSourceCatalogue {
             Id = "iucn-doi-cache",
             Name = "DOI cache",
             Kind = "sqlite",
-            Description = "DOIs found by `iucn resolve-dois` for assessments that have no DOI from IUCN, the GBIF checklist or Wikidata. `site build-db` reads its DOIs from this cache.",
+            Description = "DOIs found by iucn resolve-dois for assessments that have no DOI from IUCN, the GBIF checklist or Wikidata. site build-db uses a DOI from this cache only when those three sources give the assessment none.",
             ResolvePath = p => p.GetIucnDoiCachePath(),
             // One row per assessment checked, with a NULL doi when none was found. About 0.1s cold
             // on 148k rows; doi is not indexed, so the two splits read the table too.
@@ -135,7 +135,7 @@ public static class DataSourceCatalogue {
             Id = "wikidata-cache",
             Name = "Wikidata cache",
             Kind = "sqlite",
-            Description = "Wikidata entity payloads + lookup indexes for IUCN taxa.",
+            Description = "Downloaded Wikidata items of IUCN taxa, with tables for finding an item by IUCN taxon ID or scientific name. The cache also has the Wikidata taxon list (every taxon item on Wikidata, from wikidata sweep-taxa) and the Wikidata items of IUCN assessments (from wikidata iucn-assessment-items).",
             ResolvePath = p => p.GetWikidataCachePath(),
             Metrics = new[] {
                 new MetricSpec { Label = "entities cached",   Sql = "SELECT COUNT(*) FROM wikidata_entities WHERE json_downloaded = 1" },
@@ -249,7 +249,7 @@ public static class DataSourceCatalogue {
             Description = "The rows of IUCN's summary statistics Table 7 (species changing Red List category, with the reason for each change: genuine, non-genuine or an error in the previous listing; 2007 onwards) and Table 9 (Possibly Extinct and Possibly Extinct in the Wild species, 2014-1 to 2020-2), read from IUCN's PDFs by `iucn summary-tables`.",
             ResolvePath = p => p.GetIucnSummaryTablesPath(),
             Metrics = new[] {
-                new MetricSpec { Label = "tables",        Sql = "SELECT COUNT(*) FROM source_file" },
+                new MetricSpec { Label = "PDF files",     Sql = "SELECT COUNT(*) FROM source_file" },
                 new MetricSpec { Label = "Table 7 rows",  Sql = "SELECT COUNT(*) FROM category_change" },
                 new MetricSpec { Label = "Table 9 rows",  Sql = "SELECT COUNT(*) FROM possibly_extinct" },
             },

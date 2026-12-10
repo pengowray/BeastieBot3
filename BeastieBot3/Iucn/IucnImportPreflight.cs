@@ -63,8 +63,8 @@ public static class IucnImportPreflight {
                     Confirm = false,
                     Headline = "This run will stop without importing anything.",
                     Details = details,
-                    Warning = $"Some files read as release {string.Join(", ", misread)} rather than {release}. "
-                              + $"Put each download in its own subfolder whose name starts with \"{release}\".",
+                    Warning = $"Release versions disagree: the IUCN CSV folder's name gives {release}, but the paths of some zip files below it give {string.Join(", ", misread)}. "
+                              + $"If those zips are from {release}, correct the release version in their subfolder names; if they are from another release, move them to a release folder of their own.",
                 };
             }
         }
@@ -129,7 +129,7 @@ public static class IucnImportPreflight {
 
         return new ImportPreflight {
             Confirm = false,
-            Headline = "Adds these zip files to the database. Ones already imported are skipped.",
+            Headline = "Imports the zip files not yet in the database. For a zip file already imported, adds only the CSV files not read from it before.",
             Details = details,
         };
     }

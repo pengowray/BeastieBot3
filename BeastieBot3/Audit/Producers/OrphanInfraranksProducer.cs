@@ -51,15 +51,16 @@ internal sealed class OrphanInfraranksProducer : IAuditReportProducer {
             Blurb = "Assessed subspecies and varieties whose parent species has no assessment of its own, leaving them reachable only by their SIS id.",
             Summary =
                 "The table below lists assessed subspecies and varieties whose parent species has no species-level assessment in the current release. " +
-                "The IUCN API lists subspecies and varieties under their parent species, so when the parent has no assessment, the only way to reach these taxa through the API is by already knowing their SIS id. Each row links to the taxon's Red List page.\n\n" +
+                "In the IUCN API, a species' taxon record lists its subspecies and varieties, and the family listings return assessed species only, so the parent species of these taxa are not in the family listings. " +
+                "Each of these subspecies and varieties can be requested by its own SIS id. Whether the API's other listings (by Red List category, country or scope) or its search by scientific name return them was not checked for this page. Each row links to the taxon's Red List page.\n\n" +
                 "### Why it matters\n\n" +
-                "Tools and users browsing through the API never encounter these taxa, even though their assessments exist and are published.\n\n" +
+                "A program that reads the API from the family listings down to each species' subspecies and varieties does not find these taxa, even though their assessments are published.\n\n" +
                 "### Suggestion\n\n" +
                 "Add a species-level assessment for the parent (e.g., 'Not Evaluated') so the infraspecific taxa become reachable, or provide another discovery route to them.",
             Columns = columns,
             Findings = findings,
             SummaryTables = new List<AuditSummaryTable> {
-                new() { Title = "By rank", Headers = new[] { "Rank", "Count" }, Rows = byInfra, NumericColumns = new[] { 1 } },
+                new() { Title = "By rank", Headers = new[] { "Rank", "Taxa" }, Rows = byInfra, NumericColumns = new[] { 1 } },
             },
             ShowGroupCounts = true,
         };

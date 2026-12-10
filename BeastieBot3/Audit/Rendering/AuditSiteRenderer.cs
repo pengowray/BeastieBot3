@@ -296,7 +296,7 @@ internal static class AuditSiteRenderer {
         ("text", "Text cleanup",
             "Stray whitespace, markup, and values that disagree with each other in name, synonym, and narrative fields."),
         ("col", "Catalogue of Life crosscheck",
-            "Every assessed name is checked against the Catalogue of Life. The two pages most likely to need a change are listed here."),
+            "The scientific name of every assessed species, subspecies and variety, and every genus, family, order and class name, is compared with the Catalogue of Life (CoL). The two pages below list the differences most likely to lead to a change in Red List data."),
     };
 
     private static readonly string[] ColIndexHighlights = { "col-close-match", "col-classification" };
@@ -377,7 +377,7 @@ internal static class AuditSiteRenderer {
             return ("unchanged", "");
         }
         if (report.Count == 0) {
-            return ($"fixed (was {previous:N0})", "down");
+            return ($"down from {previous:N0} to 0", "down");
         }
         return report.Count > previous
             ? ($"up from {previous:N0}", "up")
@@ -492,7 +492,7 @@ internal static class AuditSiteRenderer {
         }
         sb.Append("<div class=\"description\">\n");
         sb.Append("<p>These pages compare the scientific names and classification in the IUCN Red List with the Catalogue of Life (CoL). ");
-        sb.Append("The two are independent catalogues with different sources and update cycles, and the Red List does not follow CoL, so a difference is not an error in either. ");
+        sb.Append("The two are compiled separately, from different taxonomic sources, and updated at different times, and the Red List does not take its taxonomy from CoL, so a difference does not by itself show that either is wrong. ");
         sb.Append("The lists are for anyone reconciling the two: matching Red List assessments to CoL records, or checking where the catalogues have diverged.</p>\n");
         sb.Append("<p>Every assessed IUCN name (species, subspecies, and varieties, excluding subpopulations) is looked up in CoL by exact name, then by near spelling, then through IUCN's own synonym list, and finally through names recorded on Wikidata and English Wikipedia. ");
         sb.Append("Higher-rank names (genus to class) are compared separately. Each difference appears on exactly one page.</p>\n");

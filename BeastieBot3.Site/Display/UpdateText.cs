@@ -32,7 +32,7 @@ public static partial class UpdateText {
     public const string IntroLists = ", such as * [[Aye-aye]], ''Daubentonia madagascariensis'' {{IUCN status|EN}}: the code. The taxon is found by the scientific name earlier on the line.";
 
     public const string IntroSpeciesTablesTitle = "Species tables";
-    public const string IntroSpeciesTables = ": the iucn-status and direction parameters of {{Species table/row}}. direction is set to the latest assessment's population trend, such as {{decrease|Population declining}}, and the reference after it is kept. population is not changed: when it differs from the number of mature individuals in the latest assessment, the row is listed under \"Population differences\" after the Items found table. range, size, habitat and diet are not checked. The taxon is found by the row's binomial, with the genus from the {{Species table}} above it.";
+    public const string IntroSpeciesTables = ": the iucn-status and direction parameters of {{Species table/row}}. The direction parameter is set to the latest assessment's population trend, such as {{decrease|Population declining}}, and any reference after it is kept. The population parameter is not changed: when it differs from the number of mature individuals in the latest assessment, the row is listed under \"Population differences\" after the \"Items found\" table. The range, size, habitat and diet parameters are not checked. The taxon is found by the row's binomial, with the genus from the {{Species table}} above it.";
 
     public static string IntroLimits(int maxItems) =>
         $"Limits: 2 MB of text and {Count(maxItems)} items. Items after the first {Count(maxItems)} are left as they are.";
@@ -63,7 +63,7 @@ public static partial class UpdateText {
 
     // Offers above the result, shown when an option that is off would change items.
     public static string OfferPossiblyExtinct(int n) =>
-        n == 1 ? "1 item kept CR for a possibly extinct taxon." : $"{Count(n)} items kept CR for possibly extinct taxa.";
+        n == 1 ? "1 table cell or species table row was kept as CR, although the taxon's latest assessment is CR(PE) or CR(PEW)." : $"{Count(n)} table cells or species table rows were kept as CR, although each taxon's latest assessment is CR(PE) or CR(PEW).";
     public const string OfferPossiblyExtinctButton = "Use CR(PE) and CR(PEW)";
     public static string OfferIds(int n) =>
         n == 1 ? "1 {{IUCN status}} template has no IUCN IDs." : $"{Count(n)} {{{{IUCN status}}}} templates have no IUCN IDs.";
@@ -77,8 +77,8 @@ public static partial class UpdateText {
         n == 1 ? "1 {{cite iucn}} cites an older assessment." : $"{Count(n)} {{{{cite iucn}}}} citations cite older assessments.";
     public const string OfferCitationsButton = "Replace citations";
     public static string OfferCommonNames(int n) =>
-        n == 1 ? "1 item was not found by scientific name. Its English common name matches one taxon."
-            : $"{Count(n)} items were not found by scientific name. Their English common names each match one taxon.";
+        n == 1 ? "1 item was left as is because its taxon was not found by scientific name. Its English common name matches one taxon."
+            : $"{Count(n)} items were left as is because their taxa were not found by scientific name. Their English common names each match one taxon.";
     public const string OfferCommonNamesButton = "Match common names";
     public static string OfferListLines(int n) =>
         n == 1 ? "1 list line names an IUCN taxon and has no status." : $"{Count(n)} list lines name an IUCN taxon and have no status.";
@@ -86,7 +86,7 @@ public static partial class UpdateText {
     public static string OfferStatusColumns(int n) =>
         n == 1 ? "1 table lists IUCN taxa and has no status column." : $"{Count(n)} tables list IUCN taxa and have no status column.";
     public static string OfferStatusColumnsButton(int n) => n == 1 ? "Add status column" : "Add status columns";
-    public const string OfferSummary = "This list of species table rows has no {{IUCN statuses}} box.";
+    public const string OfferSummary = "The wikitext has {{Species table/row}} templates and no {{IUCN statuses}} box.";
     public const string OfferSummaryButton = "Add the box";
 
     public const string ResultHeading = "Result";
@@ -140,7 +140,7 @@ public static partial class UpdateText {
 
     public const string PopulationHeading = "Population differences";
     public const string PopulationIntro = "The population parameter cannot be updated reliably by this page, because IUCN often gives a band such as 2,500\u20139,999 or a best estimate with a range. Check these rows by hand: their population differs from the number of mature individuals in the latest global assessment.";
-    public const string PopulationKey = "IUCN mature individuals is the value as IUCN publishes it, with the year of the assessment. U means unknown. A number after a comma is a best estimate or a second range.";
+    public const string PopulationKey = "\"" + ColumnPopulationIucn + "\" shows the number as IUCN publishes it, with the year the assessment was published in brackets. U means unknown. A part after a comma is a best estimate, as in 500000-999999,800000, or a second range, as in 2500-9999,2500-5000.";
     public const string ColumnPopulationNow = "Population in your wikitext";
     public const string ColumnPopulationIucn = "IUCN mature individuals";
     public const string ColumnPopulationSuggested = "Suggested population";
@@ -162,6 +162,6 @@ public static partial class UpdateText {
     public const string ExampleSpeciesTableText = "Kerivoula crypta";
     public const string ExampleSummaryBox = "{{IUCN statuses}} boxes";
     public const string ExampleSummaryBoxText = "Category counts are recounted from the updated statuses.";
-    public const string ExampleMore = "This page also updates the {{cite iucn}} citation in a taxobox's status_ref, and the status columns of other wikitables.";
+    public const string ExampleMore = "This page also replaces the {{cite iucn}} in a taxobox's status_ref when it cites an older assessment, and updates status cells in wikitable columns whose heading has \"IUCN\", \"Red List\" or \"status\".";
     public const string SettingsSummary = "Options";
 }

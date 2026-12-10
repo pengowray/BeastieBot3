@@ -28,7 +28,7 @@ public static partial class SiteText {
     public const string RanksItisHelp = "Integrated Taxonomic Information System";
     public const string RanksNoRank = "no rank";
 
-    public const string RanksDiffersTitle = "Another name than in IUCN's classification";
+    public const string RanksDiffersTitle = "Differs from IUCN's name for this rank";
 
     public static string RankRowLabel(string rank) => char.ToUpperInvariant(rank[0]) + rank[1..];
 }

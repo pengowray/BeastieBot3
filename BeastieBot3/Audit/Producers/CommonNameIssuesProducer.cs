@@ -106,17 +106,17 @@ internal sealed class CommonNameIssuesProducer : IAuditReportProducer {
             Summary =
                 "The table below lists English common names with a likely error or a formatting choice worth checking, with a tidied suggestion where one is clear. " +
                 "Otherwise-invisible characters in the current value are shown as visible markers, and the Taxon column shows which species or other taxon each name belongs to. " +
-                "This re-runs a review of common-name oddities that was hand-compiled against the 2016-2 release, so the two releases can be compared side by side in the summary. " +
-                "Checks that no longer find anything (for example the question marks that once stood in for unsupported characters) are still listed, at zero, so it is clear they ran.\n\n" +
+                $"This page repeats, by program, most of the checks of a review of release 2016-2 done by hand in 2016; the table “Issues by kind, {ctx.Release} versus 2016” gives both counts for each kind. " +
+                "\n\n" +
                 "### Why it matters\n\n" +
                 "The English common name is the label most people see first. Stray whitespace, species codes, all-capitals text, or a stray marker in that field show up directly in search results, lists, and exports.\n\n" +
                 "### Suggestion\n\n" +
-                "Trim the whitespace cases, which are unambiguous. For the Hawaiian names, the suggested form replaces a backtick that stands in for the ʻokina with the ʻokina character itself (U+02BB), so “Hawai`i `Elepaio” becomes “Hawaiʻi ʻElepaio”; a backtick used as a possessive apostrophe (“Law`s”) becomes a plain apostrophe instead. Missing kahakō (macron) vowels are not added automatically. The other kinds include false positives and stylistic choices, so review them case by case.",
+                "Trim the whitespace cases, which are unambiguous. In the Suggested column, a backtick directly before a vowel becomes the ʻokina character (U+02BB), and any other backtick, or an acute accent (´), becomes a straight apostrophe:\n\n- “Koko`olau” becomes “Kokoʻolau”\n- “Law`s Persian Violet” becomes “Law's Persian Violet”\n\nMissing kahakō (macron) vowels are not added automatically. The other kinds include false positives and stylistic choices, so review them case by case.",
             Columns = new List<AuditColumn> {
                 AuditColumns.ScientificName("Taxon"),
                 AuditColumns.CurrentValue("Common name (English)", AuditColumnType.Whitespace),
                 AuditColumns.SuggestedValue("Suggested", AuditColumnType.Code),
-                AuditColumns.IssueType("Problem"),
+                AuditColumns.IssueType("Issue"),
                 AuditColumns.Custom("mainName", "Main name", AuditColumnType.Text, "Yes when this is the taxon's main English common name rather than an alternative."),
                 AuditColumns.Status(),
                 AuditColumns.Group(),
@@ -375,7 +375,7 @@ internal sealed class CommonNameIssuesProducer : IAuditReportProducer {
         rows.Add(new[] { "Total (distinct names)", perName.Count.ToString("N0", CultureInfo.InvariantCulture), "-" });
         return new AuditSummaryTable {
             Title = $"Issues by kind, {release} versus 2016",
-            Note = "Each kind is counted once per name; because a name can have several, the kinds add up to more than the distinct total. Kinds listed at 0 were checked and found nothing this release. " +
+            Note = "A name that matches more than one kind is counted in each of those rows and once in the Total (distinct names) row, so the rows add up to more than that total. A row with 0 means the check ran and matched no name. " +
                    "The 2016 column is what a hand-compiled review of the 2016-2 release recorded for the nearest matching category: several of those sections listed only examples, so treat them as a floor rather than an exhaustive count, while species codes and all-capitals read as full lists. A dash means 2016 had no comparable check (only double spaces were measured among whitespace kinds).",
             Headers = new[] { "Issue", release, "2016" }, Rows = rows, NumericColumns = new[] { 1, 2 },
         };
@@ -383,15 +383,15 @@ internal sealed class CommonNameIssuesProducer : IAuditReportProducer {
 
     private static string Label(CommonNameIssue issue) => issue switch {
         CommonNameIssue.SpeciesCode => "species code, not a name",
-        CommonNameIssue.NonEnglishScript => "non-English-script characters",
-        CommonNameIssue.ControlCharacter => "control character (e.g. soft hyphen)",
-        CommonNameIssue.QuestionMark => "question mark or replacement character",
+        CommonNameIssue.NonEnglishScript => "Greek or Cyrillic letters",
+        CommonNameIssue.ControlCharacter => "invisible, control or replacement character",
+        CommonNameIssue.QuestionMark => "question mark",
         CommonNameIssue.AllCaps => "all capitals",
         CommonNameIssue.AcuteApostrophe => "acute accent or backtick for an apostrophe",
         CommonNameIssue.HawaiianOkina => "backtick for the Hawaiian ʻokina",
         CommonNameIssue.CommaInParentheses => "comma inside parentheses",
         CommonNameIssue.Ampersand => "ampersand",
-        CommonNameIssue.Slash => "slash separating alternatives",
+        CommonNameIssue.Slash => "slash",
         CommonNameIssue.FishbaseMarker => "FishBase \"(FB)\" marker",
         CommonNameIssue.RedundantThe => "begins with \"The\"",
         CommonNameIssue.LikelyPlural => "likely plural",

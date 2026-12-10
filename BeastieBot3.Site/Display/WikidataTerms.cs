@@ -35,6 +35,7 @@ public static class WikidataTerms {
             ["P1433"] = "published in",
             ["P1476"] = "title",
             ["P1545"] = "series ordinal",
+            ["P1810"] = "subject named as",
             ["P1932"] = "object named as",
             ["P2093"] = "author name string",
             ["P2322"] = "article ID",

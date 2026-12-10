@@ -45,7 +45,7 @@ internal sealed class SynonymNameNotesProducer : IAuditReportProducer {
             Summary =
                 "The table below lists synonyms whose name field contains a nomenclatural note in square brackets alongside the name itself, such as " +
                 "`Eumeces schneideri (Daudin, 1802) [orth. error]`. The Synonym (fixed) column shows the name with the note removed, and Removed text shows the note. " +
-                "The scientific name column shows the accepted taxon the synonym belongs to.\n\n" +
+                "\n\n" +
                 "Not every square bracket is treated as a note. Three standard uses of brackets are counted in the summary but not listed: " +
                 "an inferred publication year (`[1803]`), an inferred or attributed author (`Anonymous [Bennett], 1830`), " +
                 "and an expansion of an abbreviated name (`S[imia] erythropyga`). Those are conventional nomenclature and belong where they are.\n\n" +
@@ -54,8 +54,8 @@ internal sealed class SynonymNameNotesProducer : IAuditReportProducer {
                 "A search index, an export, or another database that matches on the name treats the note as part of the text, so the lookup fails. " +
                 "The same note is also spelled several ways; the second table lists them.\n\n" +
                 "### Suggestion\n\n" +
-                "Move each note to a field of its own, so the name field holds only the name. " +
-                "Settle on one spelling per note: the variants table shows which ones currently have several.",
+                "Move each note to a field of its own, so the name field contains only the name. " +
+                "Use one spelling for each note listed in the table “Notes written more than one way”.",
             Columns = new List<AuditColumn> {
                 AuditColumns.ScientificName("Accepted taxon"),
                 AuditColumns.Field(),
@@ -158,14 +158,14 @@ internal sealed class SynonymNameNotesProducer : IAuditReportProducer {
             .ToList();
 
         var note = rows.Count == 0
-            ? "Every note is written one way. There is nothing to reconcile."
+            ? "No note is written more than one way."
             : $"{rows.Count:N0} notes are written more than one way, covering {groups.Sum(g => g.Total):N0} occurrences. " +
               "Spellings are grouped by their wording with punctuation, spacing and case set aside, so orth. error and orth.error appear on one row.";
 
         return new AuditSummaryTable {
             Title = "Notes written more than one way",
             Note = note,
-            Headers = new[] { "Spellings found", "Spellings", "Occurrences" },
+            Headers = new[] { "Spellings (occurrences)", "Number of spellings", "Total occurrences" },
             Rows = rows,
             NumericColumns = new[] { 1, 2 },
         };

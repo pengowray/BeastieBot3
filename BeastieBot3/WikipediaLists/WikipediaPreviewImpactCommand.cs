@@ -49,7 +49,7 @@ internal sealed class WikipediaPreviewImpactCommand : Command<WikipediaPreviewIm
         public int? BudgetEntries { get; init; }
 
         [CommandOption("--json")]
-        [Description("Emit the impact record as JSON instead of a table.")]
+        [Description("Print the counts as JSON instead of a table.")]
         public bool Json { get; init; }
     }
 

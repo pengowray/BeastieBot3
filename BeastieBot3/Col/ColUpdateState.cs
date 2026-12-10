@@ -324,8 +324,8 @@ public static class ColUpdateStateReader {
         ColLoadedRelease? loaded, ColInputRelease? input, bool inputPending = false) {
         if (loaded is not { Exists: true }) {
             var hint = input is not null
-                ? $"The input folder holds {Describe(input.Label, input.Issued)} — run `col import`, then repoint Datastore:COL_sqlite."
-                : "Set Datastore:COL_sqlite (and import a ColDP archive with `col import`).";
+                ? $"The input folder has {Describe(input.Label, input.Issued)}: run col import, set Datastore:COL_sqlite in paths.ini to the database file it writes, then restart serve."
+                : "Import a ColDP zip from the input folder (Datasets:COL_dir) with col import, set Datastore:COL_sqlite in paths.ini to the database file it writes, then restart serve.";
             return ("not-imported", false, "No imported Catalogue of Life database found. " + hint);
         }
         if (!loaded.Complete) {
@@ -335,7 +335,7 @@ public static class ColUpdateStateReader {
             return ("input-pending", null, "Still reading the archive in the input folder, so a newer release can't be reported yet.");
         }
         if (input is null) {
-            return ("no-input", null, "Loaded release shown; the input folder (Datasets:COL_dir) is missing or has no ColDP zip, so a newer release can't be detected.");
+            return ("no-input", null, "The input folder (Datasets:COL_dir) is missing or has no ColDP zip to compare with the loaded release. To check for a newer release, put its ColDP zip in the input folder.");
         }
 
         if (!string.IsNullOrWhiteSpace(loaded.Version) && !string.IsNullOrWhiteSpace(input.Version) &&
@@ -346,10 +346,10 @@ public static class ColUpdateStateReader {
         var cmp = CompareIssued(input.Issued, loaded.Issued);
         if (cmp > 0 || (cmp == 0 && !(HasText(loaded.Version) && HasText(input.Version)))) {
             return ("update-available", false,
-                $"The input folder has a newer release ({Describe(input.Label, input.Issued)}) than the loaded database ({Describe(loaded.Label, loaded.Issued)}). Re-run `col import`, then repoint Datastore:COL_sqlite to the new file and restart serve.");
+                $"The input folder has a newer release ({Describe(input.Label, input.Issued)}) than the imported database ({Describe(loaded.Label, loaded.Issued)}). Run col import, set Datastore:COL_sqlite in paths.ini to the new database file it writes, then restart serve.");
         }
 
-        return ("fresh", true, "The imported database is current relative to the input folder.");
+        return ("fresh", true, "The input folder has no release newer than the imported database.");
     }
 
     private static bool HasText(string? s) => !string.IsNullOrWhiteSpace(s);

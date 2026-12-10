@@ -109,13 +109,13 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
             FamilyScope = "Not in CoL under this name, a near spelling, or any other name known for the taxon.",
             Blurb = "IUCN names that are not in the Catalogue of Life under any name known for the taxon: not this name, not a near spelling, not an IUCN synonym, and not a name from Wikidata or Wikipedia.",
             Summary =
-                "The IUCN names below are not in the Catalogue of Life, either as accepted names or as synonyms. A search for similar spellings in the same genus, and with the same species epithet, found nothing. The taxon's other IUCN-listed names are not in CoL either. " +
+                "The IUCN names below are not in the Catalogue of Life, either as accepted names or as synonyms. Similar spellings were looked for among up to 400 Catalogue of Life names of the same genus and up to 400 names with the same species epithet in any genus, and none was found. When the genus or the epithet has more than 400 names in CoL, a similar spelling can be missed. The taxon's other IUCN-listed names are not in CoL either. " +
                 "Taxa where an IUCN synonym is in CoL are on [Names not in the Catalogue of Life, but an IUCN synonym is](col-other-name.html), and taxa where Wikidata or Wikipedia record a name CoL has are on [Names not in the Catalogue of Life, but a Wikidata or Wikipedia name is](col-via-wiki.html).\n\n" +
                 OtherSourceSummary(data) + "\n\n" +
                 "### Why it matters\n\n" +
                 "Nothing links these taxa to a Catalogue of Life record. The usual reasons: the name is newer than the CoL release compared against, it comes from a source CoL does not yet cover, or it is spelled differently enough that no match is found.\n\n" +
                 "### Suggestion\n\n" +
-                "No change is suggested. The list is for spot-checking against current literature; many entries are legitimately newer than the Catalogue of Life release compared against (its version is given above under Source).",
+                "No change is suggested. The list is for spot-checking against current literature; a name published after the Catalogue of Life release named in the Source line at the top of the page cannot be in that release.",
             Columns = NotFoundColumns(data.OtherSourcesChecked),
             Findings = OrderSpecies(findings),
             HeadlineCount = findings.Count,
@@ -141,11 +141,11 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
             FamilyScope = "Not in CoL under this name or an IUCN synonym; Wikidata or Wikipedia give a name CoL has.",
             Blurb = "IUCN names that are not in the Catalogue of Life, where Wikidata or English Wikipedia record another name for the same taxon that is in CoL. No name currently links the two records.",
             Summary =
-                "The IUCN names below are not in the Catalogue of Life: not accepted, not a synonym, no near spelling, and no IUCN-listed synonym is there either. " +
+                "The IUCN names below are not in the Catalogue of Life as accepted names or as synonyms, and none of the taxa's IUCN synonyms is in CoL either. The search for a near spelling found nothing for them, but it reads at most 400 CoL names in the same genus and 400 with the same species epithet, so it can miss a near spelling in a large genus. " +
                 "For each, Wikidata or English Wikipedia records another name for the same taxon, and that name is in CoL. The Name in CoL column shows it, with whether CoL treats it as an accepted name or a synonym, and links to the CoL record. " +
                 "Most are genus transfers that the Catalogue of Life has adopted and the Red List has not.\n\n" +
                 "### Why it matters\n\n" +
-                "No name currently appears in both catalogues for these taxa, so nothing joins the two records. Anyone matching the Red List to the Catalogue of Life by name, in either direction, misses every one of them. Wikidata and Wikipedia are the only places the two names are recorded together, and those links are unverified.\n\n" +
+                "For these taxa, neither the IUCN name nor any of the taxon's IUCN synonyms is in the Catalogue of Life, so matching the two catalogues by exact name, in either direction, finds nothing. The Name in CoL is the taxon name on the Wikidata item that gives the taxon's IUCN taxon ID, or the title of the English Wikipedia article matched to the taxon or of the article it redirects to. Whether that name refers to the same taxon as the IUCN name has not been checked.\n\n" +
                 "### Suggestion\n\n" +
                 "Check whether the Name in CoL is a valid synonym of the IUCN taxon. Where it is, adding it to the assessment's synonym list would give the two catalogues a shared name to join on.",
             Columns = ViaWikiColumns(),
@@ -172,7 +172,7 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
         Blurb = "IUCN names that appear nowhere in the Catalogue of Life, each paired with the most similar CoL spelling and a note on how the two differ.",
         Summary =
             "The IUCN names below appear nowhere in the Catalogue of Life, neither as accepted names nor as synonyms. Each is paired with the most similar CoL spelling in the same genus or with the same species epithet. The Detail column says how the two spellings differ (punctuation, diacritics, Unicode encoding, or a small spelling change).\n\n" +
-            "Two checks run on each suggested match, shown as columns: whether CoL treats it as an accepted name or as a synonym, and whether IUCN already lists it as a synonym of the taxon. Rows where IUCN already lists the close CoL spelling as a synonym of the same taxon are on [Name pairs where IUCN and the Catalogue of Life differ on which name is accepted](col-accepted-differs.html) instead.\n\n" +
+            "The \"CoL status\" column says how CoL treats the closest CoL name (accepted, synonym or other); for a synonym, the \"CoL accepted name\" column gives the name CoL accepts. The \"IUCN lists closest name as synonym of\" column names any other IUCN taxon whose synonym list includes the closest CoL name, or says \"not listed\". Rows where IUCN already lists the close CoL spelling as a synonym of the same taxon are on [Name pairs where IUCN and the Catalogue of Life differ on which name is accepted](col-accepted-differs.html) instead.\n\n" +
             "### Why it matters\n\n" +
             "A name spelled slightly differently in the two catalogues will not cross reference, even when both records describe the same taxon. Automated matching fails and manual searches come up empty.\n\n" +
             "### Suggestion\n\n" +
@@ -192,15 +192,15 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
         SectionId = ColFamily,
         FamilyId = ColFamily,
         FamilyRank = 4,
-        FamilyScope = "CoL treats the name as a synonym of an accepted name that IUCN does not list.",
+        FamilyScope = "CoL treats the name as a synonym; the CoL accepted name is not one of the taxon's IUCN synonyms.",
         Blurb = "Assessed IUCN taxa whose name the Catalogue of Life records as a synonym of a different accepted name.",
         Summary =
-            "The table below lists IUCN species, subspecies, and varieties whose scientific name the Catalogue of Life records as a synonym of a different accepted name. That accepted name is shown in the CoL accepted name column. Rows where IUCN in turn lists the CoL accepted name as its own synonym are on [Name pairs where IUCN and the Catalogue of Life differ on which name is accepted](col-accepted-differs.html) instead.\n\n" +
+            "The table below lists IUCN species, subspecies, and varieties whose scientific name the Catalogue of Life records as a synonym of a different accepted name. That accepted name is shown in the CoL accepted name column. Rows where the CoL accepted name is one of the taxon's IUCN synonyms are on [Name pairs where IUCN and the Catalogue of Life differ on which name is accepted](col-accepted-differs.html) instead.\n\n" +
             NameInUseIntro + "\n\n" +
             "### Why it matters\n\n" +
             "Where CoL has moved a name into synonymy, the IUCN name may be an earlier combination of the same species, or a taxon that has since been merged into another. Databases that follow the Catalogue of Life file the taxon under the accepted name, not the IUCN one.\n\n" +
             "### Suggestion\n\n" +
-            "Compare each IUCN name with the CoL accepted name and confirm which reflects current taxonomy. Rows where Wikidata and Wikipedia already use the CoL name sort first; those are the likeliest to need a change.",
+            "Compare each IUCN name with the CoL accepted name and confirm which reflects current taxonomy. Rows are sorted by the Name used on Wikidata and Wikipedia column, in the order \"CoL name\", \"both\", \"neither\", \"IUCN name\" and blank, so the table starts with the taxa whose Wikidata item or English Wikipedia article records the CoL accepted name and not the IUCN name.",
         Columns = SynonymColumns(),
         Findings = OrderByNameInUse(findings),
         HeadlineCount = findings.Count,
@@ -219,12 +219,12 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
         SectionId = ColFamily,
         FamilyId = ColFamily,
         FamilyRank = 8,
-        FamilyScope = "Both catalogues hold both names and disagree only on which is accepted.",
-        Blurb = "The two catalogues accept different names for the same taxon; IUCN's synonym list already links the pair.",
+        FamilyScope = "The IUCN name is paired with a CoL name that is one of the taxon's IUCN synonyms.",
+        Blurb = "IUCN names paired with a Catalogue of Life name that the same IUCN taxon lists as a synonym.",
         Summary =
             "IUCN and the Catalogue of Life accept different names for each taxon on this page, and the IUCN record already lists the name CoL accepts among its synonyms. Some rows are mutual: CoL likewise treats the IUCN name as a synonym of its accepted name. In the others the name IUCN accepts appears nowhere in CoL, and the pairing rests on the IUCN synonym list alone. Either way the two records can be cross referenced, so nothing on this page is a missing name or a broken link.\n\n" +
             "### Why it matters\n\n" +
-            "Nothing on either side is wrong, and nothing here needs fixing. Two details are worth knowing. The link between each pair is the IUCN synonym list, which CSV exports before release 2026-2 do not include, so a match run against an older export alone misses it. And a few rows give the same author two different publication years, one per catalogue; that can be a real bibliographic difference, as with a work issued in parts, or a transcription error. Those rows sort to the top of the table.\n\n" +
+            "In the rows where the IUCN name is not in the Catalogue of Life, the IUCN synonym list is what links the two names. Red List CSV exports up to release 2026-1 have no synonyms (from 2026-2 the export can include a synonyms file), so matching by name against an older export does not find those pairs. In some rows IUCN and CoL credit the same author with different years; these rows are at the top of the table, and the Authority years column gives both years. The years can differ for a bibliographic reason, such as a work issued in parts, or because one catalogue recorded the year differently.\n\n" +
             "### Suggestion\n\n" +
             "No change is suggested. The table works as a concordance between the two datasets, as the list of taxa that would change name if the Catalogue of Life treatment were adopted, and, where the Authority years column is filled, as a short checklist of publication dates the two catalogues disagree on.",
         Columns = AcceptedDiffersColumns(),
@@ -250,7 +250,7 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
         Blurb = "The IUCN name is not in CoL, but one of the taxon's IUCN-listed synonyms is there as a synonym. Each row needs checking; the synonym may point at a different taxon.",
         Summary =
             "The IUCN names below are not in the Catalogue of Life: not accepted, not a synonym, and no near spelling either. But each taxon has an IUCN-listed synonym that is in CoL as a synonym. That synonym is shown per row, with the accepted name CoL gives for it where CoL records one. A synonym can belong to a different taxon in CoL, so each row needs checking.\n\n" +
-            NameInUseIntro + "\n\n" +
+            NameInUseIntro + " On this page the CoL name is the name in the CoL accepted name column, or the name in the IUCN synonym in CoL column when the CoL accepted name column is blank.\n\n" +
             "### Why it matters\n\n" +
             "Searched by accepted name alone, these taxa look absent from the Catalogue of Life; searched by synonym, each one is found. Where CoL gives an accepted name for the synonym, that name may be the same taxon under a different treatment, or a different taxon that shares the synonym; the table cannot tell the two apart.\n\n" +
             "### Suggestion\n\n" +
@@ -330,9 +330,9 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
         FamilyId = ColFamily,
         FamilyRank = 6,
         FamilyScope = "Same parent taxon in both, spelled slightly differently.",
-        Blurb = "Names whose parent taxon is spelled slightly differently in IUCN and the Catalogue of Life, suggesting the same placement written two ways.",
+        Blurb = "Higher-rank names whose parent has a slightly different name in IUCN and the Catalogue of Life.",
         Summary =
-            "The table below lists higher-rank names whose parent taxon is spelled slightly differently in IUCN and the Catalogue of Life (a typo, a diacritic, a Unicode-encoding difference, or a short spelling difference), which suggests the same placement written two ways. Only names within the same phylum are compared.\n\n" +
+            "The table below lists genus, family, order and class names whose parent has a slightly different name in IUCN and in the Catalogue of Life: the two parent names differ by punctuation, a diacritic, Unicode encoding, or a few letters (at most two, or one in six for long names). A genus, family or order is compared only when both catalogues put it in the same phylum, and a class only when both put it in the same kingdom.\n\n" +
             "### Why it matters\n\n" +
             "A near-identical parent name usually means the same placement recorded two ways. Aligning the spelling lets the two classifications match up.\n\n" +
             "### Suggestion\n\n" +
@@ -351,14 +351,14 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
         SectionId = ColFamily,
         FamilyId = ColFamily,
         FamilyRank = 9,
-        FamilyScope = "CoL places the name under a different order, class, or family.",
+        FamilyScope = "CoL places the name under a different family, order, class or phylum.",
         Blurb = "Names the Catalogue of Life places under a genuinely different parent taxon (not just a different spelling of the same one).",
         Summary =
-            "The table below lists higher-rank names that the Catalogue of Life places under a genuinely different parent (a different order, class, or family), not just a different spelling of the same one. Only names within the same phylum are compared.\n\n" +
+            "The table below lists genus, family, order and class names whose parent (the family of a genus, the order of a family, the class of an order, the phylum of a class) has a different name in IUCN and in the Catalogue of Life. Names whose two parent names differ only slightly are on [Parent taxon spelled differently in the Catalogue of Life](col-classification.html). A genus, family or order is compared only when both catalogues put it in the same phylum, and a class only when both put it in the same kingdom.\n\n" +
             "### Why it matters\n\n" +
             "A different parent placement reflects a different higher classification between the two catalogues. Neither is necessarily wrong, but any grouping by order, class, or family will come out differently depending on which catalogue is followed.\n\n" +
             "### Suggestion\n\n" +
-            "Treat these as classification differences to be aware of rather than errors. Where a placement looks out of date, the CoL entry linked in each row shows the classification it currently uses.",
+            "No change is suggested. Where a placement looks out of date, the CoL entry linked in each row shows the classification it currently uses.",
         Columns = PlacementColumns(),
         Findings = OrderHigher(findings),
         HeadlineCount = findings.Count,
@@ -425,7 +425,7 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
                 Value = f => f.Get("otherName"), Href = f => f.Get("colUrl"),
             },
             AuditColumns.Custom("otherNameColStatus", "CoL status", AuditColumnType.Text,
-                "Whether the Catalogue of Life treats that name as an accepted name or as a synonym."),
+                "How the Catalogue of Life treats that name: accepted (including provisionally accepted), synonym (including ambiguous synonym), or other (any other CoL status, such as misapplied)."),
             AuditColumns.Custom("otherNameSynonymOf", "CoL accepted name", AuditColumnType.Text,
                 "When CoL treats that name as a synonym, the accepted name it points to."),
             AuditColumns.ColLink(),
@@ -435,22 +435,22 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
     // reader needs to know whether that is a finding or a check that never ran.
     private static string OtherSourceSummary(ColCrosscheckData data) {
         if (!data.OtherSourcesChecked) {
-            return "The Wikidata and Wikipedia check did not run for this report, so the Wikidata and Wikipedia columns are blank on every row. Blank here does not mean nothing was found.";
+            return "These taxa were not looked up in Wikidata or English Wikipedia for this report, so the table has no Wikidata or Wikipedia column, and it is not known whether either has them.";
         }
-        return $"Each of these names was also looked up on Wikidata and English Wikipedia. Of the {data.NotFound.Count:N0} taxa, " +
+        return $"Each taxon on this page was also looked up in local copies of Wikidata and English Wikipedia: a taxon has a Wikidata item here when an item states its IUCN taxon ID, and an article when this site's matching of Red List taxa to English Wikipedia found one. Of the {data.NotFound.Count:N0} taxa, " +
                $"{data.OtherSourcesWithWikidata:N0} have a Wikidata item and {data.OtherSourcesWithWikipedia:N0} have an English Wikipedia article. " +
-               "Neither source gives a name for them that is in the Catalogue of Life. The rest have no Wikidata item and no Wikipedia article, so the name is not in use in any source this check covers.";
+               "No name from these items or articles is in the Catalogue of Life. A blank Wikidata or Wikipedia cell means this lookup found nothing for the taxon; Wikidata or Wikipedia can still have an entry under the name.";
     }
 
     private static IReadOnlyList<AuditColumn> CloseMatchColumns() =>
         IucnHead().Concat(new[] {
             AuditColumns.SuggestedValue("Closest CoL name", AuditColumnType.Text),
             AuditColumns.Custom("colStatus", "CoL status", AuditColumnType.Text,
-                "What the Catalogue of Life calls the closest name: an accepted name, or a synonym of some other accepted name."),
+                "How the Catalogue of Life treats the closest name: accepted (including provisionally accepted), synonym (including ambiguous synonym; the CoL accepted name column gives its accepted name when CoL records one), or other (any other CoL status, such as misapplied)."),
             AuditColumns.Custom("colSynonymOf", "CoL accepted name", AuditColumnType.Text,
                 "When the closest name is a CoL synonym, the accepted name CoL points it to."),
             AuditColumns.Custom("iucnSynonym", "IUCN lists closest name as synonym of", AuditColumnType.Text,
-                "The IUCN taxon that has the closest CoL name in its synonym list. If it is the same as the IUCN name in this row, both catalogues already record the pair. \"not listed\": no IUCN taxon has it as a synonym. Blank: no IUCN synonym data was available for this build."),
+                "Other IUCN taxa whose synonym lists include the closest CoL name. \"not listed\": no IUCN taxon lists that name as a synonym. Blank: no IUCN synonym lists were available when this site was generated."),
             ColYearColumn(),
             AuditColumns.ColLink(),
         }).Concat(SpeciesTail()).ToList();
@@ -464,15 +464,15 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
             ColYearColumn(),
             AuditColumns.ColLink(),
             AuditColumns.Custom("iucnSynonym", "IUCN lists CoL name as synonym of", AuditColumnType.Text,
-                "The IUCN taxon that has the CoL accepted name in its synonym list. \"not listed\": no IUCN taxon has it as a synonym. Blank: no IUCN synonym data was available for this build."),
+                "Other IUCN taxa whose synonym lists include the CoL accepted name. \"not listed\": no IUCN taxon lists that name as a synonym, or CoL gives no accepted name. Blank: no IUCN synonym lists were available when this site was generated."),
             NameInUseColumn(),
         }).Concat(SpeciesTail()).ToList();
 
     private const string NameInUseIntro =
-        "The Name used on Wikidata and Wikipedia column says which of the two names those sources use for the taxon: the CoL name, the IUCN name, both (usually one redirecting to the other), or neither. Neither source is an authority, but each is a third party that chose one of the two names. Blank means the taxon has no Wikidata item and no English Wikipedia article, or the check did not run.";
+        "The Name used on Wikidata and Wikipedia column compares the IUCN name and the CoL name with the names on the taxon's Wikidata item and English Wikipedia article, taken together. \"CoL name\" means only the CoL name is recorded there, \"IUCN name\" only the IUCN name, \"both\" both names, and \"neither\" that the taxon has an item or article but neither name is recorded there. A blank cell means no Wikidata item gives the taxon's IUCN taxon ID and no English Wikipedia article is matched to the taxon, or the lookup was not run. Wikidata and Wikipedia are not taxonomic authorities; the column shows which name these two sources use.";
 
     private static AuditColumn NameInUseColumn() => AuditColumns.Custom("nameInUse", "Name used on Wikidata and Wikipedia", AuditColumnType.Text,
-        "Which of the two names Wikidata and English Wikipedia use for this taxon: CoL name, IUCN name, both, or neither. Blank when the taxon is in neither source.");
+        "Which names the taxon's Wikidata item and English Wikipedia article record: \"CoL name\" or \"IUCN name\" (only that one), \"both\", or \"neither\". Blank: no Wikidata item gives the taxon's IUCN taxon ID and no article is matched to it, or the lookup was not run.");
 
     private static int NameInUseOrder(string? value) => value switch {
         "CoL name" => 0,
@@ -498,7 +498,7 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
         rows.Add(new[] { "Not on Wikidata or Wikipedia", (counts.TryGetValue("", out var blank) ? blank : 0).ToString("N0") });
         return new AuditSummaryTable {
             Title = "Name used on Wikidata and Wikipedia",
-            Note = "Which of the two names each third-party source uses for the taxon. \"Both\" is usually one name redirecting to the other.",
+            Note = "Number of taxa on this page with each value in the Name used on Wikidata and Wikipedia column.",
             Headers = new[] { "Name in use", "Taxa" }, Rows = rows, NumericColumns = new[] { 1 },
         };
     }
@@ -547,7 +547,7 @@ internal sealed class ColCrosscheckProducer : IAuditReportSetProducer {
     private static IReadOnlyList<AuditColumn> PlacementColumns() => new[] {
         AuditColumns.ScientificName("IUCN name"),
         AuditColumns.Rank(),
-        AuditColumns.Field("Rank compared"),
+        AuditColumns.Field("Parent rank"),
         AuditColumns.CurrentValue("IUCN placement", AuditColumnType.Text),
         AuditColumns.SuggestedValue("CoL placement", AuditColumnType.Text),
         AuditColumns.ColLink(),

@@ -39,7 +39,7 @@ public static partial class SiteText {
     public const string ExamplesLabel = "Examples:";
     public const string WhatHeading = "On each taxon page:";
     public const string What1 = "The category, criteria and population trend of the latest global assessment";
-    public const string What2 = "{{cite iucn}}, {{IUCN status}} and taxobox wikitext to copy into Wikipedia";
+    public const string What2 = "On the Citations tab: {{cite iucn}}, {{IUCN status}} and taxobox wikitext to copy into Wikipedia, and QuickStatements commands for Wikidata";
     public const string What3 = "Earlier and regional assessments, names, and links to Wikipedia, Wikidata and the Catalogue of Life";
 
     public static string DatasetSummary(string version, long globalTaxa, long assessments) =>
@@ -284,7 +284,7 @@ public static partial class SiteText {
 
     /// About page, Version cell of Wikidata and English Wikipedia: their data comes from caches
     /// downloaded over time, so the date is the latest it can be, the day the database was built.
-    public static string CachedUpTo(string date) => $"Downloaded on various dates up to {date}";
+    public static string CachedUpTo(string date) => $"Downloaded on various dates before this site's database was built on {date}";
 
     /// About page, Version cell of Crossref: `iucn resolve-dois` checks each assessment's DOI on its
     /// own date, so the date is the newest check.

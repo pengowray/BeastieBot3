@@ -87,13 +87,13 @@ internal static class IucnDataCleanupAnalyzer {
 
         string detail;
         if (string.Equals(normalizedAssess, normalizedTaxonomy, StringComparison.Ordinal)) {
-            detail = "Values differ only by whitespace; normalize both fields to the shared value.";
+            detail = "The scientificName values in the assessments file and the taxonomy file differ only in whitespace; the suggested value is the same for both.";
             if (fields.Count == 0) {
                 fields.Add(new DataCleanupFieldSuggestion("scientificName", row.ScientificNameAssessments, normalizedAssess));
                 fields.Add(new DataCleanupFieldSuggestion("scientificName:1", row.ScientificNameTaxonomy, normalizedAssess));
             }
         } else {
-            detail = "Values differ beyond whitespace normalization; manual review recommended.";
+            detail = "The scientificName values in the assessments file and the taxonomy file differ in more than whitespace, so a person needs to compare them.";
             if (fields.Count == 0) {
                 fields.Add(new DataCleanupFieldSuggestion("scientificName", row.ScientificNameAssessments, normalizedAssess));
                 fields.Add(new DataCleanupFieldSuggestion("scientificName:1", row.ScientificNameTaxonomy, normalizedTaxonomy));
@@ -124,7 +124,7 @@ internal static class IucnDataCleanupAnalyzer {
             return;
         }
 
-        var detail = $"Remove infrarank marker '{firstToken}' from infraName; markers belong in the scientific name fields.";
+        var detail = $"infraName begins with the rank marker '{firstToken}', which the suggested value leaves out.";
         var field = new DataCleanupFieldSuggestion("infraName", row.InfraName, suggestedValue);
         result.AddIssue(DataCleanupIssueKind.InfraNameMarkerPrefix, row, detail, new[] { field });
     }
@@ -157,15 +157,15 @@ internal static class IucnDataCleanupAnalyzer {
         var reasons = new List<string>();
 
         if (!string.Equals(value, value.Trim(), StringComparison.Ordinal)) {
-            reasons.Add("trim leading/trailing spaces");
+            reasons.Add("spaces at the start or end removed");
         }
 
         if (ContainsSpecialWhitespace(value)) {
-            reasons.Add("replace non-breaking or tab characters with spaces");
+            reasons.Add("non-breaking spaces, tabs or line breaks replaced by ordinary spaces");
         }
 
         if (HasRepeatedWhitespace(value)) {
-            reasons.Add("collapse repeated whitespace");
+            reasons.Add("repeated spaces reduced to one");
         }
 
         if (reasons.Count == 0) {
@@ -173,6 +173,7 @@ internal static class IucnDataCleanupAnalyzer {
         }
 
         var detail = string.Join("; ", reasons);
+        detail = char.ToUpperInvariant(detail[0]) + detail[1..];
         return new StringCleanupSuggestion(normalized, detail);
     }
 

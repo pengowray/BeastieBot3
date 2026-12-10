@@ -134,12 +134,12 @@ public static class FlowCatalogue {
                     OutputSourceIds = new[] { "iucn-main" },
                     Probe = FlowStepProbes.IucnCsvImport,
                     Group = "1 · From the CSV release",
-                    Note = "One run imports every zip below [Datasets] IUCN_CVS_dir, so both downloads go in together. When those zips are a newer release than the configured database holds, the import creates a new file for them (IUCN_2026-1.sqlite, alongside the old one) and prints the paths.ini line to change; the previous release is never overwritten unless you ask for that with --force --replace-release. Zips already imported are skipped on a re-run. Afterwards the Data sources tab shows the row counts, which you can compare against the result counts iucnredlist.org showed for each search.",
+                    Note = "One run imports every zip below [Datasets] IUCN_CVS_dir, so both downloads go in together. When those zips are a different release from the one the configured database holds, the import creates a new file for them beside the old one, named IUCN_<version>.sqlite (for example IUCN_2026-2.sqlite), and prints the paths.ini line to change; the configured database is replaced only by a run with --force --replace-release. Zips already imported are skipped on a re-run. Afterwards the Data sources page shows the row counts, which you can compare against the result counts iucnredlist.org showed for each search.",
                 },
                 new FlowStep {
                     Id = "csv-repoint",
                     Title = "Point paths.ini at the new database & restart serve (manual)",
-                    Description = "This step is needed when `iucn import` wrote the new release to a new file, such as IUCN_2026-1.sqlite. Open paths.ini in a text editor, set [Datastore] IUCN_sqlite_from_cvs to that file, and restart serve. Until then, every other command and every page of this web UI read the old database.",
+                    Description = "This step is needed when `iucn import` wrote the new release to a new file, named IUCN_<version>.sqlite (for example IUCN_2026-2.sqlite). Open paths.ini in a text editor, set [Datastore] IUCN_sqlite_from_cvs to that file, and restart serve. Until then, every other command and every page of this web UI read the old database.",
                     Commands = Array.Empty<string>(),
                     InputSourceIds = new[] { "iucn-main" },
                     Optional = true,
@@ -175,7 +175,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "api-cache-species",
                     Title = "Download species listed in the CSV release",
-                    Description = "Download /api/v4 taxa + assessment payloads for the species present in the imported CSV. The quickest way to seed the API cache once the CSV is imported.",
+                    Description = "Download the taxon record and the assessments of every species in the IUCN Red List database from the IUCN API (v4) into the IUCN API cache. Run this step first when the IUCN API cache is empty.",
                     Commands = new[] { "iucn api cache-all" },
                     Probe = FlowStepProbes.IucnApiTaxa,
                     InputSourceIds = new[] { "iucn-main" },
@@ -195,7 +195,7 @@ public static class FlowCatalogue {
                     Optional = true,
                     Section = FlowSection.StepByStep,
                     Group = "From the IUCN API",
-                    Note = "Slower (pages ~800–1000 families on the live API). Use --dry-run to preview, --family Felidae,Canidae to target. Newly-discovered taxa still need their assessments downloaded — the next step's cache-assessments covers them.",
+                    Note = "The command asks the IUCN API for the taxa of every family, one family at a time. It downloads taxon records only: the assessments of the taxa it finds are downloaded by `iucn api cache-assessments` (a button on each of the next two steps) or by the next run of `iucn api cache-all`. Under Options, --dry-run lists the taxa that are not in the IUCN API cache and downloads nothing, and --family Felidae,Canidae scans only the families listed.",
                 },
                 new FlowStep {
                     Id = "api-infraranks-cached",
@@ -250,21 +250,21 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "api-project-view",
                     Title = "Project the API cache for list/chart generation",
-                    Description = "Re-shape the latest cached assessments into the same CSV-compatible relational view the CSV import produces, so list/chart generation can read the API dataset via --dataset api.",
+                    Description = "`iucn api project-view` builds the IUCN API projection, a separate database, from the latest assessment of each taxon in the IUCN API cache. The projection has the same tables and view as the IUCN Red List database, so `wikipedia generate-lists` and `wikipedia generate-charts` can read it when run with `--dataset api`.",
                     Commands = new[] { "iucn api project-view" },
                     Probe = FlowStepProbes.IucnApiProjection,
                     InputSourceIds = new[] { "iucn-api-cache" },
                     OutputSourceIds = new[] { "iucn-api-projected" },
                     Section = FlowSection.StepByStep,
                     Group = "From the IUCN API",
-                    Note = "Run last — after cache-all, discover-by-family, cache-infraranks and cache-assessments — so it isn't partial: project-view exits non-zero and flags the projection partial if any taxon's latest assessment isn't downloaded yet (pass --allow-partial to accept). Then generate with --dataset api.",
+                    Note = "Run this step after the download commands have finished (`iucn api cache-all`, `iucn api discover-by-family`, `iucn api cache-infraranks`, `iucn api cache-assessments`); `iucn api cache-all --full` runs it as its last phase. When the latest assessment of any taxon is not downloaded yet, the projection is partial: the command still writes it, without those taxa, but the job shows as failed (exit code 2) unless --allow-partial is ticked under Options. Afterwards, `wikipedia generate-lists --dataset api` and `wikipedia generate-charts --dataset api` read the projection.",
                 },
 
                 // ===== 3 · Compare CSV vs API =====
                 new FlowStep {
                     Id = "compare-datasets",
                     Title = "Compare CSV vs API",
-                    Description = "Check that the two datasets agree before choosing which to generate from. The Data sources page shows a side-by-side card (version, totals, per-category, coverage); the count-scopes audit diffs them on the command line.",
+                    Description = "Check that the two datasets agree before choosing which one the Wikipedia lists and charts are generated from (they read the CSV dataset unless run with `--dataset api`). The card \"IUCN dataset comparison — CSV vs API\" on the Data sources page shows the two side by side (release version, totals, counts per category, coverage), and `iucn count-scopes --compare` writes a report with the counts of each taxa group in both datasets.",
                     Commands = new[] { "iucn count-scopes --compare" },
                     InputSourceIds = new[] { "iucn-main", "iucn-api-projected" },
                     Optional = true,
@@ -340,7 +340,7 @@ public static class FlowCatalogue {
                     OutputSourceIds = new[] { "common-names" },
                     Group = "2 · Refresh derived data",
                     Probe = FlowStepProbes.ColRebuildNames,
-                    Note = "Imports the new release's English vernacular names and scientific-name synonyms from Catalogue of Life into the Common names store. It downloads nothing and is safe to run twice. By default it only adds and updates: names this release dropped stay in the store, and the old release's Catalogue of Life ids stay attached to their species. Catalogue of Life reissues those ids between releases, so a leftover id can attach one of the new names to the wrong species. To avoid that, run it with --replace (the second command button below): that deletes the Catalogue of Life names, synonyms and ids already in the store before importing, leaving the store matching this release exactly. Names from IUCN, Wikidata and Wikipedia are kept either way. `common-names init` is only needed when the Common names store does not exist yet; it seeds species from IUCN and caps.txt and never reads Catalogue of Life.",
+                    Note = "Imports the new release's English vernacular names and scientific-name synonyms from Catalogue of Life into the Common names store. It downloads nothing and is safe to run twice. By default it only adds and updates: names this release dropped stay in the store, and the old release's Catalogue of Life ids stay attached to their species. Catalogue of Life reissues those ids between releases, so a leftover id can attach one of the new names to the wrong species. To avoid that, run it with --replace (the second command button below): that deletes the Catalogue of Life names, synonyms and ids already in the store before importing, leaving the store matching this release exactly. Names from IUCN, Wikidata and Wikipedia are kept either way. `common-names init` is not needed after a CoL update: it adds the taxa of the IUCN Red List database and the capitalization rules from caps.txt to the Common names store, and does not read Catalogue of Life.",
                 },
                 new FlowStep {
                     Id = "redlist-audit",
@@ -351,7 +351,7 @@ public static class FlowCatalogue {
                     OutputSourceIds = new[] { "reports" },
                     Group = "2 · Refresh derived data",
                     Probe = FlowStepProbes.ColRebuildAudit,
-                    Note = "`redlist audit-site` builds its 'Catalogue of Life crosscheck' pages from the CoL database that COL_sqlite points at, so run it after the repoint; `iucn report-col-crosscheck` is not needed first. The site is written to <reports_dir>/redlist-audit-2026/ (open index.html) and names the CoL release it used under 'Catalogue of Life reference'. A run with --limit is written to <reports_dir>/redlist-audit-2026-limited/ instead, and does not mark this step as done. If COL_sqlite points at a missing file or a database with no nameusage table, the site is built without those pages, the job still succeeds, and its output says 'skipped col-crosscheck'. The 'Catalogue of Life crosscheck' pages from the earlier run are then removed from the folder.",
+                    Note = "`redlist audit-site` builds its 'Catalogue of Life crosscheck' pages from the CoL database that COL_sqlite points at, so run it after the repoint; `iucn report-col-crosscheck` is not needed first. The site is written to <reports_dir>/redlist-audit-2026/ (open index.html) and names the CoL release it used under 'Catalogue of Life reference'. A run with --limit is written to <reports_dir>/redlist-audit-2026-limited/ instead, and does not mark this step as done. If COL_sqlite points at a missing file or a database with no nameusage table, `redlist audit-site` skips the 'Catalogue of Life crosscheck' pages, the job still succeeds, and its output says 'skipped col-crosscheck'. The crosscheck pages from the earlier run then stay in the folder and still show the previous CoL release, and the output has a line that starts 'Kept N files from an earlier run'. To replace them, correct COL_sqlite in paths.ini, restart serve and run `redlist audit-site` again.",
                 },
                 new FlowStep {
                     Id = "iucn-crosscheck",
@@ -405,7 +405,7 @@ public static class FlowCatalogue {
                     Optional = true,
                     Group = "4 · Regenerate outputs",
                     Probe = FlowStepProbes.ColPlacement,
-                    Note = "When the CoL placement is missing or out of date, `wikipedia generate-lists` builds it before generating, so run this step only if you want to read the report before regenerating the lists. The report lists, for each IUCN class and order, the CoL groups placed under it with their species counts, and the CoL groups that were not placed, with the reason for each. The placement is saved in a .placement.sqlite file next to the CoL database (about 45 MB). The first build after a CoL update takes about 2 minutes, because it matches every IUCN species (about 176,000) to CoL; later builds reuse those matches and take about 5 seconds.",
+                    Note = "When the CoL placement is missing or out of date, `wikipedia generate-lists` builds it before generating, so run this step only if you want to read the report before regenerating the lists. The report lists, for each IUCN class and order, the CoL groups placed under it with their species counts, and the CoL groups that were not placed, with the reason for each. The placement is saved in a .placement.sqlite file next to the CoL database (65 MB in December 2026), with a placement for each IUCN database it was built from. The first build after a CoL update takes about 2 minutes, because it matches every IUCN global species (180,090 in release 2026-2) to CoL; later builds reuse those matches and take about 5 seconds.",
                 },
                 new FlowStep {
                     Id = "generate-lists",
@@ -426,7 +426,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "coverage-check",
                     Title = "Check Wikidata coverage",
-                    Description = "Read-only summary of how many IUCN taxa now have a matching Wikidata entity (reads CoL live).",
+                    Description = "Read-only count of the IUCN taxa matched to a Wikidata item, including matches through the synonyms in the Catalogue of Life database that COL_sqlite points at when the step runs.",
                     Commands = new[] { "wikidata report-coverage" },
                     InputSourceIds = new[] { "iucn-main", "wikidata-cache" },
                     Optional = true,
@@ -437,7 +437,7 @@ public static class FlowCatalogue {
                     Id = "cleanup-orphans",
                     Probe = FlowStepProbes.ColCleanup,
                     Title = "Delete old CoL leftovers (manual)",
-                    Description = "Delete the previous CoL release's database and .placement.sqlite file, and every .enrich-cache.sqlite file, to free about 13 GB.",
+                    Description = "Delete the databases (about 13 to 15 GB each) and .placement.sqlite files of earlier CoL releases, and every .enrich-cache.sqlite file.",
                     Commands = Array.Empty<string>(),
                     InputSourceIds = new[] { "col-sqlite" },
                     Optional = true,
@@ -478,7 +478,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "iucn-import",
                     Title = "Import IUCN Red List CSVs",
-                    Description = "Load the IUCN CSV release into the local SQLite store. The base dataset every other step joins against.",
+                    Description = "`iucn import` imports the downloaded zips of the IUCN CSV release into the IUCN Red List database, which the steps in groups 2 to 4 read.",
                     Commands = new[] { "iucn import" },
                     InputSourceIds = new[] { "iucn-csv-input" },
                     OutputSourceIds = new[] { "iucn-main" },
@@ -489,7 +489,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "col-import",
                     Title = "Import Catalogue of Life",
-                    Description = "Import COL ColDP archives for cross-check and taxonomy enrichment. Optional but improves list quality.",
+                    Description = "`col import` imports the ColDP zip of a Catalogue of Life release into the Catalogue of Life database. The lists then get CoL groups between IUCN's ranks (suborders, subfamilies, tribes) as section headings, the Common names store gets CoL common names and synonyms, and the Wikidata and Wikipedia searches also try CoL synonyms. Without it, the lists have IUCN's ranks only.",
                     Commands = new[] { "col import" },
                     InputSourceIds = new[] { "col-input" },
                     OutputSourceIds = new[] { "col-sqlite" },
@@ -567,7 +567,7 @@ public static class FlowCatalogue {
                     Probe = FlowStepProbes.WikipediaMatch,
                     Section = FlowSection.StepByStep,
                     Group = "Wikipedia",
-                    Note = "Match, download, match again. The first run picks candidate titles and queues them without making any network calls; the download step below fetches them; the second run reads the fetched pages and settles the matches. Taxa already matched are left alone unless you pass --reprocess-matched. Candidates come from Wikidata site links, IUCN and Catalogue of Life synonyms, scientific names in cached taxoboxes, and redirects.",
+                    Note = "Match, download, match again. The first run picks candidate titles and queues them without making any network calls; \"Download the pages taxa are waiting on\" (two steps below) downloads them; the second run, that step's second button, reads the downloaded pages and records each taxon's matched article, or that it has no article. Taxa already matched are left alone unless you pass --reprocess-matched. Candidates come from Wikidata site links, IUCN and Catalogue of Life synonyms, scientific names in cached taxoboxes, and redirects.",
                 },
                 new FlowStep {
                     Id = "wikipedia-titles-dump",
@@ -580,7 +580,7 @@ public static class FlowCatalogue {
                     Probe = FlowStepProbes.WikipediaTitlesDump,
                     Section = FlowSection.StepByStep,
                     Group = "Wikipedia",
-                    Note = "One download (about 90 MB) instead of one API call per queued title. A queued title absent from the list is almost certainly a redlink, so the download steps below can take the real pages first: add --exists-first to fetch-pages. The list is titles only — it says a page exists, not what it holds, and it includes redirects — so it changes no matches and downloads no pages. Re-running checks for a newer dump and re-imports only when there is one; an interrupted download resumes where it stopped.",
+                    Note = "One download (about 90 MB) instead of one API call per queued title. A queued title that is not in the list almost certainly has no page on Wikipedia, so with the dump imported, `wikipedia fetch-pages --exists-first` downloads the queued titles that are in the list first and the others last. The list has titles only (redirects included) and no page text, so importing it changes no matches and downloads no pages. Re-running checks for a newer dump and re-imports only when there is one; an interrupted download resumes where it stopped.",
                 },
                 new FlowStep {
                     Id = "wikipedia-fetch-awaited",
@@ -645,7 +645,7 @@ public static class FlowCatalogue {
                     OutputSourceIds = new[] { "common-names" },
                     Optional = true,
                     Group = "3 \u00b7 Common names",
-                    Note = "Only needed when you've edited rules/caps.txt since the last full \"Aggregate common names\" run — `--skip-taxa` reimports just the caps rules (fast, idempotent), because the generator reads them from the common-names DB, not the file. The other rule files — taxon-rules.yml, rules/rules-list.txt, and the list/preset/group YAML — are read directly at generation time, so they need no import: edit them and re-run Generate.",
+                    Note = "Needed only when rules/caps.txt was edited after `common-names init` last ran (the first button of \"Aggregate common names\"), because `wikipedia generate-lists` reads the capitalization rules from the Common names store, not from the file. `common-names init --skip-taxa` imports only the capitalization rules, takes a few seconds, and is safe to run again. The other rule files (taxon-rules.yml, rules/rules-list.txt, wikipedia-lists.yml, list-presets.yml, taxa-groups.yml) are read from disk each time `wikipedia generate-lists` runs: after editing one, run \"Generate Wikipedia lists + charts\" again.",
                 },
                 new FlowStep {
                     Id = "generate",
@@ -655,7 +655,7 @@ public static class FlowCatalogue {
                     InputSourceIds = new[] { "iucn-main", "wikipedia-cache", "common-names", "col-sqlite" },
                     OutputSourceIds = Array.Empty<string>(),
                     Group = "4 \u00b7 Generate",
-                    Note = "Uses rules/wikipedia-lists.yml, rules/chart-groups.yml, rules/rules-list.txt, and templates under rules/wikipedia/templates/. These (and taxon-rules.yml) are read fresh each run — no import step. Edited caps.txt? Run \"Refresh capitalization rules\" above first. Common names come from the Common names store. When two or more taxa of the same kingdom in the store have the same common name, `wikipedia generate-lists` uses the name for at most one of those taxa: the taxon that has the name from the highest-priority source. The sources, highest priority first, are Wikipedia article title, IUCN main name, Wikipedia taxobox, Wikidata label, other IUCN names, other Wikidata names and Catalogue of Life. When two or more taxa have the name as their IUCN main name, a taxon that also has it from its Wikipedia taxobox takes priority, and after that a taxon that also has it as its Wikidata label. When one Wikipedia article covers two or more of the taxa (for example a species that IUCN has split), the article title does not decide between them: the one that has the name as its IUCN main name takes priority. If two or more taxa still have equal priority, the name is skipped for all of them, except that a species takes priority over its own subspecies, varieties and subpopulations. Each of the other taxa that have the name is shown with its next common name, or with only its scientific name if all of its common names are skipped. The lists try each taxon's own common names in a different order: Wikipedia article title, Wikipedia taxobox, Wikidata label, IUCN main name, other IUCN names, other Wikidata names, Catalogue of Life. The lists also use that order to decide which taxon the name is used for when the only taxa that have the name are a species and its own subspecies, varieties and subpopulations. In that case, if the species and one of its subspecies, varieties or subpopulations have equal priority, the name is used for the species. A common name set for a taxon in rules/rules-list.txt is always used. `wikipedia generate-lists` works out these ambiguous names each time it runs, and \"List ambiguous common names\" in group 3 writes the ambiguous names to a report that shows which taxon each name is used for.",
+                    Note = "The rule files (rules/wikipedia-lists.yml, rules/chart-groups.yml, rules/rules-list.txt, taxon-rules.yml) and the templates under rules/wikipedia/templates/ are read from disk on every run, so an edit to them takes effect on the next run. After editing rules/caps.txt, run \"Refresh capitalization rules (after editing caps.txt)\" first. Common names come from the Common names store. When two or more taxa of the same kingdom in the store have the same common name, `wikipedia generate-lists` uses the name for at most one of those taxa: the taxon that has the name from the highest-priority source. The sources, highest priority first, are Wikipedia article title, IUCN main name, Wikipedia taxobox, Wikidata label, other IUCN names, other Wikidata names and Catalogue of Life. When two or more taxa have the name as their IUCN main name, a taxon that also has it from its Wikipedia taxobox takes priority, and after that a taxon that also has it as its Wikidata label. When one Wikipedia article covers two or more of the taxa (for example a species that IUCN has split), the article title does not decide between them: the one that has the name as its IUCN main name takes priority. If two or more taxa still have equal priority, the name is skipped for all of them, except that a species takes priority over its own subspecies, varieties and subpopulations. Each of the other taxa that have the name is shown with its next common name, or with only its scientific name if all of its common names are skipped. The lists try each taxon's own common names in a different order: Wikipedia article title, Wikipedia taxobox, Wikidata label, IUCN main name, other IUCN names, other Wikidata names, Catalogue of Life. The lists also use that order to decide which taxon the name is used for when the only taxa that have the name are a species and its own subspecies, varieties and subpopulations. In that case, if the species and one of its subspecies, varieties or subpopulations have equal priority, the name is used for the species. A common name set for a taxon in rules/rules-list.txt is always used. `wikipedia generate-lists` works out these ambiguous names each time it runs, and \"List ambiguous common names\" in group 3 writes the ambiguous names to a report that shows which taxon each name is used for.",
                     OutputPatterns = new[] {
                         new FlowOutputPattern { Root = "wikipedia-output", Pattern = "*.wikitext", Label = "Lists" },
                         new FlowOutputPattern { Root = "wikipedia-output", Pattern = "*.tab",      Label = "Chart data" },
@@ -673,7 +673,7 @@ public static class FlowCatalogue {
                     OutputSourceIds = new[] { "wikipedia-cache", "wikidata-cache" },
                     Section = FlowSection.Maintenance,
                     Probe = FlowStepProbes.WikiRetryFailed,
-                    Note = "A failed download is retried after everything never tried, so with a queue this size an ordinary fetch would not reach one for days. --failed-only goes straight to them, in both caches. A page recorded as missing is a different thing: English Wikipedia has no article under that title, and re-running will not change that.",
+                    Note = "Without --failed-only, `wikipedia fetch-pages` retries failed downloads only after every queued title that was never tried, and the Wikipedia titles queue can hold hundreds of thousands of titles, so an ordinary run takes days to reach the failed downloads. With --failed-only, a run retries only the failed downloads: the first button in the Wikipedia cache, the second in the Wikidata cache. A page recorded as missing is a different thing: English Wikipedia has no article under that title, and re-running will not change that.",
                 },
                 new FlowStep {
                     Id = "wikipedia-prune-queue",
@@ -715,7 +715,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "wikidata-reset",
                     Title = "Reset Wikidata cache",
-                    Description = "Delete every downloaded Wikidata entity payload while keeping the seed queue intact. Use only if you want to redo entity downloads from scratch.",
+                    Description = "Delete all downloaded item data in the Wikidata cache and everything extracted from it: the P627 ids, the P141 statuses, the taxon names and the name index. The Wikidata download queue and the links between taxa and items made by `wikidata backfill-iucn` are kept. Downloading every item again with `wikidata cache-entities` takes days.",
                     Commands = new[] { "wikidata reset-cache" },
                     InputSourceIds = Array.Empty<string>(),
                     OutputSourceIds = new[] { "wikidata-cache" },
@@ -748,7 +748,7 @@ public static class FlowCatalogue {
         new FlowDefinition {
             Id = "sprat-australia",
             Title = "Australian threatened-species lists (SPRAT)",
-            Description = "Import the Australian Government's SPRAT (Species Profile and Threats Database) report and generate \"List of rare and threatened <group> of Australia\" wikitext pages. Membership spans the EPBC Act, the IUCN Red List, and the eight state/territory acts, and every entry shows its status under each system. A self-contained pipeline — it does not need the IUCN import.",
+            Description = "Import the Australian Government's SPRAT (Species Profile and Threats Database) report and generate \"List of rare and threatened <group> of Australia\" wikitext pages. A taxon in the SPRAT report is in a list when SPRAT gives it a Critically Endangered, Endangered, Vulnerable, Near Threatened or Rare status under the EPBC Act, the IUCN Red List or one of the eight state and territory acts, and each entry shows its status under every one of those systems. The SPRAT report has its own IUCN status column, so this workflow does not need the IUCN import.",
             Steps = new[] {
                 new FlowStep {
                     Id = "sprat-download",
@@ -830,7 +830,7 @@ public static class FlowCatalogue {
                     OutputSourceIds = new[] { "wikidata-cache" },
                     Probe = WikidataIucnProbes.ItemsFresh,
                     Group = "1 · Local data",
-                    Note = "This step's status line comes from the last dry run (3 · Dry run), because only a dry run reads the linked items, and a dry run with --limit reads only some of them. The line stays empty until the first dry run. Each edit is sent with the item revision it was planned on, and Wikidata refuses the edit if the item has changed since.",
+                    Note = "This step's status line comes from the last dry run (3 · Dry run), because only a dry run reads the linked items, and a dry run with --limit reads only some of them. The line stays empty until the first dry run. Once sending edits is built, each edit will be sent with the item revision it was planned on, and Wikidata refuses an edit when the item has changed since that revision.",
                 },
                 new FlowStep {
                     Id = "wikidata-assessment-items",
@@ -866,11 +866,11 @@ public static class FlowCatalogue {
                     Note = "Once the item exists, put its Q-id in edition_item in rules/wikidata/iucn-status.yml and run the dry run again.",
                     GuideTitle = "Statements to copy from the 2025.2 item (Q136547248)",
                     GuideSteps = new[] {
-                        "label and title (P1476): The IUCN Red List of Threatened Species 2026.1",
+                        "label and title (P1476): The IUCN Red List of Threatened Species, then the release written with a dot (for example 2026.1)",
                         "instance of (P31): version, edition or translation (Q3331189)",
                         "edition or translation of (P629): IUCN Red List (Q32059)",
                         "publication date (P577): the release date",
-                        "follows (P155): Q136547248, and add followed by (P156) = the new item to Q136547248",
+                        "follows (P155): the item of the release before (Q136547248 for 2026.1), and add followed by (P156) = the new item to that earlier item",
                         "language of work or name (P407): English (Q1860)",
                     },
                 },
@@ -981,12 +981,12 @@ public static class FlowCatalogue {
                     InputSourceIds = new[] { "wikidata-cache" },
                     OutputSourceIds = new[] { "wikidata-cache" },
                     Group = "1 · Inputs",
-                    Note = "Run it after updating the caches. Until it runs again, the site offers a create batch for an assessment whose item someone has added since. It only reads from Wikidata.",
+                    Note = "Run it after updating the caches. If someone creates an assessment's item on Wikidata after this step last ran, the site still offers QuickStatements commands that create an item for that assessment, which would make a duplicate, until this step and then `site build-db` run again. It only reads from Wikidata.",
                 },
                 new FlowStep {
                     Id = "site-wikidata-synonyms",
                     Title = "Download the Wikidata synonym items",
-                    Description = "The site lists the scientific names of the items that taxon items name as taxon synonym (P1420). wikidata queue-synonyms queues the synonym items that are not in the Wikidata cache, and wikidata cache-entities downloads them.",
+                    Description = "The values of a taxon item's taxon synonym (P1420) statements are other items, the synonym items, and the site lists the scientific names of those items. `wikidata queue-synonyms` queues the synonym items that are not in the Wikidata cache, and `wikidata cache-entities` downloads them.",
                     Commands = new[] { "wikidata queue-synonyms", "wikidata cache-entities" },
                     InputSourceIds = new[] { "wikidata-cache" },
                     OutputSourceIds = new[] { "wikidata-cache" },
@@ -996,7 +996,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "site-wikidata-sweep",
                     Title = "Download the Wikidata taxon list",
-                    Description = "The group pages' lists can include species that are on Wikidata but not on the IUCN Red List. wikidata sweep-taxa downloads the taxon name, rank, parent taxon, Catalogue of Life ID, IUCN taxon ID, English Wikipedia article and English label of every Wikidata taxon item (about 4 million) from the QLever Wikidata endpoint into the Wikidata cache.",
+                    Description = "The group pages' lists can include species that are on Wikidata but not on the IUCN Red List. `wikidata sweep-taxa` downloads the taxon name, rank, parent taxon, Catalogue of Life ID, IUCN taxon ID, English Wikipedia article and English label of every Wikidata taxon item (about 4 million) from the QLever Wikidata endpoint into the Wikidata cache.",
                     Commands = new[] { "wikidata sweep-taxa --refresh-days 30" },
                     OutputSourceIds = new[] { "wikidata-cache" },
                     Probe = PublicSiteProbes.WikidataSweep,
@@ -1042,7 +1042,7 @@ public static class FlowCatalogue {
                     OutputSourceIds = new[] { "gbif-backbone" },
                     Probe = PublicSiteProbes.GbifBackbone,
                     Group = "2 · Build the site database",
-                    Note = "The download is about 930 MB. GBIF has not changed the file since 28 August 2023: the command first asks the server for the file's date and size, and downloads nothing when the newest zip in the folder has both. `--force` under Options downloads it again anyway.",
+                    Note = "The download is about 930 MB. GBIF has not changed the file since 28 August 2023 (checked November 2026). Before downloading, the command asks the server for the file's date and size, and downloads nothing when the newest zip in the folder has the same date and the same size. `--force` under Options downloads it again anyway.",
                 },
                 new FlowStep {
                     Id = "site-resolve-dois",
@@ -1071,7 +1071,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "site-classifications",
                     Title = "Download the classifications of English Wikipedia and Wikispecies",
-                    Description = "For the species page's comparison of ranks. `wikipedia fetch-taxonomy-templates` downloads the taxonomy templates (Template:Taxonomy/Felis) that the taxoboxes of downloaded articles start from, and every template above them, into the Wikipedia cache. `wikispecies fetch` downloads the Wikispecies page of each IUCN taxon and the taxonavigation templates above it into the Wikispecies cache (Datastore:wikispecies_cache_sqlite, else wikispecies_cache.sqlite in the datastore folder).",
+                    Description = "These classifications are columns of the \"Classification\" table on the species page, which compares the taxon's classification in each source. `wikipedia fetch-taxonomy-templates` downloads the taxonomy templates (Template:Taxonomy/Felis) that the taxoboxes of downloaded articles start from, and every template above them, into the Wikipedia cache. `wikispecies fetch` downloads the Wikispecies page of each IUCN taxon and the taxonavigation templates above it into the Wikispecies cache (Datastore:wikispecies_cache_sqlite, else wikispecies_cache.sqlite in the datastore folder).",
                     Commands = new[] { "wikipedia fetch-taxonomy-templates", "wikispecies fetch", "wikispecies fetch --status" },
                     InputSourceIds = new[] { "iucn-main" },
                     OutputSourceIds = new[] { "wikipedia-cache", "wikispecies-cache" },
@@ -1081,7 +1081,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "site-other-classifications",
                     Title = "Download the classifications of checklists and other databases",
-                    Description = "For the species page's comparison of ranks. `checklists import` stores the groups above each species of the Mammal Diversity Database, the Reptile Database and AmphibiaWeb in the checklists store (with their names and subspecies). `classifications import` downloads AviList, the IOC World Bird List (15.2, the last version), ITIS, Plants of the World Online and WoRMS (the last four from ChecklistBank) into the classifications store (Datastore:classifications_sqlite, else classifications.sqlite in the datastore folder).",
+                    Description = "These classifications are columns of the \"Classification\" table on the species page, which compares the taxon's classification in each source. `checklists import` stores the groups above each species of the Mammal Diversity Database, the Reptile Database and AmphibiaWeb in the checklists store (with their names and subspecies). `classifications import` downloads AviList, the IOC World Bird List (15.2, the last version), ITIS, Plants of the World Online and WoRMS (the last four from ChecklistBank) into the classifications store (Datastore:classifications_sqlite, else classifications.sqlite in the datastore folder).",
                     Commands = new[] {
                         "checklists import --source mdd", "checklists import --source reptiledb", "checklists import --source amphibiaweb",
                         "classifications import --source all", "classifications status",
@@ -1193,7 +1193,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "site-summary-tables",
                     Title = "Download IUCN's tables of category changes and Possibly Extinct species",
-                    Description = "`iucn summary-tables` downloads IUCN's summary statistics Table 7 (species changing Red List category, with the reason for each change) of every release since 2007, and Table 9 (Possibly Extinct and Possibly Extinct in the Wild species) of the releases from 2014-1 to 2020-2, reads their rows and stores them in the IUCN summary tables database. `site build-db` shows each reason on the assessment that brought the new category. The list of tables is rules/iucn-summary-tables.yml.",
+                    Description = "`iucn summary-tables` downloads IUCN's summary statistics Table 7 (species changing Red List category, with the reason for each change) of every release since 2007, and Table 9 (Possibly Extinct and Possibly Extinct in the Wild species) of the releases from 2014-1 to 2020-2, reads their rows and stores them in the IUCN summary tables database. `site build-db` stores each reason with the first assessment that has the new category, and the species page shows it in the \"Reason for change\" column of the assessment history tables. The list of tables is rules/iucn-summary-tables.yml.",
                     Commands = new[] { "iucn summary-tables", "iucn summary-tables --status" },
                     OutputSourceIds = new[] { "iucn-summary-tables" },
                     Probe = PublicSiteProbes.SummaryTables,
@@ -1321,7 +1321,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "html-consistency",
                     Title = "HTML vs plain-text consistency",
-                    Description = "Compares the narrative text fields of each assessment in assessments_with_html.csv, with the HTML markup removed, against the same fields in assessments.csv. Counts the assessments that differ in each field: rationale, habitat, threats, population, range, and use and trade.",
+                    Description = "Removes the HTML markup from the narrative text fields of each assessment in assessment_with_html.csv (assessments_with_html.csv up to release 2026-1) and compares them with the same fields in assessments.csv. Counts the assessments that differ in each field: rationale, habitat, threats, population, range, and use and trade.",
                     Commands = new[] { "iucn report-html-consistency" },
                     InputSourceIds = new[] { "iucn-main" },
                 },
@@ -1342,7 +1342,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "col-crosscheck",
                     Title = "Crosscheck against Catalogue of Life",
-                    Description = "Compare IUCN species against COL for presence, synonymy, and authority alignment.",
+                    Description = "Compares each IUCN taxon with the Catalogue of Life: whether CoL has the name, whether CoL treats the name as accepted or as a synonym, and whether the authority and the classification (kingdom to genus) match.",
                     Commands = new[] { "iucn report-col-crosscheck" },
                     InputSourceIds = new[] { "iucn-main", "col-sqlite" },
                     OutputPatterns = new[] {
@@ -1352,7 +1352,7 @@ public static class FlowCatalogue {
                 new FlowStep {
                     Id = "name-changes",
                     Title = "Taxon name changes",
-                    Description = "Report assessments where taxon_scientific_name changes while sharing the same SIS taxon id.",
+                    Description = "Lists the SIS ids of taxa whose assessments in the IUCN API cache have different scientific names, with a table of each taxon's assessments. Most renames are not in this report: when IUCN renames a species, it usually gives the older assessments the new name too and keeps the old name only in their amendment text.",
                     Commands = new[] { "iucn report-name-changes" },
                     InputSourceIds = new[] { "iucn-api-cache" },
                     OutputPatterns = new[] {
@@ -1383,7 +1383,7 @@ public static class FlowCatalogue {
                 },
                 new FlowStep {
                     Id = "orphan-infraranks",
-                    Title = "Orphan subspecies & varieties (not API-discoverable)",
+                    Title = "Orphan subspecies and varieties (species not assessed)",
                     Description = "Lists assessed subspecies and varieties whose species has no species-level assessment, grouped by taxonomy. `iucn api cache-infraranks --from-csv` or `iucn api cache-all --full` downloads them into the IUCN API cache by their SIS ids.",
                     Commands = new[] { "iucn report-orphan-infraranks" },
                     InputSourceIds = new[] { "iucn-main" },

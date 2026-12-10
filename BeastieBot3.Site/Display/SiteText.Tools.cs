@@ -12,7 +12,7 @@ public static partial class SiteText {
     public const string ToolCite = "Cite an assessment";
     public const string ToolCiteLine = "Enter a species name or IUCN taxon ID to get the {{cite iucn}} citation, taxobox status and Wikidata references for the species.";
     public const string ToolUpdateLink = "Update IUCN statuses";
-    public const string ToolUpdateHelp = "Paste the wikitext of a Wikipedia article or list, or enter its title, to bring its IUCN statuses up to date.";
+    public const string ToolUpdateHelp = "Paste the wikitext or address of an English Wikipedia article or list to update the IUCN statuses in it.";
     public const string ToolUpdateLine = "Paste the wikitext or address of an English Wikipedia article or list to update the IUCN statuses in it.";
     public const string ToolListMaker = "Make a species list";
     public const string ToolListMakerLine = "Enter a genus, family or order to get its species as a Wikipedia list or species tables.";
@@ -30,7 +30,7 @@ public static partial class SiteText {
 
     // /species-list-maker
     public const string ListMakerInputLabel = "Genus, family, order or other group";
-    public const string ListMakerPlaceholder = "Felidae, cats, Ursus";
+    public const string ListMakerPlaceholder = "Ursidae, bears, Ursus";
     public const string ListMakerButton = "Make list";
     public const string ListMakerChooseGroup = "Choose a group";
     public static string ListMakerNothingFound(string query) => $"No group found for “{query}”.";

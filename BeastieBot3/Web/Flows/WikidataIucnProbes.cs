@@ -42,7 +42,7 @@ public static class WikidataIucnProbes {
 
     internal static FlowProbeResult EditionItemStep(WikidataIucnFlowState s) =>
         s.EditionItem is null
-            ? new FlowProbeResult("todo", $"No Wikidata item set for the {s.Release} release: planned edits cite a placeholder until edition_item is set.")
+            ? new FlowProbeResult("todo", $"No Wikidata item set for the {s.Release} release: planned edits cite a placeholder until edition_item in rules/wikidata/iucn-status.yml has the item's Q-id.")
             : new FlowProbeResult("ok", $"{s.Release} release item: {s.EditionItem}.");
 
     internal static FlowProbeResult PlanStep(WikidataIucnFlowState s) {

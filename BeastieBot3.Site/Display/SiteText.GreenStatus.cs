@@ -56,7 +56,7 @@ public static partial class SiteText {
     // The {{cite iucn}} box in the wikitext section, and its option.
     public const string GreenStatusCiteLabel = "{{cite iucn}} citation of the Green Status assessment";
     public const string GreenStatusCiteNoteYearAssessed = "|year= is the year assessed. IUCN's own citation gives the year published, which can be later.";
-    public const string GreenStatusCiteNoteYearPublished = "|year= is a best guess of the year published (see the option below).";
+    public const string GreenStatusCiteNoteYearPublished = "|year= is a best guess of the year published (see \"" + GreenStatusYearLegend + "\" in \"" + OptionsLegend + "\" below).";
     public const string GreenStatusCiteNoteNumber =
         "No article number or DOI: the number IUCN gives a Green Status assessment changes with every Red List release, and the assessment has no DOI.";
     public const string GreenStatusYearLegend = "Year of the Green Status citation";

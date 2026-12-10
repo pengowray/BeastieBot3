@@ -10,7 +10,7 @@ using Spectre.Console.Cli;
 namespace BeastieBot3.StatusLists;
 
 [CommandInfo("statuses ecos-import", CommandKind.Mutates,
-    "Download the US Fish and Wildlife Service's list of species listed under the US Endangered Species Act (ECOS; about 2,500 species, subspecies and populations; public domain) and store it in the status lists store, with every name that the brackets in its scientific names give.",
+    "Download the US Fish and Wildlife Service's list of species listed under the US Endangered Species Act (ECOS; about 2,500 species, subspecies and populations; public domain) and store it in the status lists store. A listing whose scientific name has an earlier name in brackets, such as 'Papasula (=Sula) abbotti', is stored under each name that can be read from it (Papasula abbotti and Sula abbotti), so that the taxon is found by an earlier name too.",
     Rerun = RerunEffect.IdempotentAdd,
     RerunNote = "Each run downloads the list again, keeps the file in the status lists folder with the date in its name, and replaces the stored ECOS listings with the new list, so listings that ECOS has removed are deleted.",
     Examples = new[] {

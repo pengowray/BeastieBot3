@@ -19,7 +19,7 @@ namespace BeastieBot3.Iucn;
 
 public sealed class IucnApiCacheFullSettings : CommonSettings {
     [CommandOption("--source-db <PATH>")]
-    [Description("Override path to the CSV-derived IUCN SQLite database (defaults to Datastore:IUCN_sqlite_from_cvs). Used by the cache-taxa phase to choose which species to fetch.")]
+    [Description("Override path to the CSV-derived IUCN SQLite database (defaults to Datastore:IUCN_sqlite_from_cvs). Read by the cache-taxa phase (species), the cache-infraranks --from-csv phase (subspecies and varieties) and the cache-assessments --csv-missing phase (assessment ids).")]
     public string? SourceDatabase { get; init; }
 
     [CommandOption("--cache <PATH>")]
@@ -85,11 +85,11 @@ public sealed class IucnApiCacheFullSettings : CommonSettings {
     public bool Infraranks { get; init; }
 
     [CommandOption("--infraranks-from-csv")]
-    [Description("Implies --infraranks; also seed infraspecific taxa from the CSV (catches assessed subspecies of unassessed species). Needs the CSV import.")]
+    [Description("Also download the subspecies and varieties listed in the IUCN Red List database, including those whose parent species IUCN has not assessed (cache-infraranks --from-csv; needs iucn import). Turns on --infraranks.")]
     public bool InfraranksFromCsv { get; init; }
 
     [CommandOption("--stale-latest")]
-    [Description("After downloading assessments, also download again each cached assessment whose latest flag disagrees with its taxon record and that was downloaded before the taxon record (cache-assessments --stale-latest). Reads every cached assessment, which can take a minute.")]
+    [Description("After downloading assessments, also download again each cached assessment whose latest flag (whether it is the current assessment) differs from the flag for the same assessment in its taxon record, when the cached assessment was downloaded before the taxon record (cache-assessments --stale-latest). Reads every cached assessment, which can take a minute.")]
     public bool StaleLatest { get; init; }
 
     [CommandOption("--project")]
@@ -101,7 +101,7 @@ public sealed class IucnApiCacheFullSettings : CommonSettings {
     public bool AllowPartial { get; init; }
 
     [CommandOption("--redlist-version <VERSION>")]
-    [Description("Label stored as the projection's redlist_version in the --project phase. Defaults to 'api-cache'.")]
+    [Description("IUCN Red List release that was current when the API data was downloaded, such as 2026-2, for the projection that --project or --full builds. The default, api-cache, is a placeholder: lists made with --dataset api then say 'As of api' and cite 'Version api-cache'.")]
     public string? RedlistVersion { get; init; }
 
     [CommandOption("--status")]

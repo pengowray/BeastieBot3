@@ -309,7 +309,7 @@ public static class PublicSiteProbes {
         }
         var tables = $"{done.Table7Files:n0} Table 7 files (newest {done.NewestTable7Release}), {done.Table9Files:n0} Table 9 files.";
         if (s.IucnRelease is { } release && ReleaseIsNewer(release, done.NewestTable7Release)) {
-            return new FlowProbeResult("todo", $"No Table 7 for release {release} yet. {tables}");
+            return new FlowProbeResult("todo", $"Table 7 for release {release} is not downloaded. Running this step looks for it on IUCN's website and downloads it if it is there. {tables}");
         }
         return new FlowProbeResult("ok", tables);
     }

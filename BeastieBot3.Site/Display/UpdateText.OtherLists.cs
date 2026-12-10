@@ -95,10 +95,10 @@ public static partial class UpdateText {
     /// Above the table of missing taxa with a status in the chosen list: "EPBC Act: 12 of the 40 taxa
     /// missing from the page have a status in this list."
     public static string MissingOtherList(int listed, int missing, string heading) => (listed, missing) switch {
-        (0, 1) => $"{heading}: the one taxon missing from the page has no status in this list.",
-        (_, 1) => $"{heading}: the one taxon missing from the page has a status in this list.",
-        (0, _) => $"{heading}: none of the {SiteFormat.Number(missing)} taxa missing from the page has a status in this list.",
-        (1, _) => $"{heading}: 1 of the {SiteFormat.Number(missing)} taxa missing from the page has a status in this list.",
-        _ => $"{heading}: {SiteFormat.Number(listed)} of the {SiteFormat.Number(missing)} taxa missing from the page have a status in this list.",
+        (0, 1) => $"{heading}: the one taxon missing from the wikitext has no status in this list.",
+        (_, 1) => $"{heading}: the one taxon missing from the wikitext has a status in this list.",
+        (0, _) => $"{heading}: none of the {SiteFormat.Number(missing)} taxa missing from the wikitext has a status in this list.",
+        (1, _) => $"{heading}: 1 of the {SiteFormat.Number(missing)} taxa missing from the wikitext has a status in this list.",
+        _ => $"{heading}: {SiteFormat.Number(listed)} of the {SiteFormat.Number(missing)} taxa missing from the wikitext have a status in this list.",
     };
 }

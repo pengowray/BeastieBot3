@@ -53,7 +53,7 @@ public sealed class WikidataIucnAssessmentItemsSettings : CommonSettings {
 }
 
 [CommandInfo("wikidata iucn-assessment-items", CommandKind.Mutates,
-    "Find the Wikidata items for individual IUCN Red List assessments (by DOI, published in, or Red List URL) and store them in the Wikidata cache, so the status dry run can cite them. Also stores the editions of the Red List and the items whose IUCN taxon ID is at deprecated rank, for site build-db.",
+    "Find the Wikidata items for individual IUCN Red List assessments (by DOI, by published in (P1433), or by Red List URL) and store them in the Wikidata cache, for wikidata iucn-status-plan and site build-db. Also stores the items for editions of the Red List and the items whose IUCN taxon ID (P627) is at deprecated rank, for site build-db.",
     Reason = "Writes the wikidata_iucn_assessment_items, wikidata_iucn_red_list_editions and wikidata_deprecated_iucn_taxon_ids tables of the Wikidata cache. Only reads from Wikidata (SPARQL).",
     Rerun = RerunEffect.Discovers,
     RerunNote = "Re-reads every item and replaces its row; rows for items no longer found are kept.",

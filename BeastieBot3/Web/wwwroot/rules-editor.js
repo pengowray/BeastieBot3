@@ -139,7 +139,7 @@
       loadImpact(group, rank);
     } catch (e) {
       if (request !== countsRequest) return;
-      setGrpMsg('Failed: ' + e.message);
+      setGrpMsg('Counts not loaded: ' + e.message);
     }
   }
 
@@ -167,7 +167,7 @@
     if (!el) return;
     impactFor = { group, rank };
     const request = ++impactRequest;
-    el.innerHTML = '<p class="muted small">Sizing pages…</p>';
+    el.innerHTML = '<p class="muted small">Estimating list page sizes…</p>';
     try {
       let url = `/api/lists/impact?group=${encodeURIComponent(group)}&splitRank=${encodeURIComponent(rank)}`;
       if (candidateBudget) url += `&budget=${encodeURIComponent(candidateBudget)}`;
@@ -320,7 +320,7 @@
     const whatIf = `<div class="imp-controls">`
       + `<label>What-if budget <input id="imp-budget" type="number" min="0" step="500" `
       + `value="${candidateBudget || ''}" placeholder="${d.budget || 'e.g. 5000'}"></label>`
-      + `<button class="ghost xsmall" data-apply-budget title="Recalculates the Budget check column and the Split at line `
+      + `<button class="ghost xsmall" data-apply-budget title="Recalculates the Budget check column and the 'One page per ${esc(rank)}' line `
       + `with the number in the What-if budget box in place of the group's own budget (the most bullets one list page should have). `
       + `Nothing is saved and no page is generated. With the box empty, the check uses the group's own budget again. `
       + `To save a budget, type it in Set budget and click Save to draft.">Check pages against what-if budget</button></div>`;
@@ -499,15 +499,15 @@
     $('#cg-msg').textContent = 'Creating…';
     const { ok, status, data } = await postJson('/api/grouping/create-group', body);
     if (!ok) {
-      $('#cg-msg').textContent = `Failed: ${errorWithHint(data) || `HTTP ${status}`}`;
+      $('#cg-msg').textContent = `Group not created: ${errorWithHint(data) || `HTTP ${status}`}`;
       return;
     }
     const changedFiles = data.changed || [];
     // The server writes taxa-groups.yml first, then adds a list entry to wikipedia-lists.yml unless one
     // already exists or the append fails. Its hint (appended below) says the change is in the draft.
     const created = changedFiles.includes('wikipedia-lists.yml')
-      ? `Created taxa group '${data.group}' in taxa-groups.yml and a list entry for it in wikipedia-lists.yml, with category split ${data.pagePlan}.`
-      : `Created taxa group '${data.group}' in taxa-groups.yml. The draft wikipedia-lists.yml was not changed: check that it has a list entry for '${data.group}'. Without a list entry, '${data.group}' gets no Wikipedia list pages of its own.`;
+      ? `Added taxa group '${data.group}' to the draft taxa-groups.yml, and a list entry for it (category split ${data.pagePlan}) to the draft wikipedia-lists.yml.`
+      : `Added taxa group '${data.group}' to the draft taxa-groups.yml. The draft wikipedia-lists.yml was not changed: check that it has a list entry for '${data.group}'. Without a list entry, '${data.group}' gets no Wikipedia list pages of its own.`;
     $('#cg-msg').textContent = `${created} ${data.hint || ''}`;
     // Reset for the next create.
     ['#cg-key', '#cg-name', '#cg-adj'].forEach((s) => { if ($(s)) $(s).value = ''; });
@@ -547,7 +547,7 @@
     try {
       const loc = await getJson('/api/rules/locations');
       const warn = loc.isBuildOutputFallback
-        ? ' <strong class="error">⚠ source rules dir not found — Apply is disabled. Set [Dirs] rules_source_dir in paths.ini.</strong>'
+        ? ' <strong class="error">⚠ Project rules folder not found, so Source is the copy from the last dotnet build and "Apply changed files to source" is disabled. Set rules_source_dir under [Dirs] in paths.ini to the full path of the project rules folder, then restart serve.</strong>'
         : '';
       const drafts = loc.draftCount === 1 ? '1 file with unapplied edits' : `${loc.draftCount} files with unapplied edits`;
       $('#rules-locations').innerHTML =
@@ -609,7 +609,7 @@
     } else if (status === 409) {
       $('#rules-msg').textContent = `Not saved: ${path} changed after you loaded it. Copy your edits, click "Reload", redo only your edits in the reloaded text, then click "Save draft".`;
     } else {
-      $('#rules-msg').textContent = 'Save failed: ' + (data.error || status);
+      $('#rules-msg').textContent = 'Save failed: ' + (data.error || `HTTP ${status}`);
     }
   }
 
@@ -617,8 +617,8 @@
     const path = $('#rules-file').value;
     if (!path) return;
     if (!confirm(`Discard your draft of ${path}? Its edits are deleted, and the editor shows the version in rules/.`)) return;
-    const { ok, data } = await postJson('/api/rules-draft/revert', { path });
-    if (!ok) { $('#rules-msg').textContent = 'Discard failed: ' + (data.error || ''); return; }
+    const { ok, status, data } = await postJson('/api/rules-draft/revert', { path });
+    if (!ok) { $('#rules-msg').textContent = 'Discard failed: ' + (data.error || `HTTP ${status}`); return; }
     await loadFile();
     $('#rules-msg').textContent = data.discarded
       ? `Discarded the draft of ${path}. Showing the version in rules/.`
@@ -681,17 +681,26 @@
       if (!confirm(`Copy ${changed.length} draft(s) to rules/ and delete the drafts?\n\n${changed.join('\n')}`)) return;
       let force = false;
       if (risky.length > 0) {
-        force = confirm(`These drafts would replace a newer version in rules/. Click "Diff draft vs source" to see what would be lost.\n\n`
+        const others = changed.length - risky.length;
+        const otherDrafts = others === 1 ? 'the other draft' : `the other ${others} drafts`;
+        force = confirm(`Copying these drafts to rules/ may undo changes made to the same files in rules/ after the drafts were started:\n\n`
           + risky.map((f) => `${f.path}: ${DRAFT_STATUS[f.status]}`).join('\n')
-          + `\n\nOK applies them anyway. Cancel applies only the other drafts.`);
+          + (others
+            ? `\n\nOK: copy these drafts and ${otherDrafts}.\nCancel: keep these drafts, and copy only ${otherDrafts}.`
+            : `\n\nOK: copy these drafts.\nCancel: keep these drafts and copy nothing.`));
       }
       const res = await postJson('/api/rules/apply', { paths: changed, force });
-      if (!res.ok) { $('#rules-msg').textContent = 'Apply failed: ' + (res.data.error || res.status); return; }
+      if (!res.ok) { $('#rules-msg').textContent = 'Apply failed: ' + (res.data.error || `HTTP ${res.status}`); return; }
+      const applied = res.data.applied.length;
       const skipped = res.data.skipped || [];
       const skippedText = skipped.length
-        ? ` Skipped ${skipped.length}: ${skipped.map((s) => `${s.path} (${s.reason})`).join('; ')}.`
+        ? ` Skipped ${skipped.length}, kept as drafts: ${skipped.map((s) => `${s.path} (${s.reason})`).join('; ')}.`
         : '';
-      $('#rules-msg').textContent = `Applied ${res.data.applied.length} file(s) to source.${skippedText} "Run generate-lists (from source)" uses the applied files now; commands started from "Run command" or "Workflows" use them after a rebuild of the project (dotnet build).`;
+      const useText = applied
+        ? ' "Run generate-lists (from source)" and the "Generate" and "Regenerate group" buttons on the Taxa grouping page use the new files now.'
+          + ' Commands started from "Run command" or "Workflows", and the page-size table on the Taxa grouping page, use them after dotnet build is run again.'
+        : '';
+      $('#rules-msg').textContent = `Applied ${applied} ${applied === 1 ? 'draft' : 'drafts'} to rules/.${skippedText}${useText}`;
       await refreshDraftMarks();
     } catch (e) {
       $('#rules-msg').textContent = 'Apply failed: ' + e.message;

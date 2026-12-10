@@ -56,10 +56,10 @@ internal static class AuditPageLayout {
 
         sb.Append("<footer class=\"site\">\n<div class=\"wrap\">\n");
         sb.Append("<p><strong>Unofficial and unaffiliated.</strong> This compilation is independent. ");
-        sb.Append("It is not produced, reviewed, or endorsed by the IUCN, the IUCN Red List, the Species Survival Commission, or any Red List Authority. ");
+        sb.Append("It is not produced, reviewed, or endorsed by IUCN, the IUCN Red List, the Species Survival Commission, or any Red List Authority. ");
         sb.Append("It is shared in good faith to help with data review. It may be incomplete or contain errors.</p>\n");
         sb.Append($"<p>Compiled by {HtmlText.Escape(cfg.ContactName)} (<a href=\"mailto:{HtmlText.Escape(cfg.Contact)}\">{HtmlText.Escape(cfg.Contact)}</a>). ");
-        sb.Append($"Source data: IUCN Red List version {HtmlText.Escape(doc.Release)}, retrieved from <a href=\"https://www.iucnredlist.org\" rel=\"noopener\" target=\"_blank\">iucnredlist.org</a>. ");
+        sb.Append($"Source data: the CSV export of IUCN Red List version {HtmlText.Escape(doc.Release)} from <a href=\"https://www.iucnredlist.org\" rel=\"noopener\" target=\"_blank\">iucnredlist.org</a>, and records from the IUCN API, which are not tied to a release. Some pages also use the Catalogue of Life, Wikidata and English Wikipedia. ");
         sb.Append($"Tables and CSV downloads compiled here are released under {HtmlText.Escape(cfg.CsvLicence)}. ");
         sb.Append($"Generated {HtmlText.Escape(doc.GeneratedAt)}.</p>\n");
         sb.Append("</div>\n</footer>\n");

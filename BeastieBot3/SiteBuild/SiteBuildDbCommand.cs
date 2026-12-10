@@ -15,7 +15,7 @@ using Spectre.Console.Cli;
 namespace BeastieBot3.SiteBuild;
 
 [CommandInfo("site build-db", CommandKind.Mutates,
-    "Build the public species site's database (Datastore:site_sqlite) from the IUCN CSV export, the IUCN API cache, GBIF's copy of the IUCN checklist, the GBIF Backbone Taxonomy (common names and synonyms), the common names store, the Wikidata and Wikipedia caches, the Catalogue of Life placement file and release metadata, the SPRAT database, the DOIs found by iucn resolve-dois, and IUCN's summary tables of category changes and Possibly Extinct species (iucn summary-tables). Taxa that are in the API cache but not in the CSV export get pages too, with their earlier assessments. The new database is written beside the old one and replaces it only when the build finishes. No assessment narrative text is stored.",
+    "Build the public species site's database (Datastore:site_sqlite) from data already stored on this machine. The build needs the IUCN CSV export and the IUCN API cache. It also reads each of the following that exists, and skips a missing one with a warning: GBIF's copy of the IUCN checklist, the DOIs found by iucn resolve-dois, the GBIF Backbone Taxonomy, the common names store, the Wikidata, Wikipedia and Wikispecies caches, the Catalogue of Life database, placement file and ColDP folder, the classifications store, the status lists store, the checklists store, the SPRAT database, and IUCN's summary tables of category changes and Possibly Extinct species (iucn summary-tables). Taxa that are in the API cache but not in the CSV export get pages too, with their earlier assessments. The new database is written beside the old one and replaces it only when the build finishes. No assessment narrative text is stored.",
     Rerun = RerunEffect.Rebuilds,
     RerunNote = "Builds the whole database again from the data stored locally and replaces the previous one. A running site switches to the new file within about 30 seconds, without a restart.",
     Examples = new[] {
@@ -70,7 +70,7 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
         public string? ClassificationsDatabase { get; init; }
 
         [CommandOption("--status-lists-db <PATH>")]
-        [Description("Status lists store (statuses natureserve-fetch, statuses ecos-import). Default: Datastore:status_lists_sqlite in paths.ini, else status_lists.sqlite in the datastore folder.")]
+        [Description("Status lists store, filled by the statuses commands. Default: Datastore:status_lists_sqlite in paths.ini, else status_lists.sqlite in the datastore folder.")]
         public string? StatusListsDatabase { get; init; }
 
         [CommandOption("--seafood-guides")]

@@ -47,8 +47,8 @@ internal sealed class SynonymWhitespaceProducer : IAuditReportProducer {
             DataSourceLabel = "IUCN API (taxon synonyms)",
             Blurb = "Synonym names with stray whitespace (leading, trailing, doubled, or non-breaking), each with a whitespace-normalised suggestion.",
             Summary =
-                "The table below lists synonym names with a whitespace problem, each with a whitespace-normalised suggestion. " +
-                "Otherwise-invisible characters in the current value are shown as visible markers, so the difference can be seen. The scientific name column shows the accepted taxon the synonym belongs to.\n\n" +
+                "The table below lists synonym names with whitespace irregularities, and the Synonym (fixed) column shows each name with the whitespace tidied. " +
+                "In the Synonym (current) column, whitespace is drawn with marks that are not part of the stored name: · for a space, ⍽ for a non-breaking space, → for a tab, ↵ for a carriage return and ¶ for a line break. A blank value is shown as (empty).\n\n" +
                 "### Why it matters\n\n" +
                 "Synonyms are a main route by which users and other databases reach the accepted name. Stray whitespace in a synonym breaks exact-match lookups and search, so a lookup that should succeed comes back empty.\n\n" +
                 "### Suggestion\n\n" +
@@ -58,7 +58,7 @@ internal sealed class SynonymWhitespaceProducer : IAuditReportProducer {
                 AuditColumns.Field(),
                 AuditColumns.CurrentValue("Synonym (current)", AuditColumnType.Whitespace),
                 AuditColumns.SuggestedValue("Synonym (fixed)", AuditColumnType.Code),
-                AuditColumns.IssueType("Problem"),
+                AuditColumns.IssueType("Issue"),
                 AuditColumns.Status(),
                 AuditColumns.Group(),
                 AuditColumns.Class(csvOnly: true),
@@ -70,7 +70,7 @@ internal sealed class SynonymWhitespaceProducer : IAuditReportProducer {
             Findings = ordered,
             SummaryTables = new List<AuditSummaryTable> {
                 SynonymSummary.ByIssueType("Whitespace issues by kind", SynonymIssues.Whitespace, perSynonym,
-                    "Each whitespace problem is counted once per synonym, so the kinds add up to more than the distinct total. Checks that found nothing are listed as 0 so it is clear they ran."),
+                    "A synonym that matches more than one kind is counted in each of those rows and once in the Total (distinct synonyms) row, so the rows add up to more than that total. A row with 0 means the check ran and matched no synonym."),
             },
         };
     }

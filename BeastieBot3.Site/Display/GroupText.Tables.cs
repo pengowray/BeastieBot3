@@ -42,6 +42,6 @@ public static partial class GroupText {
         ? $"Too many species: {SiteFormat.Number(count)}. Tables with references have at most {SiteFormat.Number(max)} rows, about the number that fit on one Wikipedia page. Choose fewer Red List categories, a smaller taxon from the table above, no references, or a bulleted list."
         : $"Too many species: {SiteFormat.Number(count)}. Tables without references have at most {SiteFormat.Number(max)} rows, about the number that fit on one Wikipedia page. Choose fewer Red List categories, a smaller taxon from the table above, or a bulleted list.";
     public const string TablePreviewNote =
-        "Simplified preview without the Range and Size and ecology columns. Each status code links to its Wikipedia article and to the assessment on the IUCN Red List website.";
+        "Simplified preview, without the “Range” and “Size and ecology” columns. Each category code links to the Wikipedia article for that category, and the small superscript link (such as “IUCN 2016”) links to the assessment on the IUCN Red List website.";
     public const string CopyTablesAccessible = "Copy the tables wikitext";
 }

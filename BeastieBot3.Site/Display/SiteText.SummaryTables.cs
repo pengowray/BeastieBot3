@@ -58,7 +58,7 @@ public static partial class SiteText {
     public static string TagName(string tag) => tag == "PEW" ? "Possibly Extinct in the Wild" : "Possibly Extinct";
 
     /// The footnote of a CR (PE) or CR (PEW) badge that comes from IUCN's tables, not the assessment:
-    /// "Table 9 of IUCN Red List versions 2014-1 to 2016-3 lists this species as Possibly Extinct. The
+    /// "Table 9 of IUCN's summary statistics for Red List versions 2014-1 to 2016-3 lists this species as Possibly Extinct. The
     /// assessment itself is not flagged as Possibly Extinct." IUCN calls PE and PEW tags, and says an
     /// assessment is "flagged as" one. otherTag: the tag the assessment has instead ("PEW"), or null.
     public static string ListedTagFootnote(string tag, string tables, string firstRelease, string lastRelease, string kind, string? otherTag) {

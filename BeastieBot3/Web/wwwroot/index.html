@@ -87,7 +87,7 @@
           CSV release unless run with <code>--dataset api</code>.
         </p>
         <details class="muted small">
-          <summary>Why the counts differ a little</summary>
+          <summary>Why the counts differ</summary>
           <ul>
             <li>Taxa with no current assessment in the IUCN API are left out of the API projection.</li>
             <li>The IUCN API cache is downloaded over time, so some of its assessments can be from a different
@@ -168,7 +168,7 @@
           <button class="view-tab" data-view="table" role="tab">Table</button>
           <button class="view-tab" data-view="taxa" role="tab">By taxa</button>
           <span class="wt-tabs-right">
-            <label class="wt-toggle small muted" title="Color-code lists by size — the largest highlighted (helps decide what to split).">
+            <label class="wt-toggle small muted" title="Shades each list whose file is at least 12%, 33% or 66% of the size of the largest list shown, darker for larger. Helps find lists to split into sub-groups.">
               <input type="checkbox" id="wt-heat"> Shade by file size
             </label>
             <span class="wt-stat-group">
@@ -232,9 +232,9 @@
         <div id="grp-counts"></div>
 
         <details id="grp-create" class="grp-create">
-          <summary>Define a new sub-group (e.g. a class like MAGNOLIOPSIDA)</summary>
+          <summary>Create a taxa group (for example, for class MAGNOLIOPSIDA)</summary>
           <p class="muted small">
-            <strong>Create sub-group</strong> adds a taxa group to the draft <code>taxa-groups.yml</code>, and a list
+            <strong>Create taxa group</strong> adds a taxa group to the draft <code>taxa-groups.yml</code>, and a list
             entry to the draft <code>wikipedia-lists.yml</code> so <code>wikipedia generate-lists</code> makes pages
             for it. To make it a sub-group of Parent, tick its row in the counts table and <strong>Save
             sub-groups</strong>; a group with no row there, such as one with a system filter, goes in the parent's
@@ -277,7 +277,7 @@
                 <option value="all-status">all-status (one page for all categories)</option>
               </select>
             </label>
-            <button id="cg-create" class="ghost">Create sub-group</button>
+            <button id="cg-create" class="ghost">Create taxa group</button>
           </div>
           <p class="muted small" id="cg-msg"></p>
         </details>
@@ -325,8 +325,10 @@
           <span class="feat-yes">✓</span> the command adds this data; <span class="feat-partial">~</span> part of it;
           <span class="feat-partial">+</span> some species the CSV release lacks (see the + note below);
           <span class="feat-no">·</span> none of it.<br>
-          The API commands all add to the same IUCN API cache, so their results combine.
-          <code>iucn api cache-all --full</code> runs them in one job and then builds the IUCN API projection.
+          The <code>iucn api</code> download commands all add to the same IUCN API cache, so their results combine.
+          <code>iucn api cache-all --full</code> runs the download commands in this table in one job and then builds the
+          IUCN API projection, but it runs <code>discover-by-family</code> only during a refresh started with
+          <code>iucn api refresh-start</code>.
         </p>
         <div class="feature-table-wrap">
           <table class="feature-table">
@@ -362,7 +364,7 @@
                 <td class="feat-req">API token</td>
               </tr>
               <tr>
-                <td><code>iucn api cache-infraranks</code> <span class="muted small">(cached/API-sourced)</span></td>
+                <td><code>iucn api cache-infraranks</code> <span class="muted small">(subspecies &amp; varieties of cached species)</span></td>
                 <td class="feat-no">·</td><td class="feat-yes">✓</td><td class="feat-no">·</td>
                 <td class="feat-no">·</td><td class="feat-yes">✓</td><td class="feat-no">·</td>
                 <td class="feat-req">API token; cached species</td>
@@ -383,7 +385,7 @@
                 <td><code>iucn api project-view</code> <span class="muted small">(build projection)</span></td>
                 <td class="feat-no">·</td><td class="feat-no">·</td><td class="feat-no">·</td>
                 <td class="feat-no">·</td><td class="feat-no">·</td><td class="feat-yes">✓</td>
-                <td class="feat-req">— (local; needs the cache)</td>
+                <td class="feat-req">IUCN API cache; no API token</td>
               </tr>
               <tr>
                 <td><code>iucn api cache-all --full</code> <span class="muted small">(taxa + infraranks + assessments + projection)</span></td>
@@ -400,9 +402,9 @@
           assessment. Orphan subspecies can be downloaded from the API only by their own SIS IDs, which
           <code>iucn api cache-infraranks --from-csv</code> reads from the imported CSV release.
           <strong>‡</strong> Rich content: synonyms, narrative texts (such as the population narrative), population
-          trends and assessment history (earlier assessments of each taxon) from the IUCN API. <code>iucn import</code>
-          is marked ~ because the CSV release has the narrative texts and population trends, but no synonyms and only
-          the current assessment of each taxon.
+          trends and assessment history (earlier assessments of each taxon). The IUCN API has all four.
+          <code>iucn import</code> is marked ~ because the CSV release has only the current assessment of each taxon.
+          The CSV release has the narrative texts and population trends, and from release 2026-2 also synonyms.
           "Ready to generate lists" means you can run generate-lists/charts afterwards (CSV via the default
           <code>--dataset csv</code>; the API cache only after <code>project-view</code> via <code>--dataset api</code>).
         </p>
@@ -445,7 +447,7 @@
                 <td>Catalogue of Life (CoL)</td>
                 <td class="feat-no">·</td><td class="feat-yes">✓</td><td class="feat-yes">✓</td>
                 <td class="feat-yes">✓</td><td class="feat-no">·</td>
-                <td class="feat-req">Authoritative taxonomy backbone; synonym &amp; vernacular-name enrichment and cross-check.</td>
+                <td class="feat-req">Groups between IUCN's ranks (suborders, subfamilies, tribes) for list headings; synonyms for finding Wikipedia articles and Wikidata items; common names; name comparison on the Red List audit site.</td>
               </tr>
               <tr>
                 <td>Wikidata</td>

@@ -486,7 +486,7 @@ public static partial class SiteText {
             ? $"The same category as the latest assessment ({ly.ToString(CultureInfo.InvariantCulture)}), but the reference cites the {y.ToString(CultureInfo.InvariantCulture)} assessment."
             : $"The same category as the latest assessment, but the reference cites the {y.ToString(CultureInfo.InvariantCulture)} assessment."
         : $"The same category as the latest assessment, but the reference cites another assessment (ID {assessmentId.ToString(CultureInfo.InvariantCulture)}).";
-    public const string TaxoboxCitesNone = "The same category as the latest assessment. The reference names no assessment.";
+    public const string TaxoboxCitesNone = "The same category as the latest assessment. Either the taxobox has no status_ref, or Species Check found no IUCN assessment ID in it.";
     public static string TaxoboxCopyDate(string date) =>
         $"From the copy of the article downloaded on {date}. The article may have changed since then.";
 }

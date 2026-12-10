@@ -176,7 +176,7 @@ public static class FlowStepProbes {
     internal static FlowProbeResult WikiFetchRest(WikiCoverageState s) {
         var rest = Math.Max(0, s.PagesQueued - s.PagesQueuedAwaited);
         return rest == 0
-            ? new FlowProbeResult("ok", "Nothing else queued.")
+            ? new FlowProbeResult("ok", "No titles queued for higher taxa, synonyms or redirect targets.")
             : new FlowProbeResult("backlog", $"{rest:n0} titles queued: higher taxa, synonyms and redirect targets.");
     }
 
@@ -265,7 +265,7 @@ public static class FlowStepProbes {
             }
             var passesLeft = new List<string>();
             if (session.IncludeDiscovery && session.DiscoveryDoneAt is null) passesLeft.Add("the family sweep");
-            if (session.IncludeTombstones && session.TombstonesDoneAt is null) passesLeft.Add("the re-check of taxa the API previously said were gone");
+            if (session.IncludeTombstones && session.TombstonesDoneAt is null) passesLeft.Add("the re-check of the taxa and assessments not found on the API (404)");
             return new FlowProbeResult("todo", passesLeft.Count == 0
                 ? $"Refresh {session.DisplayLabel} not finished. All re-downloads are done. Run this step once more to finish the refresh."
                 : $"Refresh {session.DisplayLabel} not finished. All re-downloads are done; still to run: {string.Join(" and ", passesLeft)}. Run this step again to finish the refresh.");
@@ -396,7 +396,7 @@ public static class FlowStepProbes {
         var stale = s.ConfiguredDb?.HeldRelease;
         var staleName = s.ConfiguredDb?.FileName ?? "the old database";
         return new FlowProbeResult("todo",
-            $"Release {s.InputRelease} went into {holding.FileName}, but everything still reads {staleName}"
+            $"Release {s.InputRelease} was imported into {holding.FileName}, but every command and this web UI still use {staleName}"
             + (stale is null ? "." : $" (release {stale}).")
             + " Point [Datastore] IUCN_sqlite_from_cvs at the new file and restart serve.");
     }
@@ -447,7 +447,7 @@ public static class FlowStepProbes {
         }
 
         var age = s.OldestTaxaDownloadedAt is { } oldest
-            ? $" · oldest fetched {IucnRefreshMath.Stamp(oldest)}"
+            ? $" · oldest taxon record downloaded {IucnRefreshMath.Stamp(oldest)}"
             : "";
         return new FlowProbeResult("ok",
             $"{s.TaxaCached:N0} taxa and {s.AssessmentsCached:N0} assessments cached{age}");
@@ -523,7 +523,7 @@ public static class FlowStepProbes {
         "fresh" => new FlowProbeResult("ok",
             $"{Release(s.Loaded?.Label, s.Loaded?.Issued)} is imported into {s.Loaded?.FileName}."),
         "no-input" => new FlowProbeResult("ok",
-            $"{Release(s.Loaded?.Label, s.Loaded?.Issued)} is imported. No ColDP zip in the input folder, so a newer release can't be spotted."),
+            $"Imported: {Release(s.Loaded?.Label, s.Loaded?.Issued)}. The input folder (COL_dir) is missing or has no ColDP zip, so this page cannot tell whether a newer release is waiting."),
         // Reading the input archive for the first time takes a while; say what is imported and
         // leave the comparison to the next poll rather than claiming there is nothing newer.
         "input-pending" => new FlowProbeResult("ok",
@@ -533,7 +533,9 @@ public static class FlowStepProbes {
 
     internal static FlowProbeResult? ColRepointStep(ColUpdateState s) {
         if (s.Loaded is not { Exists: true } loaded) {
-            return new FlowProbeResult("todo", "Datastore:COL_sqlite does not point at a file that exists.");
+            return new FlowProbeResult("todo", s.Loaded is null
+                ? "COL_sqlite is not set under [Datastore] in paths.ini. Run col import, set COL_sqlite to the database file it prints, then restart serve."
+                : $"File not found: {s.Loaded.Path} (COL_sqlite under [Datastore] in paths.ini). Run col import, set COL_sqlite to the database file it prints, then restart serve.");
         }
 
         // Order matters: while a newer release is still waiting to be imported there is nothing

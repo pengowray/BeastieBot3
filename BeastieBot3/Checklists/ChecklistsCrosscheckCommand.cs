@@ -20,7 +20,7 @@ namespace BeastieBot3.Checklists;
 internal sealed class ChecklistsCrosscheckCommand : Command<ChecklistsCrosscheckCommand.Settings> {
     public sealed class Settings : CommonSettings {
         [CommandOption("--source <KEY>")]
-        [Description("mdd, wcvp, reptiledb, amphibiaweb, or all (the default): every imported source.")]
+        [Description("mdd, wcvp, reptiledb, amphibiaweb, gbif, or all (the default): every imported source.")]
         public string Source { get; init; } = "all";
 
         [CommandOption("--site-db <FILE>")]

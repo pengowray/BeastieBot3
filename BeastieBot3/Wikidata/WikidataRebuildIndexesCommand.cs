@@ -22,7 +22,7 @@ public sealed class WikidataRebuildIndexesSettings : CommonSettings {
     public bool Force { get; init; }
 
     [CommandOption("--include-p141")]
-    [Description("Also rebuild cached P141 statements/references from stored Wikidata JSON.")]
+    [Description("Also extract the P141 statements and their references from the downloaded item data, when the Wikidata cache has no P141 statements yet. With --force, delete all stored P141 statements and references and extract them again.")]
     public bool IncludeP141 { get; init; }
 }
 

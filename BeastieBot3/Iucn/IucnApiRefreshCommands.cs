@@ -84,7 +84,7 @@ internal sealed class IucnApiRefreshStartCommand : AsyncCommand<IucnApiRefreshSt
         public bool NoTombstones { get; init; }
 
         [CommandOption("--no-discovery")]
-        [Description("Skip the family-paging sweep that finds taxa missing from the CSV export. Included by default.")]
+        [Description("Leave iucn api discover-by-family out of this refresh. By default, iucn api cache-all runs it during a refresh to find and download the taxa that are not in the CSV export.")]
         public bool NoDiscovery { get; init; }
 
         [CommandOption("--replace")]

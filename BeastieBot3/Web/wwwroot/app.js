@@ -131,7 +131,7 @@
       }
       // Otherwise wait for the SSE 'status' event to flip us to cancelled.
     } catch (e) {
-      alert('Cancel error: ' + e.message);
+      alert('Cancel failed: no reply from serve (' + fetchErrorText(e) + '). The job was not cancelled. Check that serve is running.');
       jobCancel.disabled = false;
     }
   });
@@ -462,7 +462,7 @@
         val.className = 'value';
         if (m.error) {
           val.classList.add('error');
-          val.textContent = 'err';
+          val.textContent = 'error';
           val.title = m.error;
         } else if (m.value == null) {
           val.classList.add('na');
@@ -480,6 +480,12 @@
         grid.appendChild(row);
       }
       li.appendChild(grid);
+      for (const m of s.metrics.filter((x) => x.error)) {
+        const err = document.createElement('div');
+        err.className = 'status-error';
+        err.textContent = 'Could not read ' + m.label + ': ' + m.error;
+        li.appendChild(err);
+      }
     }
 
     if (s.error) {
@@ -502,7 +508,7 @@
       const ul = $('#status-list');
       ul.innerHTML = '';
       for (const s of data.sources) ul.appendChild(renderStatusItem(s));
-      generatedEl.textContent = 'Generated ' + new Date(data.generatedAt).toLocaleTimeString();
+      generatedEl.textContent = 'Checked at ' + new Date(data.generatedAt).toLocaleTimeString();
     } catch (e) {
       generatedEl.textContent = 'Refresh failed: ' + fetchErrorText(e) + '. Check that `serve` is running.';
     }
@@ -559,7 +565,7 @@
     const body = $('#dataset-compare-body');
     if (!body) return;
     const csv = d.csv || {}, api = d.api || {};
-    if (!csv.exists && !api.exists) { body.textContent = 'Neither IUCN dataset is available.'; return; }
+    if (!csv.exists && !api.exists) { body.innerHTML = 'No IUCN Red List database and no IUCN API projection at the paths set in paths.ini. <code>iucn import</code> creates the IUCN Red List database, and <code>iucn api project-view</code> builds the IUCN API projection from the IUCN API cache.'; return; }
     const num = (v) => (v == null ? '—' : Number(v).toLocaleString());
     let html = '<table class="compare-table"><thead><tr><th></th><th>CSV release</th><th>API projection</th><th>API minus CSV</th></tr></thead><tbody>';
     // "built" is false for a missing file, an unreadable one, and an API projection whose last
@@ -589,10 +595,15 @@
               escapeHtml(row.label) + '</td><td>' + num(row.csv) + '</td><td>' + num(row.api) + '</td><td>' + mark + '</td></tr>';
     }
     html += '</tbody></table>';
+    if (!csv.built && csv.error) {
+      html += '<p class="small reason">Could not read the IUCN Red List database: ' + escapeHtml(String(csv.error)) + '</p>';
+    }
     if (apiUnfinished) {
       html += '<p class="small reason">API projection is empty: its last build, started ' +
               escapeHtml(formatAbsolute(api.unfinishedBuildStartedAt)) + ' (' + formatRelative(api.unfinishedBuildStartedAt) +
               '), did not finish. Run <code>iucn api project-view</code> to build it again.</p>';
+    } else if (!api.built && api.error) {
+      html += '<p class="small reason">Could not read the API projection: ' + escapeHtml(String(api.error)) + '</p>';
     } else if (!api.built) {
       html += '<p class="small muted">API projection not built. Run <code>iucn api project-view</code> ' +
               '(after <code>iucn api cache-all</code>) to enable <code>--dataset api</code>.</p>';
@@ -624,8 +635,8 @@
   function colVersionHtml(d) {
     const p = colVersionPill(d);
     const bits = [];
-    bits.push('<span>Loaded: <strong>' + escapeHtml(String(d.loaded || '(none imported)')) + '</strong></span>');
-    if (d.input) bits.push('<span class="sep">·</span><span>Input folder: <strong>' + escapeHtml(String(d.input)) + '</strong></span>');
+    bits.push('<span>Imported: <strong>' + escapeHtml(String(d.loaded || '(none imported)')) + '</strong></span>');
+    if (d.input) bits.push('<span class="sep">·</span><span>Newest in input folder: <strong>' + escapeHtml(String(d.input)) + '</strong></span>');
     bits.push('<span class="status-pill ' + p.cls + '">' + p.text + '</span>');
     let html = '<div class="iucn-version-row">' + bits.join(' ') + '</div>';
     if (d.message) html += '<p class="small ' + (d.fresh === false ? 'reason' : 'muted') + '">' + escapeHtml(d.message) + '</p>';
@@ -794,7 +805,7 @@
 
     const badge = document.createElement('span');
     badge.className = 'kind-badge ' + cmd.kind;
-    badge.textContent = cmd.kind;
+    badge.textContent = cmd.kind === 'readonly' ? 'read-only' : cmd.kind;
     row.appendChild(badge);
 
     // Secondary effect pill (skip for read-only — `kind` already conveys it).
@@ -876,7 +887,7 @@
       // prompt, so the re-download warning would be wrong for it.
       const forced = inputs.find(i => i.dataset.fieldKind === 'Flag' && i.checked &&
         /force/i.test(i.dataset.fieldName) && i.dataset.fieldName !== cmd.promptOption);
-      const aged = inputs.find(i => /max-age/i.test(i.dataset.fieldName) && (i.value || '').trim() !== '');
+      const aged = inputs.find(i => /max-age/i.test(i.dataset.fieldName) && Number((i.value || '').trim()) > 0);
       if (forced) {
         forceWarn.hidden = false;
         forceWarn.textContent = '⚠ ' + forced.dataset.fieldName + ' re-downloads, re-imports or rebuilds everything ' +
@@ -1187,7 +1198,7 @@
       const snap = await res.json();
       renderFlow(snap);
     } catch (e) {
-      $('#flow-content').textContent = 'Error: ' + e.message;
+      $('#flow-content').textContent = 'Could not load the selected workflow: ' + fetchErrorText(e) + '. Check that `serve` is running.';
     }
   }
 
@@ -1284,10 +1295,12 @@
       wrap.dataset.key = 'maintenance';
       wrap.open = openDetails.has('maintenance');
       const summary = document.createElement('summary');
+      const maintenanceWithWork = maintenanceSteps.filter(s => s.status === 'todo' || s.status === 'backlog').length;
       summary.innerHTML = '<span class="flow-maintenance-title">Maintenance</span> ' +
                           '<span class="small muted">' + maintenanceSteps.length + ' step' +
-                          (maintenanceSteps.length === 1 ? '' : 's') +
-                          ', only needed when coverage drops or a cache needs repair</span>';
+                          (maintenanceSteps.length === 1 ? '' : 's') + ' to run when needed, ' +
+                          (maintenanceWithWork > 0 ? maintenanceWithWork : 'none') +
+                          ' marked "to do" or "more to do"</span>';
       wrap.appendChild(summary);
       const pipe = document.createElement('div');
       pipe.className = 'flow-pipeline';
@@ -1447,7 +1460,7 @@
       r.className = 'flow-step-running';
       const lbl = document.createElement('span');
       lbl.className = 'small muted';
-      lbl.textContent = 'In flight:';
+      lbl.textContent = 'Running:';
       r.appendChild(lbl);
       for (const rj of step.runningJobs) {
         const link = document.createElement('a');
@@ -1514,7 +1527,9 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (!cmdMeta) {
-            alert('Unknown command: ' + c);
+            alert(allCommands.length === 0
+              ? 'Commands not loaded: ' + c + ' was not run. Reload the page, then click the button again.'
+              : 'Unknown command: ' + c + '. Nothing was run. This workflow names a command that the program does not have.');
             return;
           }
           confirmRun(path, args, cmdMeta).then((runArgs) => { if (runArgs) enqueue(path, runArgs); });
@@ -1646,7 +1661,7 @@
     try {
       await navigator.clipboard.writeText(viewerContent);
       const prev = viewerCopy.textContent;
-      viewerCopy.textContent = 'Copied!';
+      viewerCopy.textContent = 'Copied';
       setTimeout(() => { viewerCopy.textContent = prev; }, 1500);
     } catch {
       viewerCopy.textContent = 'Copy failed';

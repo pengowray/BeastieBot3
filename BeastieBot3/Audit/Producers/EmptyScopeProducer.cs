@@ -79,7 +79,7 @@ internal sealed class EmptyScopeProducer : IAuditReportProducer {
             Title = "Assessments with no geographic scope",
             Action = ActionClass.ByHand,
             TriageRank = 1,
-            TriageReason = "These assessments drop out of scoped search, including the usual Global filter. Every row needs a look.",
+            TriageReason = "A query by geographic scope, such as scope = Global, does not return these assessments. A person has to decide the scope of each assessment.",
             DataSourceLabel = haveApi && haveCsv
                 ? "IUCN API and CSV export"
                 : haveApi ? "IUCN API" : "IUCN CSV export",
@@ -98,7 +98,7 @@ internal sealed class EmptyScopeProducer : IAuditReportProducer {
                 "Each of these taxon records was made for one of the national assessments. " +
                 "Three of the four names without \"_new\" are taxa already on the Red List, so each of those three species now has two taxon records.\n\n" +
                 "The Probable scope column gives this site's guess at each assessment's scope, from its citation, assessors and locations. " +
-                "Assessments with no year published are unpublished drafts that the API still serves.\n\n" +
+                "Assessments with no year published appear to be unpublished drafts: the API returns them when asked for by assessment id, but they are not in the CSV export.\n\n" +
                 "### Why it matters\n\n" +
                 "Any data consumer that filters assessments by scope silently drops these records, and filtering to \"Global\" is the standard first step, including for anyone reproducing the Red List's own summary statistics. " +
                 "For some taxa the blank-scope record is the only assessment, or the only current one, so the taxon has no usable scope anywhere.\n\n" +
@@ -115,15 +115,15 @@ internal sealed class EmptyScopeProducer : IAuditReportProducer {
                 AuditColumns.Order(csvOnly: true),
                 AuditColumns.Family(csvOnly: true),
                 AuditColumns.Status("Assessed as"),
-                AuditColumns.AssessmentId("Assessment"),
+                AuditColumns.AssessmentId(),
                 AuditColumns.Latest("Current"),
                 AuditColumns.Year(),
                 AuditColumns.Custom("inCsvExport", "In CSV export", AuditColumnType.Text,
                     "Whether the downloadable CSV export also includes this assessment with a blank scope. Historical assessments are not in the export at all."),
                 AuditColumns.Custom("probableScope", "Probable scope", AuditColumnType.Text,
-                    "This site's guess at the scope, checked by hand, from the assessment's citation, assessors and locations (rules/iucn-probable-scopes.yml). The Detail column gives the evidence."),
+                    "This site's guess at the scope the assessment was made for, worked out by hand from its citation, assessors and locations; IUCN has not confirmed it. The Detail column gives the evidence."),
                 AuditColumns.Custom("otherScopes", "Other scopes for this taxon", AuditColumnType.Text,
-                    "Scopes on the taxon's other assessments in the CSV export. Blank means the taxon has no scoped assessment anywhere."),
+                    "Geographic scopes of the taxon's other assessments in the CSV export, which has current assessments only. Blank means the CSV export has no other assessment of this taxon with a scope; historical assessments were not checked."),
                 AuditColumns.TaxonId(),
                 AuditColumns.RedlistLink(),
                 AuditColumns.Detail(),
@@ -329,7 +329,9 @@ WHERE a.scopes IS NULL OR TRIM(a.scopes) = ''";
                 ? inCsv
                     ? "The taxon's current assessment has a blank scope, in both the API and the CSV export; scope filters exclude it."
                     : "The taxon's current assessment has a blank scope; scope filters exclude it."
-                : "Historical assessment with a blank scope; visible only through the API.",
+                : string.IsNullOrWhiteSpace(r.Year)
+                    ? "Assessment with a blank scope and no year published; it appears to be an unpublished draft."
+                    : "Historical assessment with a blank scope.",
         };
         finding.Extra["authority"] = r.Authority;
         finding.Extra["inCsvExport"] = haveCsv ? (inCsv ? "yes" : "no") : null;
@@ -339,10 +341,10 @@ WHERE a.scopes IS NULL OR TRIM(a.scopes) = ''";
             finding.Notes.Add($"Probable scope {probable.Scope}: {probable.Evidence}");
         }
         if (isolated) {
-            finding.Notes.Add("The taxon has no other assessment with a scope.");
+            finding.Notes.Add("The CSV export has no other assessment of this taxon with a scope; the taxon's historical assessments were not checked.");
         }
         if (r.ScientificName?.EndsWith("_new", StringComparison.Ordinal) == true) {
-            finding.Notes.Add("The scientific name ends in \"_new\": a taxon record that appears to have been made for this national assessment.");
+            finding.Notes.Add("The scientific name ends in \"_new\": a taxon record that appears to have been made for this assessment.");
         }
         return finding;
     }

@@ -31,7 +31,7 @@ public sealed class IucnApiCacheTaxaSettings : CommonSettings {
     public long? Limit { get; init; }
 
     [CommandOption("--force")]
-    [Description("Force download even if we already have cached JSON.")]
+    [Description("Download the taxon record of every species in the IUCN CSV export again, including records already in the IUCN API cache and species the API answered 404 for. A stopped --force run starts again from the first species. A run with --refresh-before, or during a refresh started with iucn api refresh-start, carries on where the last run stopped.")]
     public bool Force { get; init; }
 
     [CommandOption("--max-age-hours <HOURS>")]
@@ -56,7 +56,7 @@ public sealed class IucnApiCacheTaxaSettings : CommonSettings {
 }
 
 [CommandInfo("iucn api cache-taxa", CommandKind.Mutates,
-    "Download /api/v4/taxa/sis/{sis_id} payloads into the local API cache.",
+    "Download the taxon record of each species in the IUCN CSV export from the IUCN Red List API into the IUCN API cache. A taxon record has the taxon's synonyms, common names and the list of its assessments, which are queued for iucn api cache-assessments. iucn api cache-infraranks downloads the records of subspecies and varieties.",
     Reason = "Downloads IUCN /api/v4/taxa payloads into the local cache (idempotent additive).",
     Rerun = RerunEffect.IdempotentAdd,
     RerunNote = RerunNotes.DuringIucnRefreshPrefix + "every cached taxon record downloaded before the refresh's cutoff date.",
