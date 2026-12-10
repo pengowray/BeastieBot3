@@ -82,7 +82,7 @@ internal static partial class TaxonomicNotesNames {
                 break;
             }
             var read = match.Groups["genus"].Success ? ReadWhole(match, text, italic, isNear)
-                : match.Groups["g"].Success ? ReadAbbreviated(match, text, italic, memory, isKnown, isNear)
+                : match.Groups["g"].Success ? ReadAbbreviated(match, text, italic, memory, genus, isKnown, isNear)
                 : ReadEpithet(match, italic, genus, species, isKnown);
             if (read is { } name) {
                 Add(name.Name);
@@ -111,7 +111,7 @@ internal static partial class TaxonomicNotesNames {
 
     // "G. species", "G. species infra", "G. s. infra" (the genus, and the species, abbreviated).
     private static (NotesName Name, int End)? ReadAbbreviated(Match match, string text, int[] italic, Memory memory,
-        Func<string, bool>? isKnown, Func<string, bool>? isNear) {
+        string? ownGenus, Func<string, bool>? isKnown, Func<string, bool>? isNear) {
         var genera = memory.Genera(match.Groups["g"].Value[0]);
         if (genera.Count == 0) {
             return null;
@@ -132,7 +132,17 @@ internal static partial class TaxonomicNotesNames {
             }
             options.Add((genera.Select(g => $"{g} {first}").ToList(), firstEnd));
         }
-        return Choose(match.Index, options, text, italic, isKnown, isNear);
+        if (Choose(match.Index, options, text, italic, isKnown, isNear) is { } chosen) {
+            return chosen;
+        }
+        // "B. brydei" in plain text in the notes of a Balaenoptera is read as a name of the taxon's own
+        // genus when no source has it. Only when the taxon's genus is the latest genus with that
+        // initial, and the epithet has 4 letters or more ("B. sp." is not a name).
+        if (!match.Groups["s"].Success && ownGenus is not null && first.Length >= 4
+            && string.Equals(genera[0], ownGenus, StringComparison.Ordinal)) {
+            return (new NotesName(text[match.Index..firstEnd], $"{ownGenus} {first}", Sure: false), firstEnd);
+        }
+        return null;
     }
 
     // A lone epithet that is all of an italic element, when a source knows it in the taxon's own

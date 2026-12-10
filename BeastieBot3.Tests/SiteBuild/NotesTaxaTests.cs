@@ -55,12 +55,14 @@ public class NotesTaxaTests {
     }
 
     [Fact]
-    public void Read_NamesOutsideItalics_OnlyWhenASourceHasThemNearTheTaxon() {
+    public void Read_NamesOutsideItalics_WhenASourceHasThemNearTheTaxon_OrTheOwnGenusAbbreviated() {
         const string notes = "Data are few. Formerly Cebuella pygmaea niveiventris was a subspecies, with C. niveiventris and C. jacchus sometimes in Callithrix.";
         static bool Near(string name) => name is "Cebuella pygmaea niveiventris" or "Cebuella niveiventris" or "Data are";
         var names = TaxonomicNotesNames.Read(notes, "Cebuella", "pygmaea", Near, Near);
         // "Data are" has the form of a name and Near says yes, so it shows what the caller's answer decides.
-        Assert.Equal([("Data are", "Data are"), ("Cebuella pygmaea niveiventris", "Cebuella pygmaea niveiventris"), ("C. niveiventris", "Cebuella niveiventris")],
+        // "C. jacchus" is read as a Cebuella though no source has it: Cebuella is the latest genus with a C.
+        Assert.Equal([("Data are", "Data are"), ("Cebuella pygmaea niveiventris", "Cebuella pygmaea niveiventris"), ("C. niveiventris", "Cebuella niveiventris"),
+                ("C. jacchus", "Cebuella jacchus")],
             names.Select(n => (n.Written, n.Full)));
         Assert.All(names, n => Assert.False(n.Sure));
         // The third word is dropped when only the first two are a name.
@@ -206,14 +208,15 @@ public class NotesTaxaTests {
     }
 
     [Fact]
-    public void Find_ANameNoSourceHas_OnlyInItalicsAndInTheTaxonsGenusOrFamily() {
+    public void Find_ANameNoSourceHas_InItalicsInTheTaxonsGenusOrFamily_InPlainTextOnlyTheOwnGenusAbbreviated() {
         var sei = Taxon(2475, "Balaenoptera borealis");
         var humpback = Taxon(13006, "Megaptera novaeangliae");
         var index = Index([sei, humpback]);
         Assert.Equal([
             ("B. nova", "Balaenoptera nova", "none", null, null),
             ("Megaptera lalandii", "Megaptera lalandii", "none", null, (int?)null),
-        ], Found(sei, "<i>B. nova</i>, <i>Megaptera lalandii</i>, <i>Sensu stricto</i>, <i>Rorqualus boops</i>, <i>Balaenoptera sp.</i> and B. plain.", index));
+            ("B. plain", "Balaenoptera plain", "none", null, null),
+        ], Found(sei, "<i>B. nova</i>, <i>Megaptera lalandii</i>, <i>Sensu stricto</i>, <i>Rorqualus boops</i>, <i>Balaenoptera sp.</i>, B. plain, B. sp., B. species, B. plain-group, B. holotype, M. plain and Megaptera plain.", index));
     }
 
     [Fact]

@@ -257,7 +257,10 @@ Rules the site depends on (pinned by `SiteDbBuildTests` and the site tests):
     again for a species only on Wikidata, and `taxon` for the one old IUCN id of that name. The
     first that fits is taken. A name no source has is stored as `none` only when it is all of an
     italic element and its genus is the taxon's own or a genus of its family, so "B. brydei" in a
-    *Balaenoptera*'s notes is kept and "Sensu stricto" is not.
+    *Balaenoptera*'s notes is kept and "Sensu stricto" is not. In plain text a name no source has
+    is kept in one form only: the taxon's own genus abbreviated and an epithet of 4 letters or more
+    ("B. brydei"), when the taxon's genus is the latest genus with that initial in the notes. Most
+    of these are misspellings and names the sources lack ("M. ramsayi" in *Mola mola*'s notes).
   - English common names of the taxa and extra species of the taxon's own family are then looked
     for in the plain text (`match = 'common'`): IUCN's English names, each taxon's main English name,
     the checklists' names and the extra species' names, the longest at each place. One word counts
@@ -273,10 +276,13 @@ Rules the site depends on (pinned by `SiteDbBuildTests` and the site tests):
     after scientific names). The build summary has "Taxa whose global assessments' taxonomic notes
     name another taxon", one "Names in taxonomic notes: ..." row per kind, and the names left out
     because they fit two or more taxa.
-  - In a trial build of 10 December 2026 (release 2026-2), the notes of 25,701 taxa (1,150 of them
-    old ids) have 86,932 rows: 53,088 `taxon`, 7,870 `iucn-synonym`, 7,355 `subspecies`, 6,961
-    `extra`, 3,250 `synonym`, 3,855 `common` and 4,553 `none`; 384 scientific names and 166 common
-    names fit two or more taxa. Schema 29's rules gave 17,385 taxa on the same data: 8,354 taxa
+  - In a trial build of 10 December 2026 (release 2026-2), the notes of 25,767 taxa (1,153 of them
+    old ids) have 87,292 rows: 53,088 `taxon`, 7,870 `iucn-synonym`, 7,344 `subspecies`, 6,961
+    `extra`, 3,250 `synonym`, 3,855 `common` and 4,924 `none` (371 of the `none` rows are plain-text
+    abbreviations of the taxon's own genus; 27 of those, with a hyphen or a word such as "isotype",
+    were left out after this build); 384 scientific names and 166 common
+    names fit two or more taxa. Schema 29's rules gave 17,385 taxa on the same data (both
+    databases have 93,593 assessments with notes): 8,420 taxa
     gain a list and 38 lose theirs, where a name the old rules read as another taxon ("O. alpina" in
     "O. alpina nova") is now read whole and is the taxon's own synonym. Of about 100 rows read by
     eye, about 6 were wrong or doubtful. The known kinds of error: a common name that is really a

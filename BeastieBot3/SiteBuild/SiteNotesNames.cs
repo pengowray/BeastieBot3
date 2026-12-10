@@ -25,9 +25,11 @@ using BeastieBot3.SiteBuild.ExtraSpecies;
 //   extra         a species of Wikidata that IUCN and the Catalogue of Life do not have;
 //   taxon         the one old IUCN taxon id with that scientific name (a taxon not in the release,
 //                 which has a page with its past assessments);
-//   none          no source has the name. It is kept only when it is all the text of an italic
-//                 element and its genus is the taxon's own or a genus of the taxon's family, so
-//                 "B. brydei" in the notes of a Balaenoptera is kept and "Sensu stricto" is not.
+//   none          no source has the name. It is kept when it is all the text of an italic element
+//                 and its genus is the taxon's own or a genus of the taxon's family, so
+//                 "B. brydei" in the notes of a Balaenoptera is kept and "Sensu stricto" is not. In
+//                 plain text it is kept only as the taxon's own genus abbreviated and one epithet
+//                 ("B. brydei").
 //
 // Then the English common names of the taxa and extra species of the taxon's own family are looked
 // for in the notes' plain text (match 'common'). The names are IUCN's English names, each taxon's
@@ -38,8 +40,8 @@ using BeastieBot3.SiteBuild.ExtraSpecies;
 // name written in lower case is often a group ("squirrel monkey", which IUCN also gives as a name of
 // one subspecies), so in lower case only a taxon's main English name is read, and no plural
 // ("booted eagles"); with a capital, a final "s" or "es" is allowed ("Bryde's Whales"). A name that is
-// also the English name of a group of the tree is never read ("dung beetle" is one species' IUCN
-// name and the name of the subfamily).
+// also the English name of a group of the tree is never read ("Squirrel monkey" is the genus Saimiri).
+// "dung beetle" is still read: it is one species' IUCN name and no group of the tree has it.
 //
 // Left out: the taxon's own scientific name and synonyms (a name another source lists both as its
 // synonym and as its subspecies is a subspecies) and its own common names; a scientific name of two
@@ -126,7 +128,7 @@ internal sealed partial class SiteNotesNameIndex {
         }
     }
 
-    /// The English names of the groups of the tree ("dung beetles"), which are not read as a species' name.
+    /// The English names of the groups of the tree ("squirrel monkeys"), which are not read as a species' name.
     public void AddGroups(IEnumerable<SiteTreeNode> nodes) {
         foreach (var name in nodes.Select(n => n.CommonNameEn).OfType<string>()) {
             _groupNames.UnionWith(SiteNotesNames.Keys(name));
@@ -251,8 +253,11 @@ internal static partial class SiteNotesNames {
             var targets = index.Scientific(kingdom, name.Full);
             if (targets.Count == 0) {
                 var words = name.Full.Split(' ');
-                if (name.Sure && !words.Skip(1).Any(NotEpithets.Contains)
-                    && (string.Equals(words[0], taxon.Genus, StringComparison.OrdinalIgnoreCase) || index.IsGenusOfFamily(kingdom, family, words[0]))) {
+                var ownGenus = string.Equals(words[0], taxon.Genus, StringComparison.OrdinalIgnoreCase);
+                if ((name.Sure ? ownGenus || index.IsGenusOfFamily(kingdom, family, words[0])
+                        // In plain text "A. corticis-group" and "H. mabouia-mercatorius" are not names.
+                        : ownGenus && words.Length == 2 && !words[1].Contains('-'))
+                    && !words.Skip(1).Any(NotEpithets.Contains)) {
                     Add(name.Written, name.Full, SiteNameType.Scientific, NotesNameMatch.None, null, null);
                 }
                 continue;
@@ -370,7 +375,7 @@ internal static partial class SiteNotesNames {
     private static readonly HashSet<string> NotEpithets = new(StringComparer.Ordinal) {
         "sp", "spp", "ssp", "subsp", "var", "cf", "aff", "nr", "nov", "gen", "sensu", "stricto", "lato", "str", "lat", "auct", "non", "nec",
         "pro", "parte", "and", "or", "et", "in", "is", "the", "of", "de", "complex", "group", "species", "subspecies", "form", "forma",
-        "contra", "fide", "vide", "nomen", "incertae", "sedis", "hybrid", "indet", "agg", "sect", "subgen", "vel", "ex", "apud", "auctorum",
+        "contra", "fide", "vide", "pers", "comm", "coast", "type", "holotype", "isotype", "syntype", "lectotype", "neotype", "paratype", "obs", "unpubl", "data", "prep", "litt", "press", "nomen", "incertae", "sedis", "hybrid", "indet", "agg", "sect", "subgen", "vel", "ex", "apud", "auctorum",
     };
 
     // A word of a common name: letters, with apostrophes, hyphens and full stops inside ("Bryde's",
