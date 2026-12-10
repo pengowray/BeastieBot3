@@ -150,7 +150,8 @@ Update before the 2026-2 site build (none calls the IUCN API):
 - The DOI cache gains nothing from `--refresh-crossref` (none of Crossref's 19 new works is an
   assessment); every 10.83278 DOI is already in the export's DOI list.
 
-After the refresh session closes, in order: `iucn compare-sources` (expect the 591 stale citation
+After the refresh session closes, in order: `iucn import` (no `--force`; stores `NOT ASSIGNED`
+with the space, code in 1648dbf), `common-names init`, `iucn compare-sources` (expect the 591 stale citation
 names to be gone), `iucn api project-view`, `common-names aggregate --source iucn`,
 `iucn resolve-dois --scope latest-regional` (3,666 regional 2026 assessments have no DOI row),
 `col build-placement` (last, because the placement stamp is the IUCN file's size and time),
