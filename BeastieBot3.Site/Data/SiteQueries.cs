@@ -163,7 +163,13 @@ public sealed partial class SiteQueries {
         using var connection = _db.OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = $"""
-            SELECT {SummaryColumns}, nn.extra_id, nn.name, nn.name_in_notes, nn.name_type, nn.match, nn.assessment_id, na.year_published
+            SELECT {SummaryColumns}, nn.extra_id, nn.name, nn.name_in_notes, nn.name_type, nn.match, nn.assessment_id, na.year_published,
+                CASE WHEN nn.match = 'subspecies' THEN (
+                    SELECT group_concat(source) FROM (
+                        SELECT DISTINCT i.source FROM infraspecific_name i
+                        WHERE i.taxon_id = nn.named_taxon_id AND i.name = nn.name COLLATE NOCASE
+                        ORDER BY i.source))
+                END
             FROM notes_name nn
             LEFT JOIN taxon t ON t.taxon_id = nn.named_taxon_id
             {SummaryJoin}
@@ -178,7 +184,8 @@ public sealed partial class SiteQueries {
         while (reader.Read()) {
             rows.Add(new NotesNameRow(reader.IsDBNull(0) ? null : SummaryAt(reader, 0), reader.IsDBNull(at) ? null : reader.GetInt32(at),
                 reader.GetString(at + 1), reader.GetString(at + 2), reader.GetString(at + 3), reader.GetString(at + 4), reader.GetInt64(at + 5),
-                reader.IsDBNull(at + 6) ? null : reader.GetInt32(at + 6)));
+                reader.IsDBNull(at + 6) ? null : reader.GetInt32(at + 6),
+                reader.IsDBNull(at + 7) ? null : reader.GetString(at + 7).Split(',')));
         }
         return rows;
     }

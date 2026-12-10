@@ -41,7 +41,8 @@ using BeastieBot3.SiteBuild.ExtraSpecies;
 // one subspecies), so in lower case only a taxon's main English name is read, and no plural
 // ("booted eagles"); with a capital, a final "s" or "es" is allowed ("Bryde's Whales"). A name that is
 // also the English name of a group of the tree is never read ("Squirrel monkey" is the genus Saimiri).
-// "dung beetle" is still read: it is one species' IUCN name and no group of the tree has it.
+// A name in GenericCommonNames is never read either ("dung beetle" is IUCN's name for one species
+// and no group of the tree has it).
 //
 // Left out: the taxon's own scientific name and synonyms (a name another source lists both as its
 // synonym and as its subspecies is a subspecies) and its own common names; a scientific name of two
@@ -331,7 +332,7 @@ internal static partial class SiteNotesNames {
                     } else if (!char.IsUpper(written[0])) {
                         targets = k > 0 ? [] : targets.Where(t => t.IsMain).ToList();
                     }
-                    if (index.IsGroupName(key)) {
+                    if (index.IsGroupName(key) || GenericCommonNames.Contains(key)) {
                         targets = [];
                     }
                     if (targets.Count == 0) {
@@ -370,6 +371,15 @@ internal static partial class SiteNotesNames {
             }
         }
     }
+
+    // English names that notes use for a kind of animal or plant, though a source gives each as the
+    // name of one species ("dung beetle" is IUCN's name for Canthon columbianus, "Vetch" the main
+    // name of Vicia hyrcanica). Chosen from the names read most often in a trial build. In the form
+    // of CommonKey, singular.
+    private static readonly HashSet<string> GenericCommonNames = new(new[] {
+        "dung beetle", "bean", "vetch", "apple", "onion", "cassava", "grass", "cotton", "plum", "cherry", "pea", "rice", "wheat", "millet",
+        "clover", "trout", "salmon", "whitefish",
+    }.Select(SiteNotesNameIndex.CommonKey), StringComparer.Ordinal);
 
     // Words that follow a genus in italics and are not epithets.
     private static readonly HashSet<string> NotEpithets = new(StringComparer.Ordinal) {

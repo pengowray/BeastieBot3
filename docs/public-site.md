@@ -267,7 +267,9 @@ Rules the site depends on (pinned by `SiteDbBuildTests` and the site tests):
     only when it is a taxon's main name, has four letters or more, is written with a capital and is
     not also a genus. In lower case only a main name counts, and no plural; with a capital a final
     "s" or "es" is allowed ("Bryde's Whales"). A name that is also a group's English name in the
-    tree is never read.
+    tree is never read, and neither are 18 names that notes use for a kind of animal or plant
+    though a source gives each to one species (`GenericCommonNames`: "dung beetle", "bean",
+    "vetch", "apple", "trout" and others; a longer name such as "Runner Bean" is still read).
   - Left out: the taxon's own scientific name, synonyms and common names; a scientific name or IUCN
     synonym of two or more taxa; a common name of two or more species. The taxon's own subspecies
     and its own species are listed (schema 29 left them out).
@@ -286,8 +288,9 @@ Rules the site depends on (pinned by `SiteDbBuildTests` and the site tests):
     gain a list and 38 lose theirs, where a name the old rules read as another taxon ("O. alpina" in
     "O. alpina nova") is now read whole and is the taxon's own synonym. Of about 100 rows read by
     eye, about 6 were wrong or doubtful. The known kinds of error: a common name that is really a
-    group's ("dung beetle" is IUCN's name for *Canthon columbianus* and is written in 51 notes
-    about other dung beetles); a crop's one-word name ("Bean"); an abbreviation expanded with the
+    group's and is not yet in `GenericCommonNames` (in this build "dung beetle", IUCN's name for
+    *Canthon columbianus*, was read in 51 notes about other dung beetles, and "Bean" in 35; both
+    are left out since); an abbreviation expanded with the
     wrong species when two species of the genus share an initial; and another source's synonym
     that points to a taxon the notes do not mean.
   - The 11,094 latest assessments with no cached API payload have no notes to read (the 2026-2
@@ -2018,7 +2021,8 @@ The citations page writes the same name in the citation title, with the current 
   are one entry. An entry is a taxon in the release (category badge, link), an old IUCN id ("No
   current assessment"), a Catalogue of Life or Wikidata species (its sources where the category
   would be, link to its page), a subspecies or variety from another source ("No Red List entry",
-  with "Listed under *species* by a source other than the IUCN Red List"; the species is a link
+  with "Listed under *species* by the Catalogue of Life and Wikidata", naming the sources of
+  `infraspecific_name` that have the name under that species; the species is a link
   unless it is the page's own taxon) or a name no source has ("Not in any source"). Under each: the
   years of the assessments whose notes name it, each linked to the assessment on the IUCN Red List
   website, and "Written in the notes as:" with every form the notes use that differs from the names

@@ -124,9 +124,10 @@ public sealed record ProbableScopeRow(long AssessmentId, string Scope, string Ki
 /// in the release it names (for Match "subspecies", the species another source lists it under);
 /// ExtraId: the extra species it names; Name: the name it is read as; NameInNotes: as the notes write
 /// it; NameType: "scientific" or "common"; Match: notes_name.match. With the assessment whose notes
-/// they are, and its year.
+/// they are, and its year. Sources: for Match "subspecies", the sources that list the name under the
+/// species (infraspecific_name.source), in the order col, mdd, reptiledb, wikidata.
 public sealed record NotesNameRow(TaxonSummary? Taxon, int? ExtraId, string Name, string NameInNotes, string NameType, string Match,
-    long AssessmentId, int? AssessmentYear);
+    long AssessmentId, int? AssessmentYear, IReadOnlyList<string>? Sources = null);
 
 /// An assessment of another taxon shown in a taxon page's table: Taxon is the IUCN record it was
 /// published under.

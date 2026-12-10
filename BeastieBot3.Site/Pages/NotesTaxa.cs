@@ -35,6 +35,9 @@ public sealed record NotesTaxonEntry(string Key, NotesEntryKind Kind, TaxonSumma
         ? NotesTaxa.CategoryRank(Taxon!.Category, Taxon.PossiblyExtinct, Taxon.PossiblyExtinctInTheWild)
         : NotesTaxa.CategoryRank(null, false, false) + 1;
 
+    /// For an Infraspecific entry, the sources that list it under the species (infraspecific_name.source).
+    public IReadOnlyList<string> Sources { get; init; } = [];
+
     /// "variety" for a name with "var.", else "subspecies"; for an Infraspecific entry.
     public string InfraKind => Name.Contains(" var. ", StringComparison.Ordinal) ? "variety" : "subspecies";
 }
@@ -94,12 +97,12 @@ public sealed record NotesTaxa(long TaxonId, IReadOnlyList<NotesTaxonEntry> ByTa
             if (inGroup is null) {
                 groups[^1].Drafts.Add(inGroup = new Draft(key, kind, row.Taxon, extra, name));
             }
-            inGroup.Add(written, assessment);
+            inGroup.Add(written, assessment, row.Sources);
             if (!index.TryGetValue(key, out var entry)) {
                 index[key] = entry = new Draft(key, kind, row.Taxon, extra, name);
                 all.Add(entry);
             }
-            entry.Add(written, assessment);
+            entry.Add(written, assessment, row.Sources);
         }
         var order = all.Select((d, i) => (d.Key, i)).ToDictionary(p => p.Key, p => p.i, StringComparer.Ordinal);
         return new NotesTaxa(taxonId, all.Select(d => d.ToEntry(order[d.Key])).ToList(),
@@ -110,9 +113,11 @@ public sealed record NotesTaxa(long TaxonId, IReadOnlyList<NotesTaxonEntry> ByTa
     private sealed class Draft(string key, NotesEntryKind kind, TaxonSummary? taxon, ExtraSpeciesRow? extra, string name) {
         private readonly List<NotesWrittenName> _names = [];
         private readonly List<NotesAssessment> _assessments = [];
+        private readonly List<string> _sources = [];
         public string Key => key;
 
-        public void Add(NotesWrittenName? written, NotesAssessment assessment) {
+        public void Add(NotesWrittenName? written, NotesAssessment assessment, IReadOnlyList<string>? sources) {
+            _sources.AddRange((sources ?? []).Where(s => !_sources.Contains(s)));
             if (written is not null && !_names.Exists(n => string.Equals(n.Text, written.Text, StringComparison.Ordinal))) {
                 _names.Add(written);
             }
@@ -121,7 +126,9 @@ public sealed record NotesTaxa(long TaxonId, IReadOnlyList<NotesTaxonEntry> ByTa
             }
         }
 
-        public NotesTaxonEntry ToEntry(int order) => new(key, kind, taxon, extra, name, _names, _assessments, order);
+        public NotesTaxonEntry ToEntry(int order) => new(key, kind, taxon, extra, name, _names, _assessments, order) {
+            Sources = _sources.Order(StringComparer.Ordinal).ToList(),
+        };
     }
 
     // Null for a row the page cannot show: its taxon or extra species is not in the database.

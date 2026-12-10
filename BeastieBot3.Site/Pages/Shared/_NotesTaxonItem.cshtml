@@ -41,7 +41,7 @@
         }
         @if (entry.Kind == NotesEntryKind.Infraspecific && entry.Taxon is { } species) {
             @* The page's own taxon is named without a link to the page the reader is on. *@
-            <div class="match-note">@SiteText.NotesInfraOfBefore@if (species.TaxonId == Model.TaxonId) {<span class="sci-name">@Html.Raw(ScientificNameMarkup.ToHtml(species.ScientificName))</span>} else {<a href="/species/@species.TaxonId">@Html.Raw(ScientificNameMarkup.ToHtml(species.ScientificName))</a>}@SiteText.NotesInfraOfAfter</div>
+            <div class="match-note">@SiteText.NotesInfraOfBefore@if (species.TaxonId == Model.TaxonId) {<span class="sci-name">@Html.Raw(ScientificNameMarkup.ToHtml(species.ScientificName))</span>} else {<a href="/species/@species.TaxonId">@Html.Raw(ScientificNameMarkup.ToHtml(species.ScientificName))</a>}@SiteText.NotesInfraOfAfter(entry.Sources)</div>
         }
         @if (Model.ShowAssessments) {
             @* <text> keeps the whitespace of the code lines out of the sentence. *@

@@ -115,7 +115,7 @@
 
     @if (Model.NotesTaxa is { IsEmpty: false } notesTaxa) {
         <h3 id="notes-taxa">@SiteText.NamesNotesTaxa</h3>
-        <p class="names-intro">@SiteText.NotesTaxaIntroBefore<span class="sci-name">@Html.Raw(ScientificNameMarkup.ToHtml(Model.ScientificName, Model.SubpopulationName))</span>@SiteText.NotesTaxaIntroAfter(Model.Version)</p>
+        <p class="names-intro">@SiteText.NotesTaxaIntroBefore<span class="sci-name">@Html.Raw(ScientificNameMarkup.ToHtml(Model.ScientificName, Model.SubpopulationName))</span>@SiteText.NotesTaxaIntroAfter</p>
         <partial name="_NotesTaxa" model="notesTaxa" />
     }
 </section>

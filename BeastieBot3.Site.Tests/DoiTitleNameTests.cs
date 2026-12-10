@@ -186,11 +186,9 @@ public sealed class NotesTaxaPageTests(SiteFactory factory) : IClassFixture<Site
         var html = await _client.GetStringAsync($"/species/{FixtureDb.Gangetica}");
         var section = Section(html);
         Assert.Contains("Named in IUCN's taxonomic notes", Html.Text(html));
-        Assert.Contains("This list shows the other species, subspecies and varieties named in the taxonomic notes of the global assessments of "
-            + "<span class=\"sci-name\"><i>Platanista gangetica</i></span>. This site found the names automatically, by searching the notes for "
-            + "scientific names and English common names from IUCN Red List version 2026-1, the Catalogue of Life, Wikidata and the other sources "
-            + "this site uses. The search misses some names, and a few entries may be wrong. To see what the notes say about a name, follow the "
-            + "year link in its entry and read the notes on the IUCN Red List website.", section);
+        Assert.Contains("Other species, subspecies and varieties named in the taxonomic notes of the global assessments of "
+            + "<span class=\"sci-name\"><i>Platanista gangetica</i></span>. The names were found automatically, so some are missing and a few "
+            + "entries may be wrong.", section);
         Assert.Contains($"<a href=\"/species/{FixtureDb.Minor}\"><i>Platanista minor</i></a>", section);
         Assert.Contains($"<div class=\"match-note notes-assessments\">In the notes of the <a href=\"https://www.iucnredlist.org/species/{FixtureDb.Gangetica}/{FixtureDb.GangeticaLatest}\">2022</a> global assessment</div>", section);
         // One entry for Platanista minor, with its old name and the common name the notes use.
@@ -203,7 +201,7 @@ public sealed class NotesTaxaPageTests(SiteFactory factory) : IClassFixture<Site
         var section = Section(await _client.GetStringAsync($"/species/{FixtureDb.Gangetica}"));
         Assert.Contains("<span class=\"no-global\">No Red List entry</span>", section);
         Assert.Contains("<span class=\"sci-name\"><i>Platanista gangetica gangetica</i></span>", section);
-        Assert.Contains($"<div class=\"match-note\">Listed under <span class=\"sci-name\"><i>Platanista gangetica</i></span> by a source other than the IUCN Red List</div>", section);
+        Assert.Contains($"<div class=\"match-note\">Listed under <span class=\"sci-name\"><i>Platanista gangetica</i></span> by the Catalogue of Life and Wikidata</div>", section);
         Assert.Contains("<div class=\"match-note\">Written in the notes as: <i>P. g. gangetica</i></div>", section);
         Assert.Contains("<span class=\"no-global\">Not in any source</span>", section);
         Assert.Contains("<span class=\"sci-name\"><i>Platanista indi</i></span>", section);

@@ -193,12 +193,24 @@ public class NotesTaxaTests {
 
     [Fact]
     public void Find_ACommonNameThatIsAlsoAGroupsName_LeftOut() {
-        var a = Taxon(1, "Canthon columbianus", family: "SCARABAEIDAE", common: "Dung Beetle");
-        var b = Taxon(2, "Canthon aberrans", family: "SCARABAEIDAE", common: "Aberrant Canthon");
+        var a = Taxon(1, "Saimiri sciureus", family: "CEBIDAE", common: "Squirrel Monkey");
+        var b = Taxon(2, "Saimiri ustus", family: "CEBIDAE", common: "Golden-backed Squirrel Monkey");
         var index = Index([a, b]);
-        Assert.Single(Found(b, "A Dung Beetle.", index));
-        index.AddGroups([new SiteTreeNode { Rank = "subfamily", Name = "Scarabaeinae", Source = "col", ShowRank = true, Kingdom = "ANIMALIA", CommonNameEn = "dung beetles" }]);
-        Assert.Empty(Found(b, "A Dung Beetle and other dung beetles.", index));
+        Assert.Single(Found(b, "A Squirrel Monkey.", index));
+        index.AddGroups([new SiteTreeNode { Rank = "genus", Name = "Saimiri", Source = "col", ShowRank = true, Kingdom = "ANIMALIA", CommonNameEn = "squirrel monkeys" }]);
+        Assert.Empty(Found(b, "A Squirrel Monkey and other squirrel monkeys.", index));
+    }
+
+    [Fact]
+    public void Find_AGenericCommonName_LeftOut_ALongerNameWithItIsRead() {
+        var beetle = Taxon(1, "Canthon columbianus", family: "SCARABAEIDAE", common: "Dung Beetle");
+        var other = Taxon(2, "Canthon aberrans", family: "SCARABAEIDAE", common: "Aberrant Canthon");
+        var bean = Taxon(3, "Phaseolus vulgaris", family: "FABACEAE", common: "Bean");
+        var runner = Taxon(4, "Phaseolus coccineus", family: "FABACEAE", common: "Runner Bean");
+        var wild = Taxon(5, "Phaseolus acutifolius", family: "FABACEAE", common: "Tepary Bean");
+        var index = Index([beetle, other, bean, runner, wild]);
+        Assert.Empty(Found(other, "A Dung Beetle, like other Dung Beetles.", index));
+        Assert.Equal([("Runner Bean", "Runner Bean", "common", (long?)4, (int?)null)], Found(wild, "A relative of the Bean and the Runner Bean.", index));
     }
 
     [Fact]

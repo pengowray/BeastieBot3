@@ -745,6 +745,8 @@ public static class FixtureDb {
         // source has; Platanista minor's name Platanista gangetica by its own name.
         w.NotesName(Gangetica, GangeticaLatest, 0, "Platanista gangetica minor", "Platanista gangetica ssp. minor", "scientific", "iucn-synonym", Minor);
         w.NotesName(Gangetica, GangeticaLatest, 1, "P. g. gangetica", "Platanista gangetica gangetica", "scientific", "subspecies", Gangetica);
+        w.InfraspecificName(Gangetica, "wikidata", "Q1000001", "subspecies", "Platanista gangetica gangetica");
+        w.InfraspecificName(Gangetica, "col", "4JXYZ", "subspecies", "Platanista gangetica gangetica");
         w.NotesName(Gangetica, GangeticaLatest, 2, "P. indi", "Platanista indi", "scientific", "none", null);
         w.NotesName(Gangetica, GangeticaLatest, 3, "Indus River Dolphins", "Indus River Dolphin", "common", "common", Minor);
         w.NotesName(Minor, MinorLatest, 0, "Platanista gangetica", "Platanista gangetica", "scientific", "taxon", Gangetica);
