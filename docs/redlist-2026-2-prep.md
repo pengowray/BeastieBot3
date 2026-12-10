@@ -95,7 +95,20 @@ Code and text that are wrong for 2026-2:
   notes in 2026-1); rows have no `Key`. `taxonomy-cleanup`: 60 duplicate rows (one per assessment).
 - `provisional-names`: Notogomphus gorilla is already taxon 84380222; a detail prints "NOTASSIGNED"
   as a family.
-- `docs/redlist-audit-site.md` line 179: the CSV export now has synonyms.
+- `docs/redlist-audit-site.md` line 179: the CSV export now has synonyms. `FlowCatalogue.cs` line 354
+  says skipped CoL pages are removed; the code keeps them.
+- Name reports (`common-name-issues`, `synonym-whitespace`, `synonym-markup`, `synonym-name-notes`)
+  read the API `taxa` JSON directly, not `IucnTaxonNamesSource`, so they wait for `cache-taxa`.
+  Moving them to `export_synonyms` / `export_common_names` needs a new scan (the export keeps
+  whitespace and notes exactly as the API does), except `synonym-markup`: the export removes tags
+  and decodes entities, so that page stays on the API.
+- Bug: the name reports and the CoL crosscheck also read the 4,694 API records of old ids that are
+  not in the release (for example 9281 Glyphis gangeticus, now 169473392).
+- Bug: `IucnSynonymIndex.BareName` does not remove HTML from `genus_name` / `species_name`
+  (`<i>Galerella</i>`, 266 keys); pass each part through `IucnNameText.CleanName`.
+- `ColCrosscheckProducer.cs` line 64 hard-codes `ApiFirst`. `synonym-whitespace`: 96.9% of the
+  double spaces come from whitespace at the start or end of `genusName`, `speciesName` or
+  `speciesAuthor`, which is a better suggestion than the current one.
 - `release-counts.yml` has the 6 September 2026-1 counts; the published 3 October CSVs differ
   (no-latest 4,223, html-consistency 525). Decide which is the baseline.
 - All `commentary.yml` entries are pinned to 2026-1, so none shows for 2026-2 (intended).
