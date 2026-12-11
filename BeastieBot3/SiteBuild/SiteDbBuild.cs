@@ -125,7 +125,7 @@ internal sealed class SiteDbBuild {
         var taxonLinks = SiteTaxonLinks.Find(taxonList, _stats);
 
         // 3. Plan.
-        var assessments = new SiteAssessmentPass(taxa, apiTaxa.Records, _stats);
+        var assessments = new SiteAssessmentPass(taxa, apiTaxa.Records, _stats, _inputs.AfricanScopes);
         Dictionary<long, List<SiteHistoryEntry>> globalHistory = null!;
         Phase("Planning assessment rows", () => {
             assessments.Plan(csvAssessments);

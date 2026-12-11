@@ -1,0 +1,3016 @@
+# The African regions of IUCN regional assessments, which the IUCN Red List API no longer gives.
+# Since release 2026-2 the API returns an empty "scopes" array for these assessments, in both the taxon
+# records and the assessments themselves. The CSV export still has the regions, but only for the
+# latest assessments, so the older assessments would have no scope on the species site.
+#
+# Source: the API's "scopes" arrays as downloaded before 8 December 2026, and the 2026-2 CSV export for
+# assessments that are new in 2026-2. Global assessments are left out: the API still gives "Global".
+# Regions are in IUCN's order, separated by "; ". site build-db uses the first one, as it does for
+# every scope the API gives, and only when the API gives none (IucnAfricanScopes).
+#
+# After a new release, add that release's African assessments if the API still leaves them out.
+assessment_id,regions
+3266891,Eastern Africa
+3267808,Central Africa
+4146441,Western Africa
+4147697,Eastern Africa
+4182721,Western Africa
+4450387,Central Africa
+4450516,Western Africa
+4450944,S. Africa FW
+4451145,Northeastern Africa
+4651974,Eastern Africa; Pan-Africa
+4743540,Eastern Africa
+4778720,Pan-Africa
+4778824,Northern Africa
+4783101,Pan-Africa
+4783241,Northern Africa
+4783665,Northeastern Africa
+4784187,Northern Africa
+4794818,Northern Africa
+4795038,Western Africa
+4800129,Northern Africa
+4800290,S. Africa FW
+4800490,Pan-Africa
+4800679,Eastern Africa
+4801541,Western Africa
+4801687,Northeastern Africa
+4804273,Northern Africa; Pan-Africa
+4810460,Pan-Africa
+4810594,Northern Africa
+4811572,Northern Africa; Pan-Africa
+4814567,Northern Africa
+4816346,Northern Africa; Pan-Africa
+4819373,Eastern Africa
+4819495,Northern Africa
+4819657,Pan-Africa
+4819981,Central Africa
+4820107,Northeastern Africa
+4820855,S. Africa FW
+4821099,Western Africa
+4821885,Northern Africa; Pan-Africa
+4829599,Northeastern Africa
+4830127,Pan-Africa
+4830241,Northern Africa
+4831960,S. Africa FW
+4832130,Northeastern Africa
+4832293,Pan-Africa
+4832454,Northern Africa
+4834724,Pan-Africa
+4834828,Northern Africa
+4844629,Pan-Africa
+4844716,Northern Africa
+4847979,Northern Africa; Pan-Africa
+4850254,Northern Africa; Pan-Africa
+4862495,Pan-Africa
+4864078,Northern Africa; Pan-Africa
+4866857,Northern Africa; Pan-Africa
+4870586,Northern Africa; Pan-Africa
+4871359,Northern Africa; Pan-Africa
+4880019,Pan-Africa
+4880118,Northern Africa
+4884241,Northeastern Africa
+4884855,Pan-Africa
+4884981,Northern Africa
+4894673,Northern Africa; Pan-Africa
+4897963,Pan-Africa; S. Africa FW
+4917338,Northern Africa; Pan-Africa
+4918618,Northeastern Africa
+4919266,Pan-Africa
+4919421,Northern Africa
+5142269,Pan-Africa
+5142526,Northern Africa
+5189067,Pan-Africa
+5212322,Central Africa
+5212500,Western Africa
+5212698,Western Africa
+5213135,Central Africa
+5213314,Western Africa
+5215271,Central Africa
+5215466,Western Africa
+5216303,Central Africa
+5216492,S. Africa FW
+5217747,Central Africa
+5217955,S. Africa FW
+5219337,Central Africa
+5219897,Central Africa
+5220063,Western Africa
+5220654,Pan-Africa
+5220881,Northern Africa
+5221898,Central Africa
+5222067,Western Africa
+5222556,Central Africa
+5222744,Western Africa
+5223742,Central Africa
+5224404,Central Africa
+5224591,S. Africa FW
+5225291,Western Africa
+5225466,Northeastern Africa
+5226754,Central Africa
+5226923,Western Africa
+5227514,Central Africa
+5227695,S. Africa FW
+5228227,Central Africa
+5228407,Western Africa
+5229026,Western Africa
+5229188,Northeastern Africa
+5229555,Pan-Africa
+5230110,Central Africa
+5230283,Western Africa
+5231664,Central Africa
+5231853,Western Africa
+5232501,Central Africa
+5233333,Central Africa
+5233505,Western Africa
+5234368,Central Africa
+5234553,Western Africa
+5235535,Central Africa
+5235728,Western Africa
+5236240,Central Africa
+5236431,Western Africa
+5237818,Central Africa
+5237996,Western Africa
+5239201,Central Africa
+5239950,Central Africa
+5248709,Pan-Africa
+5248956,Northern Africa
+5250629,Pan-Africa
+5250795,Northern Africa
+5251804,Pan-Africa
+5252015,Northern Africa
+5255218,Pan-Africa
+5255429,Northern Africa
+5256308,Pan-Africa
+5256502,Northern Africa
+5257466,Pan-Africa
+5257670,Northern Africa
+5258776,Pan-Africa
+5258977,Northern Africa
+5259943,Pan-Africa
+5260186,Northern Africa
+5260937,Pan-Africa
+5261136,Northern Africa
+5262084,Pan-Africa
+5262355,Northern Africa
+5266109,Pan-Africa
+5266279,Northern Africa
+5269038,Pan-Africa
+5269279,Northern Africa
+5271327,Pan-Africa
+5271522,Northern Africa
+5352414,Eastern Africa
+5386766,Western Africa
+5386941,Northeastern Africa
+5387116,Pan-Africa
+5520848,Pan-Africa
+5533673,Pan-Africa
+5583286,Pan-Africa
+5671680,Pan-Africa
+5675693,Pan-Africa
+5676782,Pan-Africa
+5679994,Pan-Africa
+5680751,Pan-Africa
+5682817,Pan-Africa
+5683683,Pan-Africa
+5684975,Pan-Africa
+5686242,Pan-Africa
+5686731,Pan-Africa
+5687946,Pan-Africa
+5688854,Pan-Africa
+5691220,Pan-Africa
+5692389,Pan-Africa
+5692982,Pan-Africa
+5693535,Pan-Africa
+5696048,Pan-Africa
+5696216,Pan-Africa
+5696715,Pan-Africa
+5697748,Pan-Africa
+5698516,Pan-Africa
+5699292,Pan-Africa
+5700330,Pan-Africa
+5702119,Pan-Africa
+5704019,Pan-Africa
+5705643,Pan-Africa
+5709298,Pan-Africa
+5710990,Pan-Africa
+5712657,Pan-Africa
+5714999,Pan-Africa
+5715731,Pan-Africa
+5717210,Pan-Africa
+5718875,Pan-Africa
+5720607,Pan-Africa
+5721334,Pan-Africa
+5721931,Pan-Africa
+5725178,Pan-Africa
+5726106,Pan-Africa
+5729152,Pan-Africa
+5729665,Pan-Africa
+5731708,Pan-Africa
+5732564,Pan-Africa
+5735156,Pan-Africa
+5738580,Pan-Africa
+5739517,Pan-Africa
+5740299,Pan-Africa
+5742684,Pan-Africa
+5743213,Pan-Africa
+5743755,Pan-Africa
+5745578,Pan-Africa
+5746940,Pan-Africa
+5748962,Pan-Africa
+5749417,Pan-Africa
+5749815,Pan-Africa
+5750462,Pan-Africa
+5752471,Pan-Africa
+5755772,Pan-Africa
+5756552,Pan-Africa
+5758190,Pan-Africa
+5758961,Pan-Africa
+5760019,Pan-Africa
+5760912,Pan-Africa
+5764669,Pan-Africa
+5765917,Pan-Africa
+5768135,Pan-Africa
+5768908,Pan-Africa
+5769959,Pan-Africa
+5771533,Pan-Africa
+5772265,Pan-Africa
+5773976,Pan-Africa
+5776365,Pan-Africa
+5777120,Pan-Africa
+5778848,Pan-Africa
+5779901,Pan-Africa
+5780159,Pan-Africa
+5781166,Pan-Africa
+5783874,Pan-Africa
+5785784,Pan-Africa
+5787689,Pan-Africa
+5787987,Mediterranean; Northern Africa; Pan-Africa
+5789504,Pan-Africa
+5791427,Pan-Africa
+5792302,Pan-Africa
+5793589,Pan-Africa
+5794945,Pan-Africa
+5795475,Pan-Africa
+5796964,Pan-Africa
+5797983,Pan-Africa
+5798783,Pan-Africa
+5799726,Pan-Africa
+5800940,Pan-Africa
+5801947,Pan-Africa
+5802933,Pan-Africa
+5803163,Mediterranean; Pan-Africa
+5804627,Pan-Africa
+5806313,Pan-Africa
+5807322,Pan-Africa
+5807741,Pan-Africa
+5808473,Pan-Africa
+5808913,Pan-Africa
+5811741,Pan-Africa
+5814668,Pan-Africa
+5815909,Pan-Africa
+5817964,Pan-Africa
+5818713,Pan-Africa
+5819698,Pan-Africa
+5821218,Pan-Africa
+5821911,Pan-Africa
+5822242,Pan-Africa
+5823735,Pan-Africa
+5824921,Pan-Africa
+5827562,Pan-Africa
+5828505,Pan-Africa
+5829472,Pan-Africa
+5829930,Pan-Africa
+5830693,Pan-Africa
+5832503,Pan-Africa
+5832992,Pan-Africa
+5834071,Pan-Africa
+5838341,Pan-Africa
+5840619,Pan-Africa
+5840843,Pan-Africa
+5841609,Pan-Africa
+5843406,Pan-Africa
+5845243,Pan-Africa
+5846137,Pan-Africa
+5847428,Pan-Africa
+5851241,Pan-Africa
+5853572,Pan-Africa
+5855113,Pan-Africa
+5855325,Pan-Africa
+5856392,Pan-Africa
+5858463,Pan-Africa
+5859637,Pan-Africa
+5860132,Pan-Africa
+5860579,Pan-Africa
+5863783,Pan-Africa
+5864032,Pan-Africa
+5866623,Pan-Africa
+5867295,Pan-Africa
+5869427,Pan-Africa
+5870158,Pan-Africa
+5870515,Pan-Africa
+5872326,Pan-Africa
+5872953,Pan-Africa
+5874397,Pan-Africa
+5874777,Pan-Africa
+5877148,Pan-Africa
+5881140,Pan-Africa
+5886008,Pan-Africa
+5887638,Pan-Africa
+5888484,Pan-Africa
+5889689,Pan-Africa
+5890670,Pan-Africa
+5891381,Pan-Africa
+5891615,Pan-Africa
+5894012,Pan-Africa
+5896076,Pan-Africa
+5896574,Pan-Africa
+5899459,Pan-Africa
+5900682,Pan-Africa
+5901921,Pan-Africa
+5902964,Pan-Africa
+5931697,Northeastern Africa
+5931879,Northern Africa
+6002832,Northern Africa
+6002990,S. Africa FW
+6003168,Pan-Africa
+6003608,Central Africa
+6004181,Western Africa
+6004475,Northeastern Africa
+6005733,Northern Africa; Pan-Africa
+6019888,Northern Africa
+6020469,Pan-Africa
+6020742,Northern Africa
+6021294,Pan-Africa
+6023823,Northern Africa
+6024927,Pan-Africa
+6025192,Northern Africa
+6025351,Western Africa
+6025670,Pan-Africa
+6025874,Northeastern Africa
+6026614,Northern Africa
+6027608,Pan-Africa
+6027923,Northern Africa
+6028494,Pan-Africa
+6029872,Pan-Africa
+6030821,Western Africa
+6031432,Northern Africa
+6031956,Pan-Africa
+6036016,Northern Africa
+6036199,Western Africa
+6036762,Pan-Africa
+6036975,Northeastern Africa
+6037514,Pan-Africa
+6037726,Northern Africa
+6038477,Northern Africa
+6039097,Pan-Africa
+6040049,Northern Africa
+6040578,Pan-Africa
+6042016,Northern Africa
+6043220,Pan-Africa
+6043521,Northern Africa
+6044191,Pan-Africa
+6044883,Northern Africa
+6045534,Pan-Africa
+6046300,Northern Africa
+6046982,Pan-Africa
+6048058,Northern Africa
+6048592,Pan-Africa
+6048767,Northern Africa
+6049390,Pan-Africa
+6051230,Northern Africa
+6051807,Pan-Africa
+6053192,Northern Africa
+6054398,Pan-Africa
+6054611,Northern Africa
+6054782,Western Africa
+6055148,Pan-Africa
+6055742,Northern Africa
+6056319,Pan-Africa
+6056491,Northern Africa
+6057163,Pan-Africa
+6057642,Northern Africa
+6058112,Pan-Africa
+6058335,Northern Africa
+6058731,Pan-Africa
+6058931,Northern Africa
+6059499,Pan-Africa
+6064302,Western Africa
+6105186,S. Africa FW
+6105562,Central Africa
+6105705,Eastern Africa
+6105845,Northern Africa
+6106000,Pan-Africa
+6106324,Central Africa
+6106467,Northeastern Africa
+6106666,S. Africa FW
+6106866,Western Africa
+6107101,S. Africa FW
+6107281,Pan-Africa
+6107409,Eastern Africa
+6107513,Eastern Africa
+6107666,S. Africa FW
+6108132,Central Africa
+6108283,Western Africa
+6108520,Northeastern Africa
+6108652,S. Africa FW
+6109034,Central Africa
+6109177,Eastern Africa
+6109322,Northern Africa
+6109610,Central Africa
+6109714,Northeastern Africa
+6109905,S. Africa FW
+6110071,Western Africa
+6110271,Eastern Africa
+6110419,Northern Africa
+6110895,Central Africa
+6111036,Northeastern Africa
+6111194,S. Africa FW
+6111409,Western Africa
+6111672,S. Africa FW
+6112000,Eastern Africa
+6112119,S. Africa FW
+6112276,Western Africa
+6112680,Central Africa
+6113138,S. Africa FW
+6113323,Eastern Africa
+6113494,Northern Africa
+6113953,Central Africa
+6114057,Northeastern Africa
+6114241,S. Africa FW
+6114438,Western Africa
+6114595,S. Africa FW
+6115214,Pan-Africa
+6115398,Eastern Africa
+6115533,S. Africa FW
+6115861,Central Africa
+6115965,Eastern Africa
+6116126,Northern Africa
+6116644,Central Africa
+6116785,Northeastern Africa
+6116934,S. Africa FW
+6117139,Western Africa
+6119201,S. Africa FW
+6119360,S. Africa FW
+6119518,Western Africa
+6119924,Central Africa
+6120051,S. Africa FW
+6120213,Western Africa
+6120622,Central Africa
+6120961,S. Africa FW
+6121146,Northern Africa
+6121302,S. Africa FW
+6121516,Pan-Africa
+6121854,Central Africa
+6122368,Western Africa
+6122638,Northeastern Africa
+6122826,Eastern Africa
+6123111,Central Africa
+6123204,S. Africa FW
+6123408,Northeastern Africa
+6123677,Central Africa
+6123767,Eastern Africa
+6123892,Northern Africa
+6124407,Central Africa
+6124612,Northeastern Africa
+6124769,S. Africa FW
+6124973,Western Africa
+6125266,Eastern Africa
+6125416,S. Africa FW
+6125713,Central Africa
+6125805,Northeastern Africa
+6126007,S. Africa FW
+6126163,Western Africa
+6126581,Central Africa
+6126733,S. Africa FW
+6126918,Northeastern Africa
+6127241,Eastern Africa
+6127345,Eastern Africa
+6127462,S. Africa FW
+6127761,Central Africa
+6127850,Eastern Africa
+6127965,S. Africa FW
+6128318,Central Africa
+6128413,Northeastern Africa
+6128580,S. Africa FW
+6128751,Northeastern Africa
+6128911,Pan-Africa
+6129067,Eastern Africa
+6129202,Pan-Africa; S. Africa FW
+6129402,Eastern Africa
+6129524,Northern Africa
+6129978,Central Africa
+6130128,Northeastern Africa
+6130245,S. Africa FW
+6130451,Western Africa
+6130703,S. Africa FW
+6130892,Northeastern Africa
+6131063,Pan-Africa
+6131235,Eastern Africa
+6131354,S. Africa FW
+6131589,Western Africa
+6132083,Central Africa
+6132288,S. Africa FW
+6132601,Central Africa
+6132703,Northern Africa
+6132846,S. Africa FW
+6133188,Eastern Africa
+6133309,Western Africa
+6133513,Northeastern Africa
+6133701,Eastern Africa
+6133820,S. Africa FW
+6134249,Central Africa
+6134383,Western Africa
+6134597,Northeastern Africa
+6136239,S. Africa FW
+6136372,Eastern Africa
+6136507,S. Africa FW
+6136809,Central Africa
+6136913,S. Africa FW
+6137068,Western Africa
+6137467,Central Africa
+6137592,S. Africa FW
+6137802,Western Africa
+6138213,Central Africa
+6138326,Northeastern Africa
+6138472,S. Africa FW
+6138796,Central Africa
+6138954,Pan-Africa; S. Africa FW
+6139156,Pan-Africa; S. Africa FW
+6139517,S. Africa FW
+6139690,S. Africa FW
+6140011,Central Africa
+6166092,S. Africa FW
+6166667,Pan-Africa
+6166827,Eastern Africa
+6170671,Eastern Africa
+6170805,Northern Africa
+6171419,Pan-Africa
+6171775,Central Africa
+6171983,S. Africa FW
+6172246,Western Africa
+6188542,Pan-Africa
+6188716,S. Africa FW
+6230583,S. Africa FW
+6230807,Pan-Africa
+6231010,Eastern Africa
+6234998,Pan-Africa
+6235112,Eastern Africa
+6263369,Pan-Africa
+6263482,Northern Africa
+6277299,Pan-Africa
+6277447,Eastern Africa
+6289068,Eastern Africa
+6289164,Pan-Africa
+6289468,Eastern Africa; Pan-Africa
+6290967,Eastern Africa
+6292534,Northern Africa
+6293101,Western Africa
+6293372,Pan-Africa
+6293559,Northern Africa
+6295677,Eastern Africa
+6295945,Western Africa
+6299456,Pan-Africa
+6300058,S. Africa FW
+6300297,Pan-Africa
+6300475,Eastern Africa
+6354952,Pan-Africa
+6355114,S. Africa FW
+6402656,Pan-Africa
+6420603,S. Africa FW
+6420792,Western Africa
+6421381,Central Africa
+6421565,S. Africa FW
+6421759,Western Africa
+6422180,Central Africa
+6422469,Western Africa
+6422882,Central Africa
+6422995,Central Africa
+6423136,Eastern Africa
+6423665,S. Africa FW
+6424008,Western Africa
+6424561,Central Africa
+6424975,Eastern Africa
+6425081,S. Africa FW
+6425540,Central Africa
+6425828,Western Africa
+6426154,Western Africa
+6426816,Western Africa
+6427263,S. Africa FW
+6427586,Central Africa
+6429286,S. Africa FW
+6430017,S. Africa FW
+6430369,Central Africa
+6431932,Central Africa; Pan-Africa
+6432221,Western Africa
+6432513,S. Africa FW
+6432706,Western Africa
+6433198,Central Africa
+6433359,S. Africa FW
+6433538,Western Africa
+6433966,Central Africa
+6434510,Western Africa
+6434958,Central Africa
+6435360,S. Africa FW
+6435670,Central Africa
+6435956,S. Africa FW
+6436072,Western Africa
+6436456,Central Africa
+6436807,S. Africa FW
+6437129,Central Africa
+6437443,S. Africa FW
+6437566,Western Africa
+6437893,Central Africa
+6438350,S. Africa FW
+6438785,S. Africa FW
+6439164,S. Africa FW
+6440475,S. Africa FW
+6440689,S. Africa FW
+6440820,Northeastern Africa
+6441190,Central Africa
+6441490,S. Africa FW
+6441627,Western Africa
+6441983,Central Africa
+6442292,S. Africa FW
+6442626,Central Africa
+6442891,S. Africa FW
+6443005,Western Africa
+6443375,Central Africa
+6444040,S. Africa FW
+6444161,Western Africa
+6444600,Central Africa
+6444928,S. Africa FW
+6445202,Central Africa
+6445650,S. Africa FW
+6445876,S. Africa FW
+6445990,Western Africa
+6446335,Central Africa
+6446665,S. Africa FW
+6446963,Central Africa
+6537246,Pan-Africa
+6538130,Pan-Africa
+6540846,Pan-Africa
+6542420,Pan-Africa
+6547992,Pan-Africa
+6548811,Pan-Africa
+6549822,Pan-Africa
+6551003,Pan-Africa
+6551396,Pan-Africa
+6555177,Pan-Africa
+6556445,Pan-Africa
+6557199,Pan-Africa
+6559292,Pan-Africa
+6559848,Pan-Africa
+6562320,Pan-Africa
+6565951,Pan-Africa
+6569531,Pan-Africa
+6578520,Central Africa
+6578687,Western Africa
+6580239,Central Africa
+6580758,Central Africa
+6581310,Central Africa
+6581853,Central Africa
+6582018,Western Africa
+6585404,Central Africa
+6585565,Western Africa
+6585901,Western Africa
+6589285,Central Africa
+6589464,Western Africa
+6589813,Central Africa
+6592700,Central Africa
+6592870,Western Africa
+6594955,Central Africa
+6595126,Western Africa
+6596528,Central Africa
+6596704,Western Africa
+6598005,Central Africa
+6598179,Western Africa
+6598596,Central Africa
+6600012,Central Africa
+6600507,Central Africa
+6600682,Western Africa
+6601687,Central Africa
+6601874,Western Africa
+6603548,Central Africa
+6603736,Western Africa
+6611506,S. Africa FW
+6611919,Eastern Africa
+6619184,Central Africa
+6619303,Western Africa
+6620065,Eastern Africa
+6622916,Western Africa
+6630076,Eastern Africa
+6631768,Central Africa
+6632140,Central Africa
+6632271,Eastern Africa
+6867436,Eastern Africa
+6918491,Eastern Africa
+6918611,Northeastern Africa
+6959295,Central Africa
+7098471,Northern Africa
+7098589,Western Africa
+7099129,Central Africa
+7099504,Western Africa
+7099816,Central Africa
+7099913,Eastern Africa
+7100058,Western Africa
+7100395,Central Africa
+7100494,Northeastern Africa
+7100686,Western Africa
+7101040,Central Africa
+7101908,Western Africa
+7102155,Northeastern Africa
+7102578,Northern Africa
+7102947,Western Africa
+7103427,Central Africa
+7103603,Western Africa
+7103850,Northeastern Africa
+7104232,Central Africa
+7104540,Northern Africa
+7104703,Western Africa
+7105272,Central Africa
+7105449,Northeastern Africa
+7105728,Western Africa
+7106076,Central Africa
+7106188,Eastern Africa
+7106327,Northern Africa
+7106443,Pan-Africa
+7106673,Central Africa
+7106773,Western Africa
+7107023,Western Africa
+7107259,Northeastern Africa
+7107602,Northern Africa
+7107751,Eastern Africa
+7107873,Northern Africa
+7108226,Central Africa
+7108325,Western Africa
+7108522,Northeastern Africa
+7108689,Northeastern Africa
+7109049,Western Africa
+7109284,Western Africa
+7109804,Eastern Africa
+7109916,Western Africa
+7110293,Central Africa
+7110589,Western Africa
+7110950,Central Africa
+7111055,Western Africa
+7111345,Central Africa
+7111601,Western Africa
+7112753,Western Africa
+7112901,Western Africa
+7113125,Northeastern Africa
+7113494,Northern Africa
+7321829,Pan-Africa
+7358647,Pan-Africa
+7368399,Pan-Africa
+7379551,Pan-Africa
+7381014,Pan-Africa
+7383272,Pan-Africa
+7406971,Pan-Africa
+7409070,Pan-Africa
+7411342,Pan-Africa
+7413189,Pan-Africa
+7426553,Pan-Africa
+7638789,Pan-Africa
+7657539,Pan-Africa; S. Africa FW
+7675318,Eastern Africa
+7675451,Western Africa
+7675976,Central Africa
+7676228,Northern Africa
+7676804,Central Africa
+7677200,Western Africa
+7677595,Central Africa
+7678674,Western Africa
+7678875,S. Africa FW
+7679269,Central Africa
+7679974,S. Africa FW
+7680163,Western Africa
+7680711,Central Africa
+7681889,Western Africa
+7682371,Central Africa
+7682631,S. Africa FW
+7682822,Western Africa
+7683354,Central Africa
+7684799,Central Africa
+7685121,Western Africa
+7685484,Central Africa
+7685920,Central Africa
+7688202,Central Africa
+7688306,Western Africa
+7688752,Central Africa
+7690775,Central Africa
+7691199,Eastern Africa
+7691418,Western Africa
+7691859,Eastern Africa
+7692780,Eastern Africa
+7693106,Central Africa
+7693230,Eastern Africa
+7693391,S. Africa FW
+7693877,Central Africa
+7695574,Northern Africa
+7696041,Eastern Africa
+7696543,Eastern Africa
+7696715,Northern Africa
+7697208,Central Africa
+7697314,Western Africa
+7697530,Eastern Africa
+7697651,S. Africa FW
+7698040,Central Africa
+7699511,S. Africa FW
+7700828,Western Africa
+7701256,Central Africa
+7702604,Western Africa
+7702983,Central Africa
+7703985,Western Africa
+7704407,Central Africa
+7704544,Western Africa
+7705034,Northern Africa
+7705583,Northern Africa
+7705875,Western Africa
+7706433,Eastern Africa
+7707922,Central Africa
+7708279,Central Africa
+7709587,Western Africa
+7710136,Central Africa
+7711568,Central Africa
+7712014,Northern Africa
+7712339,Western Africa
+7712910,Eastern Africa
+7713019,Eastern Africa
+7713185,S. Africa FW
+7713679,Central Africa
+7715492,Eastern Africa
+7715621,S. Africa FW
+7716278,Central Africa
+7716437,Western Africa
+7717943,Central Africa
+7718679,Western Africa
+7719164,Northern Africa
+7719393,Western Africa
+7719864,Central Africa
+7720212,Eastern Africa
+7720352,Northern Africa
+7721128,Central Africa
+7721271,S. Africa FW
+7721546,Western Africa
+7721969,Western Africa
+7722420,Central Africa
+7723181,Central Africa
+7724137,S. Africa FW
+7724570,Central Africa
+7725290,Eastern Africa
+7725411,Northern Africa
+7726048,Central Africa
+7726195,Western Africa
+7727814,Eastern Africa
+7728105,Western Africa
+7728527,Central Africa
+7729010,Central Africa
+7731533,S. Africa FW
+7732067,Central Africa
+7732610,Eastern Africa
+7732983,Western Africa
+7733462,Central Africa
+7733994,S. Africa FW
+7735680,Western Africa
+7736131,Western Africa
+7736634,Northern Africa
+7736913,Western Africa
+7737451,Central Africa
+7738054,S. Africa FW
+7738446,Eastern Africa
+7739395,Western Africa
+7739565,Northern Africa
+7739861,Western Africa
+7740357,Eastern Africa
+7741411,Eastern Africa
+7741756,Central Africa
+7744125,Eastern Africa
+7744255,Western Africa
+7744672,Central Africa
+7745931,Central Africa
+7746481,Eastern Africa
+7746617,Northern Africa
+7747376,Central Africa
+7747541,Western Africa
+7748942,Central Africa
+7749450,Western Africa
+7750713,S. Africa FW
+7751074,Central Africa
+7752124,Eastern Africa
+7752574,Central Africa
+7752935,Western Africa
+7753326,Central Africa
+7754267,Eastern Africa
+7754590,Central Africa
+7755911,Eastern Africa
+7756044,S. Africa FW
+7756482,Central Africa
+7757490,Western Africa
+7757951,Central Africa
+7758913,Central Africa
+7759111,Western Africa
+7759951,Eastern Africa
+7760085,S. Africa FW
+7760497,Central Africa
+7761428,Eastern Africa
+7761609,S. Africa FW
+7762096,Central Africa
+7763627,Western Africa
+7764092,Northern Africa
+7765431,Eastern Africa
+7767032,Western Africa
+7767467,Central Africa
+7767843,Western Africa
+7768275,Central Africa
+7768387,Northern Africa
+7768663,Western Africa
+7769189,Eastern Africa
+7770360,Western Africa
+7770836,Central Africa
+7772026,S. Africa FW
+7773280,Western Africa
+7773772,Northern Africa
+7774526,S. Africa FW
+7774972,Central Africa
+7775606,Central Africa
+7776978,Eastern Africa
+7777120,S. Africa FW
+7777554,Central Africa
+7777900,Eastern Africa
+7778186,Central Africa
+7778918,Pan-Africa; Western Africa
+7779837,Western Africa
+7780904,S. Africa FW
+7781284,Central Africa
+7783715,Eastern Africa
+7784352,Eastern Africa
+7784999,S. Africa FW
+7785452,Western Africa
+7785940,Northern Africa
+7786828,Western Africa
+7787187,S. Africa FW
+7787641,Central Africa
+7789534,Western Africa
+7791113,Eastern Africa
+7791319,S. Africa FW
+7791890,Central Africa
+7792019,Western Africa
+7792613,Eastern Africa
+7792923,Central Africa
+7793450,Eastern Africa
+7793596,S. Africa FW
+7794011,Central Africa
+7794258,Northern Africa
+7794584,Western Africa
+7795163,Central Africa
+7796073,S. Africa FW
+7796501,Central Africa
+7798512,Western Africa
+7800380,S. Africa FW
+7800770,Central Africa
+7801586,Central Africa
+7803355,Northern Africa
+7803898,Eastern Africa
+7804321,S. Africa FW
+7804690,Central Africa
+7807049,Eastern Africa
+7807381,Central Africa
+7808338,Central Africa
+7808983,Eastern Africa
+7809115,S. Africa FW
+7809514,Central Africa
+7810005,Northern Africa
+7810324,Western Africa
+7810802,Eastern Africa
+7811381,S. Africa FW
+7811822,Eastern Africa
+7812243,Western Africa
+7812821,Eastern Africa
+7812943,Northern Africa
+7813511,Central Africa
+7813661,Western Africa
+7813916,Western Africa
+7814257,Central Africa
+7815352,Western Africa
+7815831,Central Africa
+7815960,Western Africa
+7816376,Central Africa
+7816603,Western Africa
+7816978,Central Africa
+7817234,S. Africa FW
+7817575,Central Africa
+7818917,Western Africa
+7819530,S. Africa FW
+7820579,Western Africa
+7820957,Central Africa
+7821237,Eastern Africa
+7821354,S. Africa FW
+7821912,Central Africa
+7822180,Western Africa
+7822699,Northern Africa
+7823629,Eastern Africa
+7823934,Central Africa
+7824355,S. Africa FW
+7825945,Western Africa
+7826559,Northern Africa
+7826905,Western Africa
+7827308,Central Africa
+7827430,Western Africa
+7827930,Northern Africa
+7828627,Eastern Africa
+7828743,Western Africa
+7829160,Central Africa
+7832187,Western Africa
+7832498,Northern Africa
+7832887,Western Africa
+7834762,Northern Africa
+7835048,S. Africa FW
+7835543,Central Africa
+7835718,Western Africa
+7836600,Eastern Africa
+7836726,Western Africa
+7837123,Central Africa
+7838841,Eastern Africa
+7838994,Northern Africa
+7839725,Central Africa
+7839882,Western Africa
+7840366,Central Africa
+7840462,S. Africa FW
+7840658,Western Africa
+7841056,Central Africa
+7843021,Western Africa
+7843394,Central Africa
+7844712,Western Africa
+7845266,Central Africa
+7845662,Central Africa
+7845999,Central Africa
+7846470,Central Africa
+7846588,Western Africa
+7847135,Central Africa
+7848771,S. Africa FW
+7849972,Western Africa
+7850478,Central Africa
+7851412,Western Africa
+7851876,Northern Africa
+7852164,Western Africa
+7852601,Northern Africa
+7853073,Western Africa
+7853527,Central Africa
+7855656,S. Africa FW
+7856599,Eastern Africa
+7856935,Central Africa
+7857063,Eastern Africa
+7857384,Central Africa
+7857756,Western Africa
+7858164,Central Africa
+7860341,Western Africa
+7860748,S. Africa FW
+7860965,Western Africa
+7861468,Central Africa
+7861607,Western Africa
+7861920,Central Africa
+7863306,Central Africa
+7863423,Western Africa
+7864212,S. Africa FW
+7864511,Central Africa
+7865072,Western Africa
+7865515,Central Africa
+7866162,Eastern Africa
+7866280,Northern Africa
+7866933,Central Africa
+7867068,Western Africa
+7867992,Western Africa
+7869065,Western Africa
+7869523,Central Africa
+7869997,Eastern Africa
+7870120,Northern Africa
+7870859,Central Africa
+7871006,Western Africa
+7871443,Western Africa
+7873404,S. Africa FW
+7873832,Eastern Africa
+7874884,Western Africa
+7875043,Eastern Africa
+7875183,Northern Africa
+7875930,Central Africa
+7876093,S. Africa FW
+7876281,Western Africa
+7878156,Western Africa
+7878623,Central Africa
+7883468,Eastern Africa
+7883608,S. Africa FW
+7884164,Central Africa
+7886475,Central Africa
+7887514,Eastern Africa
+7887617,Northern Africa
+7888246,Central Africa
+7888399,S. Africa FW
+7888649,Western Africa
+7888846,Northern Africa
+7889071,Western Africa
+7889435,Eastern Africa
+7890111,Western Africa
+7890499,Western Africa
+7890892,Central Africa
+7891692,Western Africa
+7892716,Western Africa
+7893149,Central Africa
+7894981,Western Africa
+7895396,Central Africa
+7900869,Western Africa
+7901394,Central Africa
+7901828,Northern Africa
+7902422,Northern Africa
+7903578,S. Africa FW
+7903981,Central Africa
+7904594,Northern Africa
+7904848,Western Africa
+7905348,Central Africa
+7905874,Western Africa
+7906401,Northern Africa
+7906683,Central Africa
+7907208,Central Africa
+7907482,Eastern Africa
+7907583,Northern Africa
+7908032,Central Africa
+7908131,Western Africa
+7908687,Western Africa
+7909812,S. Africa FW
+7911147,Northern Africa
+7911398,Western Africa
+7911825,Eastern Africa
+7912297,Eastern Africa
+7912612,Central Africa
+7913627,Western Africa
+7914576,Northern Africa
+7914833,Western Africa
+7915397,Central Africa
+7915559,Northern Africa
+7915880,Western Africa
+7916343,Eastern Africa
+7916799,Western Africa
+7917229,Northern Africa
+7918346,Eastern Africa
+7918481,S. Africa FW
+7918857,Central Africa
+7918994,Western Africa
+7919314,Central Africa
+7919422,Northern Africa
+7919758,Western Africa
+7920321,Eastern Africa
+7920669,Eastern Africa
+7920776,S. Africa FW
+7921266,Central Africa
+7923046,Western Africa
+7924130,Western Africa
+7924617,Central Africa
+7925895,Central Africa
+7926007,Western Africa
+7926636,Central Africa
+7927182,Central Africa
+7928819,Eastern Africa
+7928936,Western Africa
+7929288,Central Africa
+7929806,Western Africa
+7930490,Northern Africa
+7932055,Western Africa
+7932610,Western Africa
+7933086,Central Africa
+7934126,Western Africa
+7934577,Central Africa
+7935612,S. Africa FW
+7935974,Eastern Africa
+7936407,Western Africa
+7936963,Northern Africa
+7938319,Western Africa
+7938909,S. Africa FW
+7939314,Central Africa
+7939760,Western Africa
+7940273,Central Africa
+7942837,Northern Africa
+7943324,Western Africa
+7944787,Northern Africa
+7945196,Eastern Africa
+7945692,Western Africa
+7946196,Central Africa
+7946314,Western Africa
+7946572,Central Africa
+7946946,S. Africa FW
+7947331,Central Africa
+7948340,Western Africa
+7948724,Central Africa
+7949894,Northern Africa
+7953187,S. Africa FW
+7953583,Central Africa
+7954305,Western Africa
+7954806,Central Africa
+7954914,Eastern Africa
+7955071,S. Africa FW
+7955539,Central Africa
+7955835,Eastern Africa
+7956004,Northern Africa
+7956626,Central Africa
+7956727,Western Africa
+7957567,Central Africa
+7957800,Central Africa
+7958001,Western Africa
+7958980,Western Africa
+7960966,Western Africa
+7961220,Eastern Africa
+7961383,S. Africa FW
+7961837,Central Africa
+7963448,Central Africa
+7963555,Western Africa
+7963897,Central Africa
+7964046,Eastern Africa
+7964151,S. Africa FW
+7964563,Central Africa
+7965854,S. Africa FW
+7966342,Eastern Africa
+7966607,Central Africa
+7967312,S. Africa FW
+7967917,Northern Africa
+7968484,Western Africa
+7968840,Northern Africa
+7970618,S. Africa FW
+7970992,Central Africa
+7971991,Eastern Africa
+7972153,S. Africa FW
+7972620,Western Africa
+7973070,Western Africa
+7973498,Central Africa
+7973751,Western Africa
+7974272,Northern Africa
+7975285,Eastern Africa
+7975633,Central Africa
+7975941,Eastern Africa
+7976113,Northern Africa
+7976789,Central Africa
+7976945,Western Africa
+7978366,S. Africa FW
+7978698,Eastern Africa
+7978956,Western Africa
+7979372,Central Africa
+7979803,Pan-Africa; Western Africa
+7980950,Eastern Africa
+7982847,Western Africa
+7983279,Central Africa
+7983566,Western Africa
+7983949,Central Africa
+7984570,Northern Africa
+7984894,Western Africa
+7985482,Eastern Africa
+7985890,Eastern Africa
+7986229,Central Africa
+7986733,Western Africa
+7987199,Central Africa
+7987310,Western Africa
+7987701,Central Africa
+7988048,Eastern Africa
+7988143,Northern Africa
+7988754,Central Africa
+7988959,Western Africa
+7989521,Pan-Africa; S. Africa FW
+7990926,Central Africa
+7991967,S. Africa FW
+7992429,Central Africa
+7992782,Western Africa
+7993217,Eastern Africa
+7993388,Northern Africa
+7993946,Central Africa
+7994103,Western Africa
+7994509,S. Africa FW
+7995028,Eastern Africa
+7996771,S. Africa FW
+7997189,Central Africa
+7997550,S. Africa FW
+7997904,Central Africa
+7998760,Central Africa
+7999178,Western Africa
+7999547,Central Africa
+8001307,Pan-Africa; Western Africa
+8002225,Western Africa
+8002857,Western Africa
+8003257,Northern Africa
+8003997,Eastern Africa
+8004102,Northern Africa
+8004712,Central Africa
+8004930,Western Africa
+8006079,Western Africa
+8006560,S. Africa FW
+8006909,Central Africa
+8008085,Eastern Africa
+8008915,Western Africa
+8009230,Northern Africa
+8009537,Eastern Africa
+8010417,Western Africa
+8010775,Central Africa
+8014116,Central Africa; Pan-Africa
+8014655,S. Africa FW
+8015775,Western Africa
+8016259,Central Africa
+8016577,Western Africa
+8018937,Central Africa
+8019051,Northern Africa
+8019323,S. Africa FW
+8019850,Central Africa
+8020014,Western Africa
+8020562,Western Africa
+8021384,Central Africa; Pan-Africa
+8021696,Northeastern Africa; Pan-Africa
+8021990,Central Africa; Pan-Africa
+8022102,Eastern Africa
+8022240,S. Africa FW
+8022815,Central Africa
+8022988,Western Africa
+8023566,Central Africa; Pan-Africa
+8023878,Central Africa; Pan-Africa
+8023988,Western Africa
+8024486,Central Africa
+8024633,Central Africa; Pan-Africa
+8024952,Central Africa; Pan-Africa
+8026145,Pan-Africa; Western Africa
+8026405,Pan-Africa; Western Africa
+8026890,Northern Africa
+8027546,Central Africa; Pan-Africa
+8029452,Central Africa; Pan-Africa
+8029740,Central Africa; Pan-Africa
+8029967,Central Africa; Pan-Africa
+8030585,Central Africa; Pan-Africa
+8030883,S. Africa FW
+8031068,Western Africa
+8031329,Pan-Africa
+8031600,Central Africa
+8032162,Central Africa; Pan-Africa
+8032311,Western Africa
+8032670,Central Africa
+8032977,Central Africa; Pan-Africa
+8033204,Eastern Africa
+8033343,S. Africa FW
+8033846,Central Africa
+8034797,Western Africa
+8035037,Pan-Africa
+8035344,Northern Africa
+8035855,Central Africa; Pan-Africa
+8035948,Central Africa; Pan-Africa
+8036868,Western Africa
+8037398,Central Africa
+8037523,Pan-Africa; Western Africa
+8038259,Central Africa; Pan-Africa
+8038702,Pan-Africa; Western Africa
+8038925,Central Africa; Pan-Africa
+8039039,Pan-Africa; Western Africa
+8039456,Central Africa; Pan-Africa
+8039777,Eastern Africa
+8039904,Northern Africa
+8040184,Western Africa
+8040442,Pan-Africa
+8040742,Central Africa
+8040914,Northeastern Africa; Pan-Africa
+8041051,Pan-Africa; Western Africa
+8041519,Pan-Africa
+8041841,Northern Africa
+8042137,Northern Africa
+8042384,Western Africa
+8042562,Pan-Africa
+8042784,Eastern Africa
+8042899,Central Africa; Pan-Africa
+8043045,S. Africa FW
+8043492,Central Africa
+8043642,Pan-Africa
+8043909,Northern Africa
+8044707,Pan-Africa; Western Africa
+8044913,Central Africa; Pan-Africa
+8045031,Central Africa; Pan-Africa
+8045521,Central Africa; Pan-Africa
+8045659,Northern Africa
+8045969,Pan-Africa
+8046287,Eastern Africa
+8046392,Central Africa; Pan-Africa
+8046719,Central Africa; Pan-Africa
+8046847,Eastern Africa
+8046974,Northern Africa
+8047321,Pan-Africa
+8047631,Central Africa
+8047886,Western Africa
+8048616,Central Africa; Pan-Africa
+8048937,Central Africa
+8049268,Central Africa; Pan-Africa
+8049566,Central Africa; Pan-Africa
+8049674,Pan-Africa; Western Africa
+8049875,Central Africa; Pan-Africa
+8050351,Eastern Africa; Pan-Africa
+8050534,S. Africa FW
+8050791,Pan-Africa; Western Africa
+8050889,Central Africa; Pan-Africa
+8051042,Pan-Africa
+8051288,Northern Africa
+8051762,Central Africa; Pan-Africa
+8051902,Pan-Africa
+8052574,Pan-Africa; Western Africa
+8053448,Northern Africa
+8053682,Pan-Africa
+8053932,Eastern Africa
+8054087,Eastern Africa; Pan-Africa
+8054509,S. Africa FW
+8054660,Pan-Africa
+8054789,Eastern Africa
+8054902,Pan-Africa
+8055107,Central Africa
+8055275,Pan-Africa
+8055464,Western Africa
+8055592,S. Africa FW
+8055887,Pan-Africa
+8056163,Eastern Africa
+8056284,S. Africa FW
+8056473,Western Africa
+8056730,Pan-Africa
+8057018,Central Africa
+8057406,Western Africa
+8057610,Pan-Africa
+8057769,Eastern Africa
+8058134,S. Africa FW
+8058305,Pan-Africa
+8058492,Eastern Africa
+8058588,Western Africa
+8058730,Pan-Africa
+8058886,Central Africa
+8059009,Western Africa
+8059188,Pan-Africa
+8059419,Northern Africa
+8059698,Eastern Africa
+8059807,Northern Africa
+8060320,Pan-Africa
+8060754,Central Africa
+8060902,Western Africa
+8061194,Pan-Africa
+8061383,Eastern Africa
+8061514,Pan-Africa
+8061678,Eastern Africa
+8061782,Eastern Africa
+8061887,Pan-Africa
+8062129,Central Africa
+8062199,Eastern Africa; Pan-Africa
+8062357,Central Africa; Pan-Africa
+8062565,Western Africa
+8062756,S. Africa FW
+8062951,Western Africa
+8063185,Pan-Africa
+8063458,Central Africa
+8063602,Western Africa
+8063844,Pan-Africa
+8064115,Central Africa
+8064240,Western Africa
+8064495,Pan-Africa
+8064768,Central Africa
+8064900,Central Africa; Pan-Africa
+8065182,Western Africa
+8065458,Pan-Africa
+8065599,Western Africa
+8065759,Pan-Africa; Western Africa
+8065979,Central Africa
+8066113,Western Africa
+8066320,Pan-Africa
+8066606,Central Africa
+8066755,Eastern Africa; Pan-Africa
+8066931,Central Africa
+8067031,Western Africa
+8067273,Pan-Africa
+8067555,Central Africa
+8067749,Pan-Africa; Western Africa
+8067907,Central Africa
+8068079,Central Africa; Pan-Africa
+8068537,Eastern Africa
+8068642,Northern Africa
+8068866,Pan-Africa
+8069253,Central Africa
+8069436,Western Africa
+8069756,Pan-Africa
+8069934,S. Africa FW
+8070107,S. Africa FW
+8070347,Pan-Africa
+8070585,Eastern Africa
+8070724,Pan-Africa
+8070943,Central Africa
+8071074,Pan-Africa
+8071343,Northern Africa
+8230942,Central Africa
+8231109,Western Africa
+8231477,Central Africa
+8231818,Western Africa
+8232228,Central Africa
+8232415,Western Africa
+8232786,Central Africa
+8233800,Western Africa
+8234161,Central Africa
+8235200,Western Africa
+8235585,Central Africa
+8235767,Western Africa
+8236068,Central Africa
+8236258,Western Africa
+8236581,Central Africa
+8236891,Northeastern Africa
+8237052,Pan-Africa
+8237245,Western Africa
+8237373,Western Africa
+8237740,Central Africa
+8237920,Western Africa
+8238303,Central Africa
+8238481,Western Africa
+8238851,Central Africa
+8239023,Western Africa
+8239445,Central Africa
+8239637,Western Africa
+8239982,Central Africa
+8240151,Northeastern Africa; Pan-Africa
+8240598,Western Africa
+8241009,Central Africa
+8241361,Western Africa
+8241681,Central Africa
+8241837,Western Africa
+8242241,Central Africa
+8242414,Western Africa
+8242768,Central Africa
+8243904,Western Africa
+8244309,Central Africa
+8244491,Western Africa
+8244823,Central Africa
+8245159,Western Africa
+8245509,Central Africa
+8245689,Central Africa; Pan-Africa
+8245851,Pan-Africa
+8246179,Western Africa
+8246519,Central Africa
+8246853,Western Africa
+8247165,Central Africa
+8247334,Western Africa
+8247687,Central Africa
+8248399,Western Africa
+8248698,Central Africa
+8248879,Western Africa
+8249259,Central Africa
+8249423,Western Africa
+8249815,Central Africa
+8250184,Western Africa
+8250655,Pan-Africa
+8250860,Western Africa
+8251212,Central Africa
+8251409,Western Africa
+8251761,Central Africa
+8252294,Western Africa
+8252760,Central Africa
+8252948,Western Africa
+8253311,Central Africa
+8253476,Western Africa
+8253819,Central Africa
+8254537,Eastern Africa
+8255007,Pan-Africa
+8255227,Western Africa
+8255537,Central Africa
+8255920,Pan-Africa
+8256085,Central Africa
+8256593,Western Africa
+8256919,Central Africa
+8257112,Eastern Africa
+8257766,Northeastern Africa
+8257950,S. Africa FW
+8258107,Western Africa
+8258479,Western Africa
+8258578,Northeastern Africa
+8259009,Northern Africa
+8259395,Western Africa
+8259747,Central Africa
+8259911,Western Africa
+8260242,Central Africa
+8260399,Western Africa
+8260680,Central Africa
+8260834,Western Africa
+8261163,Central Africa
+8261496,Western Africa
+8261823,Central Africa
+8261992,Western Africa
+8262292,Central Africa
+8263074,Western Africa
+8263406,Central Africa
+8263575,Western Africa
+8263889,Central Africa
+8264389,Western Africa
+8264785,Central Africa
+8265305,Western Africa
+8265611,Central Africa
+8266273,Western Africa
+8266627,Central Africa
+8266825,Central Africa; Pan-Africa
+8267333,Western Africa
+8267732,Central Africa
+8268082,S. Africa FW
+8268416,Central Africa
+8269120,Pan-Africa
+8269287,Western Africa
+8269655,Central Africa
+8269831,Western Africa
+8270148,Central Africa
+8270583,Western Africa
+8271005,Central Africa
+8272037,Western Africa
+8272399,Central Africa
+8272583,Western Africa
+8272880,Central Africa
+8273224,Western Africa
+8273520,Central Africa
+8280992,Northern Africa; Pan-Africa
+8282501,Central Africa
+8284459,Northeastern Africa
+8284752,Northern Africa
+8286010,Central Africa
+8286459,Northern Africa; Pan-Africa
+8286892,S. Africa FW
+8287603,Central Africa
+8287921,Northeastern Africa
+8288195,Eastern Africa
+8289019,Northern Africa; Pan-Africa
+8289439,Northern Africa; Pan-Africa
+8290224,Central Africa
+8290703,Eastern Africa
+8290981,Central Africa
+8291479,Central Africa
+8291665,Northern Africa
+8291805,Northeastern Africa
+8292168,Eastern Africa
+8293444,Northeastern Africa
+8294657,Northern Africa; Pan-Africa
+8294892,Northeastern Africa
+8295149,Eastern Africa
+8299118,Northeastern Africa
+8299397,Eastern Africa
+8302066,Northeastern Africa; Pan-Africa
+8303503,Central Africa
+8304022,Central Africa
+8305970,Northern Africa; Pan-Africa
+8307183,Northeastern Africa
+8307433,Central Africa
+8308818,Northern Africa; Pan-Africa
+8309073,Northeastern Africa
+8309541,Central Africa
+8310037,Central Africa
+8310288,Central Africa
+8310712,Central Africa
+8312328,Northeastern Africa
+8312602,Eastern Africa
+8312839,Eastern Africa
+8313768,Central Africa
+8314457,Northeastern Africa
+8314704,Northern Africa
+8315030,Central Africa
+8315254,Northeastern Africa
+8316345,Northern Africa
+8317243,Central Africa
+8318835,Northeastern Africa
+8319040,Northern Africa
+8319676,Central Africa
+8319858,Northern Africa; Pan-Africa
+8320567,Northeastern Africa
+8323750,Central Africa
+8324079,Northern Africa; Pan-Africa
+8324695,Northeastern Africa
+8325021,Eastern Africa
+8325706,Central Africa
+8327665,Northern Africa; Pan-Africa
+8328111,Central Africa
+8328443,Central Africa
+8328714,Eastern Africa
+8329108,Eastern Africa; Pan-Africa
+8329447,Northeastern Africa
+8329607,Eastern Africa; Pan-Africa
+8329859,Northern Africa; Pan-Africa
+8330472,Northeastern Africa
+8330655,Northern Africa; Pan-Africa
+8331187,Eastern Africa; Pan-Africa
+8331342,Eastern Africa; Pan-Africa
+8331479,Northern Africa; Pan-Africa
+8332285,Northeastern Africa
+8332782,Eastern Africa; Pan-Africa
+8333207,Eastern Africa; Pan-Africa
+8337168,Northeastern Africa
+8337314,Pan-Africa
+8337558,Northern Africa
+8337762,Western Africa
+8337925,Northeastern Africa
+8338082,Pan-Africa
+8338278,Northern Africa
+8370067,Pan-Africa
+8387076,Pan-Africa
+8394198,Pan-Africa
+8415082,Pan-Africa
+8417672,Pan-Africa
+8429097,Pan-Africa
+8435238,Eastern Africa; Pan-Africa
+8447027,Pan-Africa; S. Africa FW
+8447210,Pan-Africa; S. Africa FW
+8447596,Pan-Africa; S. Africa FW
+8447751,Pan-Africa; S. Africa FW
+8447938,Pan-Africa; Western Africa
+8448306,Pan-Africa; S. Africa FW
+8448467,Central Africa; Pan-Africa
+8448796,Pan-Africa; S. Africa FW
+8449032,Pan-Africa; S. Africa FW
+8449210,Pan-Africa; S. Africa FW
+8449571,Pan-Africa; S. Africa FW
+8450085,Pan-Africa; S. Africa FW
+8450210,Pan-Africa; S. Africa FW
+8450387,Pan-Africa; S. Africa FW
+8450525,Pan-Africa; S. Africa FW
+8450680,Pan-Africa; S. Africa FW
+8451248,Pan-Africa; S. Africa FW
+8451555,Pan-Africa; S. Africa FW
+8451722,Eastern Africa; Pan-Africa
+8451805,Eastern Africa; Pan-Africa
+8452022,Eastern Africa; Pan-Africa
+8452195,Eastern Africa; Pan-Africa
+8452276,Eastern Africa; Pan-Africa
+8452364,Eastern Africa; Pan-Africa
+8452560,Eastern Africa; Pan-Africa
+8452647,Eastern Africa; Pan-Africa
+8453066,Western Africa
+8453223,Pan-Africa; Western Africa
+8453330,Pan-Africa
+8453573,Northern Africa
+8454808,Pan-Africa
+8454927,Pan-Africa
+8455064,Pan-Africa
+8455256,Pan-Africa
+8455514,Pan-Africa
+8455782,Pan-Africa
+8456018,Pan-Africa
+8456306,Pan-Africa
+8456614,Pan-Africa
+8456881,Pan-Africa
+8457063,Pan-Africa
+8457227,Pan-Africa
+8457431,Pan-Africa
+8457661,Pan-Africa
+8457766,Pan-Africa
+8458075,Pan-Africa
+8458259,Pan-Africa
+8458591,Pan-Africa
+8458800,Pan-Africa
+8459039,Pan-Africa
+8459205,Pan-Africa
+8459388,Pan-Africa
+8459672,Pan-Africa
+8459891,Pan-Africa
+8460193,Pan-Africa
+8460313,Pan-Africa
+8460539,Pan-Africa
+8460769,Pan-Africa
+8461237,Pan-Africa
+8461580,Pan-Africa
+8461696,Pan-Africa
+8461917,Pan-Africa
+8462143,Pan-Africa
+8462511,Pan-Africa
+8462799,Pan-Africa
+8462995,Pan-Africa
+8463216,Pan-Africa
+8463469,Pan-Africa
+8463892,Pan-Africa
+8464065,Pan-Africa
+8464442,Pan-Africa
+8464723,Pan-Africa
+8464962,Pan-Africa
+8465401,Pan-Africa
+8465640,Pan-Africa
+8465786,Pan-Africa
+8466000,Pan-Africa
+8466164,Pan-Africa
+8466314,Pan-Africa
+8466465,Pan-Africa
+8466611,Pan-Africa
+8466807,Pan-Africa
+8467168,Pan-Africa
+8467319,Pan-Africa
+8467534,Pan-Africa
+8467808,Pan-Africa
+8468022,Pan-Africa
+8468200,Pan-Africa
+8468373,Pan-Africa
+8468598,Pan-Africa
+8468723,Pan-Africa
+8469060,Pan-Africa
+8469313,Pan-Africa
+8469591,Pan-Africa
+8469800,Pan-Africa
+8470173,Pan-Africa
+8470484,Pan-Africa
+8470711,Pan-Africa
+8470951,Pan-Africa
+8471182,Pan-Africa
+8471349,Pan-Africa
+8471521,Pan-Africa
+8472051,Pan-Africa
+8472233,Pan-Africa
+8472487,Pan-Africa
+8472727,Central Africa
+8473038,Northeastern Africa
+8473183,Pan-Africa
+8473336,Central Africa
+8473476,Pan-Africa
+8473630,Northern Africa
+8473834,Northern Africa
+8473978,Northeastern Africa
+8474140,Pan-Africa
+8474254,Northern Africa
+8474462,Northern Africa; Pan-Africa
+8474670,Northern Africa
+8474857,Northern Africa
+8475029,Northern Africa; Pan-Africa
+8475307,Northeastern Africa
+8475464,Pan-Africa
+8475574,Northern Africa
+8475747,Northern Africa
+8475938,Northern Africa; Pan-Africa
+8476170,Pan-Africa
+8476314,Northern Africa
+8476512,Northern Africa
+8476703,Northeastern Africa
+8476845,Northern Africa
+8476964,Northeastern Africa
+8477143,Northeastern Africa
+8477287,Northeastern Africa; Pan-Africa
+8477439,Northeastern Africa
+8477577,Northeastern Africa; Pan-Africa
+8477719,Pan-Africa
+8477874,Northeastern Africa
+8478026,Northeastern Africa
+8478406,Northeastern Africa
+8478562,Northeastern Africa; Pan-Africa
+8478713,Northeastern Africa
+8478850,Northeastern Africa
+8478985,Pan-Africa
+8479158,Northern Africa; Pan-Africa
+8479288,Pan-Africa
+8483297,Eastern Africa; Pan-Africa
+8497430,Central Africa; Pan-Africa
+8497808,Central Africa
+8498107,Central Africa
+8498488,Central Africa
+8498635,Central Africa
+8499027,Central Africa
+8499680,Northern Africa
+8499938,Western Africa
+8500154,Northern Africa
+8500445,Northern Africa
+8500684,S. Africa FW
+8500915,Western Africa
+8501083,Pan-Africa
+8502531,Central Africa
+8503165,Pan-Africa; S. Africa FW
+9390064,Pan-Africa
+9483013,Eastern Africa
+9503264,Western Africa
+9503642,Central Africa
+9755689,S. Africa FW
+9761907,Central Africa
+10226780,Central Africa
+10226888,Western Africa
+10231054,Central Africa
+10231175,Western Africa
+10302482,Central Africa
+10302629,S. Africa FW
+10303057,Western Africa
+10304025,Central Africa
+10304117,Western Africa
+10423658,Northern Africa
+10424157,Eastern Africa
+10558383,Northeastern Africa; Pan-Africa
+10703719,Eastern Africa
+10703829,S. Africa FW
+10758508,Pan-Africa
+10758674,Eastern Africa
+10876206,Central Africa
+10876372,Eastern Africa
+10876841,Western Africa
+10877069,Central Africa
+10877479,Central Africa
+10878171,Central Africa
+10878678,Eastern Africa
+10878833,S. Africa FW
+10882807,Central Africa
+10882960,Eastern Africa
+10883424,Western Africa
+10883638,Northeastern Africa
+11113415,Pan-Africa
+11113712,Northern Africa
+11978120,Central Africa
+11980827,Western Africa
+11982162,Central Africa
+11982730,Western Africa
+11982912,Eastern Africa
+11983086,S. Africa FW
+11983604,Central Africa
+11983850,Eastern Africa
+11984432,S. Africa FW
+11984599,Western Africa
+11986372,Central Africa
+11986685,Eastern Africa
+11986826,S. Africa FW
+11987240,Central Africa
+11987431,Eastern Africa
+11987878,S. Africa FW
+11990910,Central Africa
+11991565,Western Africa
+11991742,Eastern Africa
+11991874,S. Africa FW
+11993214,Central Africa
+11993409,Eastern Africa
+11994012,S. Africa FW
+11994388,Central Africa
+11994567,Eastern Africa
+11995015,S. Africa FW
+11995140,Western Africa
+11995772,Central Africa
+11996286,Western Africa
+11996438,Eastern Africa
+11996584,S. Africa FW
+11997012,Central Africa
+11997447,Eastern Africa
+11997551,Western Africa
+11998023,Central Africa
+11998596,Western Africa
+11998750,Eastern Africa
+11998856,S. Africa FW
+11999033,Central Africa
+11999239,Eastern Africa
+11999603,Pan-Africa
+11999956,Northeastern Africa
+12000134,S. Africa FW
+12000303,Western Africa
+12001931,Central Africa
+12002117,Eastern Africa
+12002760,Northeastern Africa
+12002912,S. Africa FW
+12003069,Western Africa
+12003585,Central Africa
+12004369,Central Africa
+12004571,Eastern Africa
+12005202,S. Africa FW
+12005759,Central Africa
+12006378,Western Africa
+12006562,Northeastern Africa
+12006734,Eastern Africa
+12006897,S. Africa FW
+12007389,Central Africa
+12007872,Eastern Africa
+12008035,S. Africa FW
+12013859,S. Africa FW
+12014025,Western Africa
+12014225,Central Africa
+12014411,Eastern Africa
+12015482,Central Africa
+12017790,Central Africa
+12017961,Eastern Africa
+12018513,S. Africa FW
+12018668,Northeastern Africa
+12019271,Central Africa
+12019993,S. Africa FW
+12020146,Western Africa
+12020369,Eastern Africa
+12020455,Northern Africa
+12020703,Northeastern Africa
+12020889,Central Africa
+12021061,Eastern Africa
+12021563,Western Africa
+12021935,Central Africa
+12022444,Northeastern Africa
+12022600,Eastern Africa
+12022686,S. Africa FW
+12022837,Central Africa
+12023047,Eastern Africa
+12023560,Western Africa
+12023779,Central Africa
+12023941,Eastern Africa
+12024310,Northeastern Africa
+12025881,Central Africa
+12026080,Eastern Africa
+12026676,Western Africa
+12026887,Central Africa
+12027089,Eastern Africa
+12027656,S. Africa FW
+12027820,Northeastern Africa
+12028387,Central Africa
+12028586,Eastern Africa
+12029053,Western Africa
+12029225,Central Africa
+12029408,Eastern Africa
+12029907,S. Africa FW
+12030049,Central Africa
+12030226,Eastern Africa
+12030676,Western Africa
+12030855,Eastern Africa
+12030956,Northern Africa
+12031233,Pan-Africa
+12031439,Northeastern Africa
+12031609,Central Africa
+12031810,Eastern Africa
+12032298,S. Africa FW
+12032436,Western Africa
+12032627,Central Africa
+12032811,Eastern Africa
+12033412,S. Africa FW
+12033555,Western Africa
+12033738,Central Africa
+12033919,Eastern Africa
+12034396,Western Africa
+12034585,Central Africa
+12034771,Eastern Africa
+12035373,Western Africa
+12035572,Northeastern Africa
+12035736,Central Africa
+12035920,Eastern Africa
+12036402,S. Africa FW
+12036558,Central Africa
+12036750,Eastern Africa
+12037371,Northeastern Africa
+12037545,S. Africa FW
+12037705,Western Africa
+12037899,Central Africa
+12038093,Eastern Africa
+12038585,S. Africa FW
+12038728,Western Africa
+12039154,Central Africa
+12039638,Western Africa
+12039804,Eastern Africa
+12039959,S. Africa FW
+12040078,Central Africa
+12040265,Eastern Africa
+12040722,S. Africa FW
+12040844,Western Africa
+12041231,Pan-Africa
+12042665,Northern Africa
+12042932,S. Africa FW
+12043099,Central Africa
+12043293,Eastern Africa
+12043863,Western Africa
+12044081,Northeastern Africa
+12044548,Central Africa
+12045117,Western Africa
+12045311,Pan-Africa
+12045749,Central Africa
+12046711,S. Africa FW
+12046879,Western Africa
+12047088,Eastern Africa
+12047209,Northern Africa
+12047398,Northeastern Africa
+12048153,Central Africa
+12048335,Eastern Africa
+12048800,S. Africa FW
+12048917,Western Africa
+12050397,Central Africa
+12050560,Eastern Africa
+12050959,Central Africa
+12051173,Eastern Africa
+12051942,Northeastern Africa
+12052120,S. Africa FW
+12052279,Western Africa
+12052487,Pan-Africa
+12052676,Central Africa
+12052850,Eastern Africa
+12053348,S. Africa FW
+12053470,Central Africa
+12053665,Eastern Africa
+12054397,Northeastern Africa
+12054562,S. Africa FW
+12054721,Western Africa
+12055227,Central Africa
+12055446,Eastern Africa
+12056163,Northeastern Africa
+12056359,S. Africa FW
+12056532,Western Africa
+12056737,Northeastern Africa
+12057320,Central Africa
+12057537,Eastern Africa
+12058019,Central Africa
+12058902,Central Africa
+12059102,Eastern Africa
+12059392,Pan-Africa
+12059683,S. Africa FW
+12059862,Northeastern Africa
+12060045,Central Africa
+12060294,Eastern Africa
+12060730,Pan-Africa
+12061263,Western Africa
+12061500,Northeastern Africa
+12061748,Northern Africa
+12061963,S. Africa FW
+12062719,Central Africa
+12062904,Eastern Africa
+12063136,Pan-Africa
+12063394,Western Africa
+12063578,Northeastern Africa
+12063751,Central Africa
+12063918,Eastern Africa
+12064448,S. Africa FW
+12064590,Central Africa
+12064782,Eastern Africa
+12065527,Northeastern Africa
+12065698,S. Africa FW
+12065820,Western Africa
+12066019,Central Africa
+12066228,Eastern Africa
+12066922,Northeastern Africa
+12067098,S. Africa FW
+12067281,Western Africa
+12067691,Pan-Africa
+12068658,Northern Africa
+12068885,S. Africa FW
+12069037,Central Africa
+12069232,Eastern Africa
+12069377,Western Africa
+12069600,Northeastern Africa
+12070040,Central Africa
+12070562,Western Africa
+12070716,Eastern Africa
+12070856,S. Africa FW
+12071238,Central Africa
+12071749,Northeastern Africa
+12071907,Eastern Africa
+12072031,S. Africa FW
+12072207,Central Africa
+12072383,Eastern Africa
+12072897,Western Africa
+12073078,Central Africa
+12073264,Eastern Africa
+12073737,S. Africa FW
+12073856,Western Africa
+12074052,Central Africa
+12074250,Eastern Africa
+12074829,S. Africa FW
+12074969,Western Africa
+12075148,Pan-Africa
+12075621,Central Africa
+12076492,S. Africa FW
+12076663,Western Africa
+12076905,Eastern Africa
+12077064,Northern Africa
+12077292,Northeastern Africa
+12077533,Central Africa
+12077748,Eastern Africa
+12078308,S. Africa FW
+12080006,Central Africa
+12080219,Eastern Africa
+12080972,Northeastern Africa
+12081287,S. Africa FW
+12081444,Western Africa
+12081673,Central Africa
+12081872,Eastern Africa
+12082493,S. Africa FW
+12082622,Western Africa
+12082798,Central Africa
+12083019,Eastern Africa
+12083790,Northeastern Africa
+12083974,S. Africa FW
+12084132,Western Africa
+12084649,Central Africa
+12084812,Eastern Africa
+12085283,S. Africa FW
+12085425,Central Africa
+12085618,Eastern Africa
+12086125,S. Africa FW
+12086579,Central Africa
+12086782,Eastern Africa
+12087237,Western Africa
+12087352,Central Africa
+12088231,Central Africa
+12088416,Eastern Africa
+12088916,Western Africa
+12089090,Central Africa
+12089282,Eastern Africa
+12089794,S. Africa FW
+12089948,Central Africa
+12090129,Eastern Africa
+12090683,Western Africa
+12090874,Northeastern Africa
+12091264,Central Africa
+12091787,Central Africa
+12092674,Central Africa
+12093287,Central Africa
+12093810,Central Africa
+12094004,Eastern Africa
+12094705,Eastern Africa
+12095346,Central Africa
+12095534,Eastern Africa
+12096092,S. Africa FW
+12096274,Northeastern Africa
+12096447,Central Africa
+12096613,Eastern Africa
+12097058,Western Africa
+12097232,Central Africa
+12097424,Eastern Africa
+12098112,S. Africa FW
+12098269,Western Africa
+12098474,Pan-Africa
+12099242,Central Africa
+12100164,S. Africa FW
+12100341,Western Africa
+12100577,Eastern Africa
+12100740,Northern Africa
+12100940,Northeastern Africa
+12102066,Central Africa
+12102261,Eastern Africa
+12102635,Pan-Africa
+12103008,Western Africa
+12103215,Northeastern Africa
+12103398,Northern Africa
+12103550,S. Africa FW
+12103703,Central Africa
+12103896,S. Africa FW
+12104336,Central Africa
+12104506,Eastern Africa
+12104994,S. Africa FW
+12105137,Western Africa
+12105311,Pan-Africa
+12105798,Central Africa
+12106461,S. Africa FW
+12106639,Western Africa
+12106877,Eastern Africa
+12107038,Northern Africa
+12107229,Northeastern Africa
+12109374,Central Africa
+12109887,Eastern Africa
+12110014,Western Africa
+12110206,Eastern Africa
+12110642,Central Africa
+12110811,Eastern Africa
+12111393,Northeastern Africa
+12111550,S. Africa FW
+12111688,Western Africa
+12111890,Central Africa
+12112075,Eastern Africa
+12112590,Northeastern Africa
+12112751,S. Africa FW
+12112881,Western Africa
+12113064,Central Africa
+12113251,Eastern Africa
+12113724,S. Africa FW
+12113843,Western Africa
+12114236,Eastern Africa
+12114691,S. Africa FW
+12114832,Central Africa
+12115021,Eastern Africa
+12115555,Northeastern Africa
+12115713,S. Africa FW
+12115836,Western Africa
+12116030,Central Africa
+12116199,Eastern Africa
+12116731,S. Africa FW
+12116899,Northeastern Africa
+12117070,Central Africa
+12117263,Eastern Africa
+12117708,S. Africa FW
+12117840,Western Africa
+12118270,Central Africa
+12118813,Western Africa
+12118983,Eastern Africa
+12119097,S. Africa FW
+12119609,Central Africa
+12120333,Western Africa
+12120556,Northeastern Africa
+12120755,Eastern Africa
+12120886,S. Africa FW
+12121346,Eastern Africa
+12121844,Northeastern Africa
+12122013,S. Africa FW
+12122174,Western Africa
+12122338,Central Africa
+12122529,Eastern Africa
+12123056,Western Africa
+12123255,Central Africa
+12123436,Eastern Africa
+12124046,S. Africa FW
+12124184,Western Africa
+12124352,Pan-Africa
+12124782,Central Africa
+12125383,S. Africa FW
+12125545,Western Africa
+12125771,Eastern Africa
+12125914,Northern Africa
+12126132,Northeastern Africa
+12126308,Central Africa
+12126494,Eastern Africa
+12126825,Pan-Africa
+12127177,Northeastern Africa
+12127356,S. Africa FW
+12127527,Western Africa
+12127725,Central Africa
+12127914,Eastern Africa
+12128263,Pan-Africa
+12128621,Northeastern Africa
+12128807,S. Africa FW
+12128967,Western Africa
+12129204,Central Africa
+12129384,Eastern Africa
+12129952,S. Africa FW
+12130106,Western Africa
+12130256,Central Africa
+12130422,Eastern Africa
+12130962,Northeastern Africa
+12131137,S. Africa FW
+12131287,Western Africa
+12131468,Central Africa
+12131654,Eastern Africa
+12132300,S. Africa FW
+12132475,Western Africa
+12132873,Central Africa
+12133065,Eastern Africa
+12133720,Northeastern Africa
+12133887,S. Africa FW
+12134049,Western Africa
+12134233,Northern Africa
+12134396,Northeastern Africa
+12134807,Central Africa
+12134997,Eastern Africa
+12135595,Northeastern Africa
+12135761,S. Africa FW
+12135913,Western Africa
+12136063,Eastern Africa
+12136190,S. Africa FW
+12136694,Northeastern Africa
+12136842,Central Africa
+12137025,Eastern Africa
+12137638,Northeastern Africa
+12137794,S. Africa FW
+12137967,Western Africa
+12138117,Central Africa
+12138591,Central Africa
+12138794,Eastern Africa
+12139396,S. Africa FW
+12139989,Central Africa
+12140728,Western Africa
+12140941,Northeastern Africa
+12141102,Eastern Africa
+12141251,S. Africa FW
+12141434,Pan-Africa
+12141656,Western Africa
+12141805,Central Africa
+12142269,Central Africa
+12142971,Central Africa
+12143531,Western Africa
+12143705,Eastern Africa
+12143820,S. Africa FW
+12143944,Central Africa
+12144111,Eastern Africa
+12144670,S. Africa FW
+12144811,Central Africa
+12145005,Eastern Africa
+12145652,Northeastern Africa
+12145823,S. Africa FW
+12145963,Western Africa
+12146098,Central Africa
+12146254,Eastern Africa
+12146794,Western Africa
+12146954,Northeastern Africa
+12147112,Eastern Africa
+12147256,S. Africa FW
+12147934,Central Africa
+12148361,Eastern Africa
+12148490,S. Africa FW
+12148619,Central Africa
+12148787,Eastern Africa
+12149237,Central Africa
+12149430,S. Africa FW
+12149935,Central Africa
+12150120,Eastern Africa
+12150624,Western Africa
+12150812,Central Africa
+12150973,Eastern Africa
+12151315,S. Africa FW
+12151971,Central Africa
+12152422,Eastern Africa
+12152560,Central Africa
+12152744,Western Africa
+12153220,Central Africa
+12153395,Eastern Africa
+12153868,S. Africa FW
+12153991,Western Africa
+12154582,Central Africa
+12154769,Eastern Africa
+12155430,Western Africa
+12155620,Northeastern Africa
+12155782,Central Africa
+12155965,Eastern Africa
+12156395,S. Africa FW
+12156505,Western Africa
+12156681,Central Africa
+12156852,Eastern Africa
+12157404,S. Africa FW
+12157570,Eastern Africa
+12158208,Eastern Africa
+12158587,Northeastern Africa
+12158775,Pan-Africa
+12159132,Central Africa
+12159816,S. Africa FW
+12159995,Northeastern Africa
+12160197,Eastern Africa
+12160352,Northern Africa
+12160610,Central Africa
+12160784,Eastern Africa
+12161438,Western Africa
+12161599,Northeastern Africa
+12161782,Northern Africa
+12162026,S. Africa FW
+12162415,Eastern Africa
+12162656,Eastern Africa
+12162776,Western Africa
+12163266,Eastern Africa
+12163364,Western Africa
+12163885,Central Africa
+12164946,Eastern Africa
+12165232,Central Africa
+12165403,Eastern Africa
+12165919,S. Africa FW
+12166051,Northeastern Africa
+12166224,Central Africa
+12166419,Eastern Africa
+12166924,S. Africa FW
+12167064,Western Africa
+12167265,Eastern Africa
+12167405,S. Africa FW
+12168078,Central Africa
+12168530,Eastern Africa
+12168677,Northeastern Africa
+12169555,Eastern Africa
+12169687,Northeastern Africa
+12170135,Central Africa
+12170305,Eastern Africa
+12170760,Central Africa
+12170932,Eastern Africa
+12171401,Central Africa
+12171572,Eastern Africa
+12172056,S. Africa FW
+12172508,Eastern Africa
+12172761,S. Africa FW
+12172940,Eastern Africa
+12173326,Eastern Africa
+12173462,S. Africa FW
+12173990,Northeastern Africa
+12174153,Central Africa
+12174358,Eastern Africa
+12175063,Northeastern Africa
+12175252,S. Africa FW
+12175412,Western Africa
+12176497,Eastern Africa
+12176764,Western Africa
+12177250,Central Africa
+12177458,Eastern Africa
+12177815,Pan-Africa
+12178191,Northeastern Africa
+12178398,S. Africa FW
+12178570,Western Africa
+12178793,Central Africa
+12178955,Eastern Africa
+12179471,S. Africa FW
+12179579,Western Africa
+12180005,Central Africa
+12180603,Western Africa
+12180799,Eastern Africa
+12180907,S. Africa FW
+12181021,Central Africa
+12181233,Eastern Africa
+12182073,Northeastern Africa
+12182286,S. Africa FW
+12182447,Western Africa
+12182699,Pan-Africa
+12183006,Central Africa
+12183646,Northeastern Africa
+12183842,Eastern Africa
+12183977,S. Africa FW
+12184146,Central Africa
+12184308,Eastern Africa
+12184717,Western Africa
+12184876,Pan-Africa
+12185336,Central Africa
+12186032,S. Africa FW
+12186215,Western Africa
+12186483,Eastern Africa
+12186629,Northern Africa
+12186815,Northeastern Africa
+12187390,Central Africa
+12188065,Western Africa
+12188286,Northeastern Africa
+12188464,Eastern Africa
+12188601,S. Africa FW
+12188744,Central Africa
+12188947,Eastern Africa
+12189597,Northeastern Africa
+12189774,S. Africa FW
+12189922,Western Africa
+12190142,Central Africa
+12190321,Eastern Africa
+12190967,Northeastern Africa
+12191129,S. Africa FW
+12191280,Western Africa
+12191501,Central Africa
+12191693,Eastern Africa
+12192043,Pan-Africa
+12192395,Northeastern Africa
+12192569,S. Africa FW
+12192712,Western Africa
+12193218,Central Africa
+12193804,Northeastern Africa
+12194000,Eastern Africa
+12194128,S. Africa FW
+12194488,Central Africa
+12194938,Eastern Africa
+12195058,S. Africa FW
+12195177,Central Africa
+12195362,Eastern Africa
+12195917,S. Africa FW
+12196029,Western Africa
+12196234,Central Africa
+12196402,Eastern Africa
+12196909,Northeastern Africa
+12197071,S. Africa FW
+12197186,Western Africa
+12197797,Central Africa
+12198512,Western Africa
+12198761,Northeastern Africa
+12198962,Eastern Africa
+12199117,S. Africa FW
+12199665,Central Africa
+12200380,Western Africa
+12200629,Northeastern Africa
+12200835,Eastern Africa
+12200996,S. Africa FW
+12201434,Pan-Africa
+12203084,Northern Africa
+12203176,S. Africa FW
+12203343,Central Africa
+12203565,Eastern Africa
+12203672,Western Africa
+12203931,Northeastern Africa
+12204154,Central Africa
+12204314,Northeastern Africa
+12205519,Central Africa
+12206054,Eastern Africa
+12206201,S. Africa FW
+12206650,Central Africa
+12207178,Northeastern Africa
+12207329,Eastern Africa
+12207477,S. Africa FW
+12207848,Pan-Africa
+12208954,Northern Africa
+12209182,S. Africa FW
+12209350,Central Africa
+12209539,Eastern Africa
+12209688,Western Africa
+12209876,Northeastern Africa
+12210065,Central Africa
+12210482,Eastern Africa
+12210605,S. Africa FW
+12211093,Central Africa
+12211534,Central Africa
+12211703,Eastern Africa
+12212323,S. Africa FW
+12212484,Western Africa
+12212920,Central Africa
+12213417,Eastern Africa
+12213545,Western Africa
+12213684,Pan-Africa
+12214149,Central Africa
+12214709,S. Africa FW
+12214869,Western Africa
+12215057,Eastern Africa
+12215194,Northern Africa
+12215376,Northeastern Africa
+12215730,Eastern Africa
+12216145,Northeastern Africa
+12216931,Central Africa
+12217548,Western Africa
+12217720,Northeastern Africa
+12217895,Eastern Africa
+12218032,S. Africa FW
+12218499,Central Africa
+12218694,Eastern Africa
+12219214,S. Africa FW
+12219333,Western Africa
+12219466,Central Africa
+12219658,Eastern Africa
+12220233,S. Africa FW
+12220403,Northeastern Africa
+12220594,Central Africa
+12220805,Eastern Africa
+12221346,S. Africa FW
+12221469,Western Africa
+12221612,Central Africa
+12221822,S. Africa FW
+12222302,Western Africa
+12222475,Northeastern Africa
+12222643,Central Africa
+12222820,Eastern Africa
+12223401,Northeastern Africa
+12223569,S. Africa FW
+12223710,Western Africa
+12224109,Central Africa
+12224290,Eastern Africa
+12224761,Central Africa
+12224925,Eastern Africa
+12225309,S. Africa FW
+12225431,Pan-Africa
+12225876,Central Africa
+12226537,S. Africa FW
+12226678,Western Africa
+12226835,Eastern Africa
+12226960,Northern Africa
+12227150,Northeastern Africa
+12227323,Central Africa
+12227496,Eastern Africa
+12227947,Northeastern Africa
+12228104,S. Africa FW
+12228230,Western Africa
+12228396,Central Africa
+12228588,Eastern Africa
+12229020,S. Africa FW
+12229139,Western Africa
+12229280,Central Africa
+12229460,Eastern Africa
+12229984,S. Africa FW
+12230228,Central Africa
+12230404,S. Africa FW
+12231041,Northeastern Africa
+12231609,Central Africa
+12231769,Eastern Africa
+12232203,S. Africa FW
+12232481,Central Africa
+12232643,Eastern Africa
+12233137,S. Africa FW
+12233273,Northeastern Africa
+12233789,Central Africa
+12234269,Northeastern Africa
+12234427,Eastern Africa
+12234558,S. Africa FW
+12235123,Central Africa
+12235750,Western Africa
+12235980,Eastern Africa
+12236108,S. Africa FW
+12236609,Central Africa
+12237099,Eastern Africa
+12237210,Western Africa
+12237477,Central Africa
+12237635,Eastern Africa
+12238109,S. Africa FW
+12238361,Pan-Africa
+12238766,Central Africa
+12239462,S. Africa FW
+12239600,Western Africa
+12239835,Eastern Africa
+12239960,Northern Africa
+12240187,Northeastern Africa
+12240589,Central Africa
+12240776,S. Africa FW
+12241473,Central Africa
+12241897,Eastern Africa
+12241987,S. Africa FW
+12242219,Central Africa
+12242408,Eastern Africa
+12242700,Pan-Africa
+12243031,Northeastern Africa
+12243206,S. Africa FW
+12243359,Western Africa
+12243642,Central Africa
+12243836,Eastern Africa
+12244331,S. Africa FW
+12244542,Eastern Africa
+12244650,S. Africa FW
+12245069,Northeastern Africa
+12245313,Central Africa
+12245490,Eastern Africa
+12246078,S. Africa FW
+12246239,Northeastern Africa
+12246514,Central Africa
+12246700,Eastern Africa
+12247286,Northeastern Africa
+12247426,S. Africa FW
+12247544,Western Africa
+12247919,Eastern Africa
+12248042,Northern Africa
+12248637,Northeastern Africa
+12249291,Central Africa
+12249937,S. Africa FW
+12250062,Western Africa
+12250273,Eastern Africa
+12250394,Northern Africa
+12250652,Northeastern Africa
+12250925,Central Africa
+12251113,Eastern Africa
+12251652,Central Africa
+12251823,Eastern Africa
+12252325,S. Africa FW
+12252484,Northeastern Africa
+12253059,Central Africa
+12253696,Western Africa
+12253897,Eastern Africa
+12254035,S. Africa FW
+12254191,Central Africa
+12254352,Eastern Africa
+12254850,S. Africa FW
+12254992,Northeastern Africa
+12255147,Pan-Africa
+12255589,Central Africa
+12256327,S. Africa FW
+12256478,Western Africa
+12256698,Eastern Africa
+12256840,Northern Africa
+12257086,Northeastern Africa
+12257265,Central Africa
+12257424,Eastern Africa
+12257888,Northeastern Africa
+12258030,S. Africa FW
+12258188,Western Africa
+12258347,Eastern Africa
+12258451,Northern Africa
+12258713,Pan-Africa
+12259032,Western Africa
+12259213,Northeastern Africa
+12259371,Central Africa
+12259553,Eastern Africa
+12260094,S. Africa FW
+12260230,Western Africa
+12260436,Central Africa
+12260621,Eastern Africa
+12260979,Pan-Africa
+12261343,Western Africa
+12261574,Northeastern Africa
+12261765,Northern Africa
+12261900,S. Africa FW
+12262068,Pan-Africa
+12262580,Central Africa
+12263449,S. Africa FW
+12263632,Western Africa
+12263817,Eastern Africa
+12263950,Northern Africa
+12264148,Northeastern Africa
+12265368,Central Africa
+12265915,Western Africa
+12266103,Eastern Africa
+12266220,S. Africa FW
+12266421,Central Africa
+12266611,Eastern Africa
+12267143,Western Africa
+12267345,Central Africa
+12267507,Eastern Africa
+12267881,Central Africa
+12268661,Central Africa
+12269267,Western Africa
+12269466,Northeastern Africa
+12269664,Eastern Africa
+12269804,S. Africa FW
+12270247,Central Africa
+12270430,Eastern Africa
+12270952,S. Africa FW
+12271075,Western Africa
+12271284,Central Africa
+12271778,Central Africa
+12271968,Eastern Africa
+12272329,Pan-Africa
+12272732,Northeastern Africa
+12273438,S. Africa FW
+12273604,Western Africa
+12273837,Pan-Africa
+12274249,Central Africa
+12275058,Western Africa
+12275299,Northeastern Africa
+12275504,Eastern Africa
+12275635,S. Africa FW
+12275899,Central Africa
+12276101,Eastern Africa
+12276430,Pan-Africa
+12276805,Northeastern Africa
+12277306,S. Africa FW
+12277462,Western Africa
+12277988,Central Africa
+12278596,Western Africa
+12278801,Northeastern Africa
+12278980,Eastern Africa
+12279108,S. Africa FW
+12279245,Pan-Africa
+12279736,Central Africa
+12280436,S. Africa FW
+12280598,Western Africa
+12280854,Eastern Africa
+12280997,Northern Africa
+12281182,Northeastern Africa
+12281392,Pan-Africa
+12281853,Central Africa
+12282459,S. Africa FW
+12282624,Western Africa
+12282894,Eastern Africa
+12283028,Northern Africa
+12283233,Northeastern Africa
+12283438,Central Africa
+12283633,Eastern Africa
+12284152,Western Africa
+12284260,Central Africa
+12284454,Eastern Africa
+12285011,Northeastern Africa
+12285173,S. Africa FW
+12285294,Western Africa
+12285706,Central Africa
+12286265,Northeastern Africa
+12286441,Eastern Africa
+12286582,S. Africa FW
+12286728,Central Africa
+12286900,Eastern Africa
+12287446,S. Africa FW
+12287591,Central Africa
+12287783,Eastern Africa
+12288115,Pan-Africa
+12288461,Northeastern Africa
+12288665,S. Africa FW
+12288819,Western Africa
+12289263,Central Africa
+12289933,Western Africa
+12290083,Eastern Africa
+12290217,S. Africa FW
+12290333,Central Africa
+12290503,Eastern Africa
+12291029,S. Africa FW
+12291168,Central Africa
+12291350,Eastern Africa
+12291831,S. Africa FW
+12291952,Western Africa
+12292096,Pan-Africa; S. Africa FW
+12292281,Central Africa
+12292456,Eastern Africa
+12293124,Northeastern Africa
+12293301,S. Africa FW
+12293446,Western Africa
+12293587,Central Africa
+12293757,Eastern Africa
+12294301,S. Africa FW
+12294434,Northeastern Africa
+12294979,Central Africa
+12295151,Eastern Africa
+12295624,Western Africa
+12296143,Central Africa
+12296821,Western Africa
+12296987,Northeastern Africa
+12297171,Eastern Africa
+12297293,S. Africa FW
+12297453,Pan-Africa
+12297889,Central Africa
+12298598,S. Africa FW
+12298751,Western Africa
+12298932,Eastern Africa
+12299048,Northern Africa
+12299262,Northeastern Africa
+12326586,Pan-Africa
+12327219,Northern Africa
+12328817,Central Africa
+12328981,S. Africa FW
+12329666,S. Africa FW
+12330135,Central Africa
+12330300,S. Africa FW
+12338751,Northern Africa
+12339044,Western Africa
+12340858,Central Africa
+12340979,Central Africa
+12342346,Central Africa
+12342503,S. Africa FW
+12345223,Western Africa
+12345557,Central Africa
+12345760,Eastern Africa
+12346211,S. Africa FW
+12346335,Western Africa
+12346538,Central Africa
+12346702,Northern Africa
+12347495,Western Africa
+12347912,Central Africa
+12351144,Central Africa
+12351989,Eastern Africa
+12353365,Northern Africa
+12355850,Central Africa
+12361182,Central Africa
+12361318,Eastern Africa
+12361774,S. Africa FW
+12362072,S. Africa FW
+12367418,S. Africa FW
+12386412,Central Africa
+12386576,Northern Africa
+12387406,S. Africa FW
+12387651,Western Africa
+12400188,Eastern Africa
+12400282,Northern Africa
+12402819,Eastern Africa
+12402933,Northern Africa
+12403684,Western Africa
+12403959,S. Africa FW
+12404945,Central Africa
+12405071,Eastern Africa
+12405503,S. Africa FW
+12407332,Northern Africa
+12407653,Central Africa
+12407765,Western Africa
+12411993,Central Africa
+12412099,Northern Africa
+12412643,Western Africa
+12414759,S. Africa FW
+12416272,Eastern Africa
+12437665,Central Africa
+12437820,Eastern Africa
+12438348,S. Africa FW
+12438572,Western Africa
+12447910,Eastern Africa
+12448978,S. Africa FW
+12449433,Pan-Africa
+12455702,S. Africa FW
+12459278,Central Africa
+12459417,S. Africa FW
+12605339,Central Africa
+12605515,S. Africa FW
+12606519,Central Africa
+12606696,S. Africa FW
+12610020,Central Africa
+12611301,Central Africa
+12612599,Central Africa
+12612765,S. Africa FW
+12613738,Central Africa
+12614392,Central Africa
+12614557,S. Africa FW
+12615120,Central Africa
+12615301,S. Africa FW
+12616525,Pan-Africa; S. Africa FW
+12618808,Central Africa
+12619225,S. Africa FW
+12620191,Central Africa
+12620591,S. Africa FW
+12626277,Central Africa
+12626456,S. Africa FW
+12628802,Central Africa
+12629651,Central Africa
+12629836,S. Africa FW
+12631486,Central Africa
+12631622,Eastern Africa
+12632356,Central Africa
+12632760,S. Africa FW
+12633947,Central Africa
+12634853,Central Africa
+12636669,Central Africa
+12642438,Central Africa
+12642933,Eastern Africa
+12643058,Central Africa
+12643201,Eastern Africa
+12643665,Eastern Africa
+12644575,Central Africa
+12645536,Central Africa
+12646968,Central Africa
+12647572,Central Africa
+12647688,S. Africa FW
+12648162,Central Africa
+12650702,Eastern Africa
+12652096,Central Africa
+12652683,Central Africa
+12653452,Central Africa
+12654425,Eastern Africa
+12655995,Central Africa
+12659298,Central Africa
+12659919,Eastern Africa
+12661761,Central Africa
+12662545,Pan-Africa; S. Africa FW
+12664893,Central Africa
+12665021,Eastern Africa
+12668022,Central Africa
+12670208,Central Africa
+12670893,Central Africa
+12672147,Central Africa
+12673854,Eastern Africa
+12674435,Central Africa
+12675030,Central Africa
+12675338,Eastern Africa
+12675632,Central Africa
+12676143,Central Africa
+12678817,Central Africa
+12827262,Eastern Africa
+12827356,S. Africa FW
+12827669,Pan-Africa
+12976361,Eastern Africa
+12976524,Pan-Africa
+13061867,Central Africa
+13062096,Northeastern Africa
+13090693,Northern Africa
+13091735,Northern Africa
+84131757,Pan-Africa
+84134558,Northern Africa
+86905122,Pan-Africa
+104048021,Pan-Africa
+104174266,Pan-Africa
+107262310,Pan-Africa
+116432857,Pan-Africa
+136739241,S. Africa FW
+188101033,Pan-Africa
+188101211,Northern Africa
+194934132,Western Africa
+194934292,Central Africa
+224891917,Pan-Africa
+224894038,Pan-Africa
+283500626,Northern Africa
+308101762,Pan-Africa

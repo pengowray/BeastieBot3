@@ -36,6 +36,8 @@ internal sealed record SiteBuildInputs {
     public Iucn.IucnNotAssignedRules NotAssignedRules { get; init; } = Iucn.IucnNotAssignedRules.None;
     /// rules/iucn-probable-scopes.yml: the probable scope of each assessment with no scope.
     public Iucn.IucnProbableScopes ProbableScopes { get; init; } = Iucn.IucnProbableScopes.None;
+    /// rules/iucn-african-scopes.csv: the African regions the IUCN API no longer gives.
+    public Iucn.IucnAfricanScopes AfricanScopes { get; init; } = Iucn.IucnAfricanScopes.None;
     /// taxon-rules.yml, whose common names for groups the list headings use.
     public string? TaxonRules { get; init; }
     /// rules-list.txt, whose "Scientific name = common name" lines override the best English name,
@@ -260,6 +262,8 @@ internal sealed class SiteBuildStats {
     public int ApiTaxaRowsUnreadable;
     public int ApiHeadersOtherTaxon;
     public int ApiHeadersNoScope;
+    /// Assessments with no scope in the API taxon record whose region came from rules/iucn-african-scopes.csv.
+    public int ApiHeadersAfricanScope;
     public int ApiHeadersUnpublished;
     public int ApiHeadersNoCategory;
     public int ApiLatestCoveredByCsv;

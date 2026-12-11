@@ -55,6 +55,12 @@ for those assessments (`SiteApiTaxaReader`, `IucnTaxaHeaders`, `IucnAssessmentJs
 `IucnApiAssessmentDetails`, `IucnListQueryService`, `IucnAssessmentCitationParser`). It would also be
 an observation for IUCN.
 
+Checked on 11 December: the payloads lack them too. 283500626 (Northern Africa in the CSV), downloaded
+that day, has `scopes: []`, and its citation no longer has "(Northern Africa assessment)". The site
+build now takes the regions from `rules/iucn-african-scopes.csv` (3,004 assessments); `empty-scope`,
+the API projection and the lists do not yet. All regional scopes of the old payloads are saved in
+`iucn-api-regional-scopes-before-2026-2-refresh.csv` in the datastore folder (45,729 assessments).
+
 ## Audit site (`redlist audit-site`) for 2026-2
 
 Output folder: the default is `reports/redlist-audit-2026` for every release. That folder is the

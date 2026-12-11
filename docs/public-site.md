@@ -156,6 +156,15 @@ Rules the site depends on (pinned by `SiteDbBuildTests` and the site tests):
   is not the taxon's. The taxon page shows "Probable scope: Greece (national assessment)" under "No
   scope given" and the evidence in its help; the audit site's empty-scope page has a "Probable
   scope" column. Add the new no-scope assessments of each release to the file.
+- `rules/iucn-african-scopes.csv` has the regions of 3,004 African regional assessments (Pan-Africa,
+  Eastern Africa, S. Africa FW ...). Since release 2026-2 the IUCN API returns an empty `scopes[]` for
+  them, in taxon records and assessment payloads, and their citation text has no "(Northern Africa
+  assessment)". The CSV export has the regions of the latest assessments only. `site build-db`
+  (`SiteAssessmentPass`, `IucnAfricanScopes`) uses the file only when the API gives no scope: for the
+  scope of older assessments, and for the region in a citation's title. The regions come from the API
+  as downloaded before 8 December 2026 and from the 2026-2 CSV. After a new release, add its African
+  assessments if the API still leaves the regions out. Other readers of API scopes (the audit site's
+  empty-scope page, the API projection, the Wikipedia lists with `--dataset api`) do not use the file.
 - Four of those national assessments are on taxon records that IUCN named with "_new" after the
   species' name (Balaenoptera edeni_new, Capparis spinosa_new, Ptenopus garrulus_new, Aquilegia
   ottonis_new). Schema 28 links three of them to the taxon of the name without "_new" (`taxon_link`

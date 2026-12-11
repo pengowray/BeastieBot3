@@ -167,6 +167,7 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
                 Classifications = Full(settings.ClassificationsDatabase ?? paths.GetClassificationsPath()),
                 NotAssignedRules = Iucn.IucnNotAssignedRules.LoadForPaths(paths),
                 ProbableScopes = Iucn.IucnProbableScopes.LoadForPaths(paths),
+                AfricanScopes = Iucn.IucnAfricanScopes.LoadForPaths(paths),
                 WikidataItemModel = wikidataConfig.ToItemModel(),
                 WikidataItemModelSource = wikidataConfigPath,
                 Output = Path.GetFullPath(output),
@@ -278,6 +279,7 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
         Row("Earlier (history)", s.AssessmentsHistory);
         Row("Stored with no scope: CSV rows with no scope", s.CsvAssessmentsNoScope);
         Row("Stored with no scope: assessments in API taxon records with no scope (not in the CSV)", s.ApiHeadersNoScope);
+        Row("Assessments with no scope in API taxon records, given an African region (rules/iucn-african-scopes.csv)", s.ApiHeadersAfricanScope);
         Row("Assessments the IUCN API answered 404 (not found) for, stored with that flag", s.AssessmentsApiNotFound);
         Row("Left out: assessments in API taxon records with no year published", s.ApiHeadersUnpublished);
         Row("Left out: assessments in API taxon records for another taxon id", s.ApiHeadersOtherTaxon);

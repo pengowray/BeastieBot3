@@ -74,6 +74,7 @@ internal sealed class SiteAssessmentPass {
     private readonly IReadOnlyDictionary<long, SiteTaxon> _taxa;
     private readonly IReadOnlyDictionary<long, ApiTaxonRecord> _records;
     private readonly SiteBuildStats _stats;
+    private readonly Iucn.IucnAfricanScopes _africanScopes;
     private readonly Dictionary<long, SiteAssessment> _plan = new();
 
     // The planned rows of each taxon, kept after _plan is emptied, to find what a version replaced.
@@ -103,10 +104,11 @@ internal sealed class SiteAssessmentPass {
     private readonly List<(SiteAssessment Assessment, IucnAssessmentDetail Detail, SiteDoiSources Dois)> _waitingForNames = new();
 
     public SiteAssessmentPass(IReadOnlyDictionary<long, SiteTaxon> taxa, IReadOnlyDictionary<long, ApiTaxonRecord> records,
-        SiteBuildStats stats) {
+        SiteBuildStats stats, Iucn.IucnAfricanScopes africanScopes) {
         _taxa = taxa;
         _records = records;
         _stats = stats;
+        _africanScopes = africanScopes;
     }
 
     public int PlannedCount => _plan.Count;
@@ -162,7 +164,10 @@ internal sealed class SiteAssessmentPass {
                     continue;
                 }
                 var scope = header.Scope;
-                if (scope is null) {
+                if (scope is null && _africanScopes.ScopeOf(header.AssessmentId) is { } region) {
+                    _stats.ApiHeadersAfricanScope++;
+                    scope = region;
+                } else if (scope is null) {
                     _stats.ApiHeadersNoScope++;
                     scope = SiteBuildRules.NoScope;
                 }
@@ -335,6 +340,12 @@ internal sealed class SiteAssessmentPass {
         var predecessors = _records.TryGetValue(assessment.TaxonId, out var record)
             ? IucnTaxaHeaders.PredecessorIds(record.Headers, assessment.AssessmentId)
             : Array.Empty<long>();
+        // The API gives African regional assessments no scope, and since December 2026 their citation
+        // text has no "(Northern Africa assessment)"; the region comes from rules/iucn-african-scopes.csv.
+        var africanRegion = detail.ScopeDescriptions.Count == 0 ? _africanScopes.ScopeOf(assessment.AssessmentId) : null;
+        if (africanRegion is not null) {
+            detail = detail with { ScopeDescriptions = _africanScopes.RegionsOf(assessment.AssessmentId) };
+        }
         var parse = IucnCitationPartsParser.Parse(detail, predecessors, repairAuthorName);
         if (repairAuthorName is null && parse.DamagedAuthorNames.Count > 0) {
             return false;
@@ -342,6 +353,9 @@ internal sealed class SiteAssessmentPass {
         if (parse.Parts is not { } parts) {
             _stats.Count(_stats.CitationFailures, parse.Failure);
             return true;
+        }
+        if (africanRegion is not null && parts.RegionalScope is null) {
+            parts = parts with { RegionalScope = africanRegion };
         }
         _names.AddFrom(parse);
         foreach (var repair in parse.RepairedAuthorNames) {
