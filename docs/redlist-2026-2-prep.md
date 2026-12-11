@@ -146,9 +146,8 @@ Update before the 2026-2 site build (none calls the IUCN API):
 - Optional: `sprat download` + `sprat import --force`, `statuses ecos-import`,
   `iucn api green-status`.
 - Decide: Catalogue of Life COL26.11 XR (2026-11-20, 1.26 GB) is out; local is COL26.10.
-- Check by hand: AviList v2026 (avilist.org refuses scripts); IUCN's Table 7 for 2026-2 (the old
-  summary statistics page answers 404 since 4 December; look under `/statistics` and
-  `/assessment/reasons-changing-category`).
+- Check by hand: AviList v2026 (avilist.org refuses scripts). IUCN's Table 7 for 2026-2
+  was added on 11 December (1,507 rows; the PDF is linked from https://www.iucnredlist.org/statistics).
 - Cannot update yet: GBIF's copy of the IUCN checklist is still 2026-1; Japan's host is down until
   late January 2027 (do not run `statuses japan-import`).
 - Current: GBIF backbone, Wikipedia titles dump (3 December), MDD v2.5, Reptile Database, AmphibiaWeb,

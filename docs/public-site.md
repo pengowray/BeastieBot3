@@ -80,9 +80,8 @@ must never be reachable from outside the machine.
    stored keep the date and Red List version of the download that first stored them, and rows that
    are no longer published are deleted. The rows of the first download (2026-10-08, release
    2026-1) have `baseline = 1`, because the release each one was first published in is not known.
-   Run `iucn summary-tables` once IUCN has published the new release's summary statistics. It
-   downloads the release's Table 7 when IUCN has put it under one of the file names it has used
-   before; otherwise add its URL to `rules/iucn-summary-tables.yml` (see
+   Once https://www.iucnredlist.org/statistics links the new release's Table 7, add the PDF's URL
+   to `rules/iucn-summary-tables.yml` and run `iucn summary-tables` (see
    [Reasons for category changes](#reasons-for-category-changes-iucn-summary-tables)).
 5. Run `site build-db`. For release 2026-1 on 3 October 2026 it took about 100 seconds and wrote a
    database of about 463 MB. It writes `<Datastore:site_sqlite>.building` and replaces `Datastore:site_sqlite` only
@@ -2846,9 +2845,12 @@ sections. Table 9, "Possibly Extinct and Possibly Extinct in the Wild Species" (
 lists every species tagged PE or PEW in the release, with the year of its first such assessment
 and the date last recorded in the wild.
 
-`rules/iucn-summary-tables.yml` lists the files. IUCN's summary statistics page links the current
-Table 7 and a zip of the end-of-year Table 7s; the zip is behind a Cloudflare check, but each PDF in
-it downloads with a plain request. The tables of the other releases of each year and every Table 9
+`rules/iucn-summary-tables.yml` lists the files. IUCN's statistics page
+(https://www.iucnredlist.org/statistics; `/resources/summary-statistics` until 3 December 2026)
+links the current Table 7. The page refuses scripts, but each PDF downloads with a plain request.
+Until 2026-1 the PDFs were on `nc.iucnredlist.org` under two file names, which the command still
+tries. The 2026-2 PDF is on `red-list-assets.ams3.cdn.digitaloceanspaces.com` in a folder with a
+random name, so the address of each later table has to be copied from the page into the list. The tables of the other releases of each year and every Table 9
 were found in the Internet Archive's list of files on `nc.iucnredlist.org` and
 `cmsdocs.s3.amazonaws.com`; three (2010-3, 2011-1 and 2013-1) exist only in the Internet Archive.
 Each release's Table 7 includes the changes of the earlier releases of its year, with the version

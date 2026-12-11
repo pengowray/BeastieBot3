@@ -154,7 +154,7 @@ Extension:Chart is the replacement for the deprecated `Extension:Graph` on Wikim
 
 ## Alignment with IUCN Published Statistics
 
-The counts should align with IUCN's [summary statistics](https://www.iucnredlist.org/resources/summary-statistics). Key differences to watch for:
+The counts should align with IUCN's [summary statistics](https://www.iucnredlist.org/statistics). Key differences to watch for:
 
 - Our CR count excludes CR(PE) and CR(PEW) (they are separate bars), while IUCN's published CR total includes them.
 - Our NT count includes LR/cd species (merged), matching IUCN's approach.

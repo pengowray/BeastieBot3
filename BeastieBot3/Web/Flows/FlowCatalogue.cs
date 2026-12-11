@@ -1198,7 +1198,7 @@ public static class FlowCatalogue {
                     OutputSourceIds = new[] { "iucn-summary-tables" },
                     Probe = PublicSiteProbes.SummaryTables,
                     Group = "2 · Build the site database",
-                    Note = "The first run downloads 60 PDFs (about 25 MB) and reads them in about 10 seconds. Later runs download only tables they do not have, and look for the Table 7 of the next release under the file names IUCN has used. IUCN publishes each release's Table 7 on its summary statistics page, sometimes some days after the release.",
+                    Note = "The first run downloads 61 PDFs (about 25 MB) and reads them in about 10 seconds. Later runs download only the listed tables they do not have. For a new release, copy the address of its Table 7 PDF from https://www.iucnredlist.org/statistics into rules/iucn-summary-tables.yml before running this step.",
                 },
                 new FlowStep {
                     Id = "site-build-db",

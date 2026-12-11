@@ -12,7 +12,7 @@ public static partial class SiteText {
     public static string? VersionRange(string? first, string? last) =>
         first is null || last is null ? null : first == last ? first : $"{first} to {last}";
 
-    public const string SummaryStatisticsUrl = "https://www.iucnredlist.org/resources/summary-statistics";
+    public const string SummaryStatisticsUrl = "https://www.iucnredlist.org/statistics";
 
     // About page: the data sources table's row for IUCN's summary tables.
     public const string AboutSummaryTablesSource = "IUCN Red List summary statistics, Tables 7 and 9";

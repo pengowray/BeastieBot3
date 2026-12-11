@@ -59,7 +59,11 @@ internal static class SummaryTableManifest {
         yield return $"{year + 1}-1";
     }
 
-    /// The URLs IUCN has used for a release's Table 7, newest naming first.
+    /// The page that links the current release's Table 7.
+    public const string StatisticsPageUrl = "https://www.iucnredlist.org/statistics";
+
+    /// The URLs IUCN used for a release's Table 7 until 2026-1, newest naming first. The URL of the
+    /// 2026-2 table has a folder with a random name, so later tables are added to the list by hand.
     public static IEnumerable<string> Table7Urls(string release) {
         const string folder = "https://nc.iucnredlist.org/redlist/content/attachment_files/";
         yield return $"{folder}{release}_RL_Table7.pdf";

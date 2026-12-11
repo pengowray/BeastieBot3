@@ -12,14 +12,15 @@
 # Critically Endangered species tagged Possibly Extinct (PE) or Possibly Extinct in the Wild (PEW),
 # the year of its first such assessment, and the date last recorded in the wild.
 #
-# IUCN's summary statistics page (https://www.iucnredlist.org/resources/summary-statistics) links the
-# current Table 7 and a zip of the end-of-year Table 7s from 2007. The other files were found through
-# the Internet Archive's list of files on IUCN's servers; files that IUCN no longer serves have an
-# archive_url, which is used when url does not return a PDF.
+# IUCN's statistics page (https://www.iucnredlist.org/statistics; until December 2026
+# /resources/summary-statistics) links the current Table 7. The old page also linked a zip of the
+# end-of-year Table 7s from 2007. The other files were found through the Internet Archive's list of
+# files on IUCN's servers; files that IUCN no longer serves have an archive_url, which is used when
+# url does not return a PDF.
 #
-# The command also tries the file names IUCN has used for the releases after the last Table 7 here
-# ("2026-2_RL_Table7.pdf", "2026-2_RL_Table_7.pdf", ...), so a new release's table is found without
-# a change to this file. Add it here anyway, in release order.
+# Add each new release's Table 7 here by hand, in release order. Since 2026-2 the PDF's address has a
+# folder with a random name (assets/0b8b865574845383/), so the command cannot guess the address. It
+# still tries the two file names IUCN used on its old server (nc.iucnredlist.org) until 2026-1.
 #
 # Fields: table (7 or 9), release (as IUCN writes it, "2024-2"), url, archive_url (optional), note
 # (optional, why there are two files for one release).
@@ -67,6 +68,7 @@ files:
   - { table: 7, release: "2025-1", url: "https://nc.iucnredlist.org/redlist/content/attachment_files/2025-1_RL_Table_7.pdf" }
   - { table: 7, release: "2025-2", url: "https://nc.iucnredlist.org/redlist/content/attachment_files/2025-2_RL_Table7.pdf" }
   - { table: 7, release: "2026-1", url: "https://nc.iucnredlist.org/redlist/content/attachment_files/2026-1_RL_Table7.pdf" }
+  - { table: 7, release: "2026-2", url: "https://red-list-assets.ams3.cdn.digitaloceanspaces.com/assets/0b8b865574845383/2026-2_rl_table_7.pdf" }
 
   - { table: 9, release: "2014-1", url: "https://cmsdocs.s3.amazonaws.com/summarystats/2014_1_Summary_Stats_Page_Documents/2014_1_RL_Stats_Table9.pdf" }
   - { table: 9, release: "2014-2", url: "https://cmsdocs.s3.amazonaws.com/summarystats/2014_2_Summary_StatsPage_Documents/2014_2_RL_Stats_Table9.pdf" }

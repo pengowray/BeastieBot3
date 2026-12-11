@@ -19,19 +19,20 @@ using Spectre.Console.Cli;
 // from the list in rules/iucn-summary-tables.yml, reads their rows, and stores them in
 // Datastore:IUCN_summary_tables_sqlite for `site build-db`. A re-run downloads only files it does
 // not have and reads again only files that changed or that an older parser read. It also looks for
-// the Table 7 of the releases after the newest one it knows, under the names IUCN has used.
+// the Table 7 of the releases after the newest one it knows, under the names IUCN used until 2026-1.
+// The address of a later table cannot be guessed: it is added to the list by hand.
 
 namespace BeastieBot3.Iucn.SummaryTables;
 
 [CommandInfo("iucn summary-tables", CommandKind.Mutates,
     "Download IUCN's summary statistics tables 7 (reasons for category changes) and 9 (Possibly Extinct species) and store their rows.",
     Rerun = RerunEffect.IdempotentAdd,
-    RerunNote = "Each run downloads the tables it does not have yet, including the Table 7 of a new release, and reads again only the tables that changed.",
+    RerunNote = "Each run downloads the listed tables it does not have yet, and reads again only the tables that changed.",
     ReportOnlyWith = new[] { "--status" },
     Examples = new[] {
         "iucn summary-tables",
         "iucn summary-tables --status",
-        "iucn summary-tables --release 2026-2",
+        "iucn summary-tables --release 2026-1",
     })]
 internal sealed class IucnSummaryTablesCommand : AsyncCommand<IucnSummaryTablesCommand.Settings> {
     // Option order is the order the web UI shows the fields in.
@@ -41,7 +42,7 @@ internal sealed class IucnSummaryTablesCommand : AsyncCommand<IucnSummaryTablesC
         public bool Status { get; init; }
 
         [CommandOption("--release <RELEASE>")]
-        [Description("Also look for this release's Table 7 (for example 2026-2) under the file names IUCN has used.")]
+        [Description("Also look for this release's Table 7 (for example 2026-1) under the file names IUCN used until 2026-1.")]
         public string? Release { get; init; }
 
         [CommandOption("--no-discover")]
@@ -140,7 +141,10 @@ internal sealed class IucnSummaryTablesCommand : AsyncCommand<IucnSummaryTablesC
                 found = true;
                 break;
             }
-            if (!found) AnsiConsole.MarkupLineInterpolated($"[grey]No Table 7 published for release {candidate} yet.[/]");
+            if (!found) {
+                AnsiConsole.MarkupLineInterpolated($"[grey]Table 7 of release {candidate}: not on IUCN's old file server (nc.iucnredlist.org).[/]");
+                AnsiConsole.MarkupLineInterpolated($"[grey]  If release {candidate} is out, copy the PDF's address from {SummaryTableManifest.StatisticsPageUrl} into rules/{SummaryTableManifest.FileName}.[/]");
+            }
         }
 
         PrintResults(results, settings.ShowUnread);
