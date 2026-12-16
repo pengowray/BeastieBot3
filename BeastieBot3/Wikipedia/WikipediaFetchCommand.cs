@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Spectre.Console;
@@ -7,7 +9,8 @@ using Spectre.Console.Cli;
 using BeastieBot3.Configuration;
 
 // Processes the Wikipedia page_queue: fetches HTML and wikitext via API,
-// stores in pages table. Uses WikipediaPageFetcher for download orchestration.
+// stores in pages table. Uses WikipediaPageFetcher for download orchestration, or
+// BatchPageDownloader (up to 50 titles per request, no HTML) with --wikitext-only.
 // Parses taxobox templates from wikitext, storing results in taxobox_data.
 // Default batch size 25, respects rate limits. Run via: wikipedia fetch
 
@@ -24,6 +27,7 @@ namespace BeastieBot3.Wikipedia;
         "wikipedia fetch-pages --exists-first --limit 2000",
         "wikipedia fetch-pages --limit 25",
         "wikipedia fetch-pages --refresh-only --refresh-days 365",
+        "wikipedia fetch-pages --refresh-only --refresh-days 14 --wikitext-only",
         "wikipedia fetch-pages --title \"Ursus maritimus\""
     })]
 public sealed class WikipediaFetchCommand : AsyncCommand<WikipediaFetchCommand.Settings> {
@@ -64,6 +68,10 @@ public sealed class WikipediaFetchCommand : AsyncCommand<WikipediaFetchCommand.S
         [CommandOption("--failed-only")]
         [Description("Only retry titles whose last download attempt failed. Without this option, a run tries those titles after every title not yet downloaded.")]
         public bool FailedOnly { get; init; }
+
+        [CommandOption("--wikitext-only")]
+        [Description("Download wikitext, categories and redirects without the HTML, up to 50 pages per request. Without this option, each page takes 2 requests. A page's saved HTML is removed when its new wikitext is saved.")]
+        public bool WikitextOnly { get; init; }
     }
 
     public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken) {
@@ -114,7 +122,7 @@ public sealed class WikipediaFetchCommand : AsyncCommand<WikipediaFetchCommand.S
             FailedOnly = settings.FailedOnly,
             NewestFirst = settings.NewestFirst,
             KnownTitlesFirst = existsFirst,
-            FailedBefore = now,   // each failure gets one try per run
+            TriedBefore = now,   // each failure and each old copy gets one try per run
         };
 
         if (existsFirst) {
@@ -141,6 +149,12 @@ public sealed class WikipediaFetchCommand : AsyncCommand<WikipediaFetchCommand.S
         var configuration = WikipediaConfiguration.FromEnvironment();
         using var client = new WikipediaApiClient(configuration);
         var fetcher = new WikipediaPageFetcher(cacheStore, client);
+
+        if (settings.WikitextOnly) {
+            var titles = (settings.Titles.Length > 0 ? workItems : cacheStore.GetPendingPages(totalLimit, scope))
+                .Take(totalLimit).Select(item => item.PageTitle).ToList();
+            return await FetchWikitextAsync(titles, new BatchPageDownloader(cacheStore, client, fetcher), cancellationToken).ConfigureAwait(false);
+        }
 
         var success = 0;
         var missing = 0;
@@ -205,5 +219,23 @@ public sealed class WikipediaFetchCommand : AsyncCommand<WikipediaFetchCommand.S
 
         AnsiConsole.MarkupLine($"Completed fetches. Success: [green]{success}[/], Missing: [yellow]{missing}[/], Skipped: [grey]{skipped}[/], Failed: [red]{failed}[/].");
         return failed > 0 ? 1 : 0;
+    }
+
+    private static async Task<int> FetchWikitextAsync(IReadOnlyList<string> titles, BatchPageDownloader downloader, CancellationToken cancellationToken) {
+        if (titles.Count == 0) {
+            AnsiConsole.MarkupLine("[yellow]No wikipedia pages are pending for download.[/]");
+            return 0;
+        }
+        var stopped = false;
+        try {
+            await downloader.FetchPagesAsync("Pages", titles, WikipediaApiClient.MaxTitlesPerRequest, cancellationToken).ConfigureAwait(false);
+        } catch (WikipediaApiException ex) {
+            AnsiConsole.MarkupLineInterpolated($"[red]Stopped: Wikipedia did not answer {BatchPageDownloader.MaxFailedInARow} requests in a row.[/] {ex.Message}");
+            AnsiConsole.MarkupLine("[grey]Run the command again to carry on where it stopped.[/]");
+            stopped = true;
+        }
+        AnsiConsole.MarkupLineInterpolated(
+            $"Requests: {downloader.Requests:N0}. Pages and redirects saved: [green]{downloader.PagesSaved:N0}[/], with no page: [yellow]{downloader.PagesMissing:N0}[/], failed: [red]{downloader.PagesFailed:N0}[/].");
+        return stopped || downloader.PagesFailed > 0 ? 1 : 0;
     }
 }

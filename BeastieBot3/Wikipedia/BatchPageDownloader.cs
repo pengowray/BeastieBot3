@@ -4,7 +4,8 @@ using Spectre.Console;
 
 // Downloads pages through the action API, several titles per request (wikitext, categories,
 // redirects followed, no REST HTML), and saves each through WikipediaPageFetcher.SaveQueried like
-// any other page. Used by `wikipedia fetch-group-titles` and `wikipedia fetch-species-lists`.
+// any other page. Used by `wikipedia fetch-group-titles`, `wikipedia fetch-species-lists` and
+// `wikipedia fetch-pages --wikitext-only`.
 
 namespace BeastieBot3.Wikipedia;
 

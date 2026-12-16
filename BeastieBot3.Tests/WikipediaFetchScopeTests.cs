@@ -255,14 +255,50 @@ public class WikipediaFetchScopeTests {
         f.AddPage("Failed in this run", "failed", Now.AddMinutes(1));
         f.AddPage("Never tried", "pending", Now.AddMinutes(1));
 
-        var failedOnly = new WikipediaCacheStore.WikiFetchScope { FailedOnly = true, FailedBefore = runStart };
+        var failedOnly = new WikipediaCacheStore.WikiFetchScope { FailedOnly = true, TriedBefore = runStart };
         Assert.Equal(new[] { "Failed last week" }, Titles(f.Store, failedOnly));
         Assert.Equal(1, f.Store.CountPendingPages(failedOnly));
 
-        var everything = new WikipediaCacheStore.WikiFetchScope { FailedBefore = runStart };
+        var everything = new WikipediaCacheStore.WikiFetchScope { TriedBefore = runStart };
         Assert.Equal(new[] { "Never tried", "Failed last week" }, Titles(f.Store, everything));
 
         // No cutoff: the old behaviour, every failure every time.
         Assert.Equal(2, f.Store.CountPendingPages(new WikipediaCacheStore.WikiFetchScope { FailedOnly = true }));
+    }
+
+    // A redirect whose target is cached saves no page, only the redirect. Its old downloaded_at used
+    // to stay, so it came back in every batch and every run: on 16 December 2026 a refresh asked
+    // Wikipedia for the same 25 redirects for 13 hours.
+    [Fact]
+    public void A_redirect_checked_again_leaves_the_refresh_queue() {
+        using var f = new Fixture();
+        var redirect = f.AddPage("Thinornis tricollaris", "cached", Now.AddDays(-300), Now.AddDays(-300));
+        f.AddPage("Old article", "cached", Now.AddDays(-200), Now.AddDays(-200));
+        var refresh = new WikipediaCacheStore.WikiFetchScope { RefreshOnly = true, RefreshThreshold = Now.AddDays(-14) };
+        Assert.Equal(new[] { "Thinornis tricollaris", "Old article" }, Titles(f.Store, refresh));
+
+        f.Store.MarkRedirectStub(redirect, "Thinornis tricollaris", "Thinornis tricollaris", "Black-fronted dotterel", Now);
+
+        // Also in a later run, which has no record of what this one tried.
+        Assert.Equal(new[] { "Old article" }, Titles(f.Store, refresh));
+        Assert.Equal(1, f.Store.CountPendingPages(refresh));
+    }
+
+    // An old copy whose new download failed keeps its old downloaded_at and gets the status failed.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_old_copy_that_fails_to_download_is_tried_once_per_run(bool refreshOnly) {
+        using var f = new Fixture();
+        var old = f.AddPage("Old article", "cached", Now.AddDays(-200), Now.AddDays(-200));
+        var thisRun = new WikipediaCacheStore.WikiFetchScope {
+            RefreshOnly = refreshOnly, RefreshThreshold = Now.AddDays(-14), TriedBefore = Now,
+        };
+        Assert.Equal(new[] { "Old article" }, Titles(f.Store, thisRun));
+
+        f.Store.RecordPageFailure(old, "timeout", Now.AddSeconds(1));
+
+        Assert.Empty(Titles(f.Store, thisRun));
+        Assert.Equal(new[] { "Old article" }, Titles(f.Store, thisRun with { TriedBefore = Now.AddDays(1) }));
     }
 }

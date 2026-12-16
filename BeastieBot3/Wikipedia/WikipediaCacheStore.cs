@@ -246,11 +246,11 @@ SELECT
         public bool NewestFirst { get; init; }   // most recently queued first, instead of oldest first
         public bool KnownTitlesFirst { get; init; } // titles the enwiki all-titles dump lists before likely redlinks
 
-        // Failures are only retried if they last failed before this moment: the run's start.
-        // Without it a batch that fails comes straight back in the next batch (a failure stamps
-        // last_seen_at, and nothing else changes), and "--failed-only --limit 2000" spends its
-        // whole limit cycling the same few hundred titles.
-        public DateTime? FailedBefore { get; init; }
+        // Failures and old copies are only tried if their last_seen_at is before this moment: the
+        // run's start. Every attempt stamps last_seen_at, so each page gets one try per run. Without
+        // it a batch that fails comes straight back in the next batch, and "--failed-only --limit
+        // 2000" spends its whole limit cycling the same few hundred titles.
+        public DateTime? TriedBefore { get; init; }
 
         public static readonly WikiFetchScope All = new();
     }
@@ -276,14 +276,16 @@ SELECT
             ? "SELECT COUNT(*)"
             : "SELECT id, IFNULL(page_title, normalized_title), normalized_title, download_status, downloaded_at, attempt_count";
 
-        const string failedBeforeRun = "(download_status = @failed AND (@failedBefore IS NULL OR last_seen_at IS NULL OR last_seen_at < @failedBefore))";
+        const string notTriedInRun = "(@triedBefore IS NULL OR last_seen_at IS NULL OR last_seen_at < @triedBefore)";
+        const string failedBeforeRun = $"(download_status = @failed AND {notTriedInRun})";
+        const string oldCopy = $"(@refresh IS NOT NULL AND downloaded_at IS NOT NULL AND downloaded_at < @refresh AND {notTriedInRun})";
         var where = scope switch {
             { FailedOnly: true } => failedBeforeRun,
-            { RefreshOnly: true } => "(@refresh IS NOT NULL AND downloaded_at IS NOT NULL AND downloaded_at < @refresh)",
+            { RefreshOnly: true } => oldCopy,
             _ => $"""
                  (download_status = @pending
                      OR {failedBeforeRun}
-                     OR (@refresh IS NOT NULL AND downloaded_at IS NOT NULL AND downloaded_at < @refresh))
+                     OR {oldCopy})
                  """,
         };
 
@@ -327,7 +329,7 @@ SELECT
         command.Parameters.AddWithValue("@pending", WikiPageDownloadStatus.Pending);
         command.Parameters.AddWithValue("@failed", WikiPageDownloadStatus.Failed);
         command.Parameters.AddWithValue("@refresh", scope.RefreshThreshold?.ToString("O") ?? (object)DBNull.Value);
-        command.Parameters.AddWithValue("@failedBefore", scope.FailedBefore?.ToString("O") ?? (object)DBNull.Value);
+        command.Parameters.AddWithValue("@triedBefore", scope.TriedBefore?.ToString("O") ?? (object)DBNull.Value);
     }
 
     public long CountPendingPages(WikiFetchScope scope) {
@@ -545,6 +547,8 @@ WHERE id=@id
         command.ExecuteNonQuery();
     }
 
+    /// Saves that Wikipedia answered "this title is a redirect" at seenAt. downloaded_at moves to
+    /// seenAt each time, as for an article, so --refresh-days counts from the latest check.
     public void MarkRedirectStub(long pageRowId, string pageTitle, string normalizedTitle, string redirectTarget, DateTime seenAt) {
         using var command = _connection.CreateCommand();
         command.CommandText =
@@ -553,7 +557,7 @@ UPDATE wiki_pages
 SET page_title=@title,
     normalized_title=@normalized,
     download_status=@status,
-    downloaded_at=COALESCE(downloaded_at, @seen),
+    downloaded_at=@seen,
     last_seen_at=@seen,
     is_redirect=1,
     redirect_target=@redirectTarget,
