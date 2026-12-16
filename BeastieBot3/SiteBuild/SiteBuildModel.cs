@@ -497,6 +497,9 @@ internal sealed class SiteBuildStats {
     public int DoiChecksRead;
     public int DoiChecksWithDoi;
     public DateTime? DoiCheckedTo;
+    /// Assessments whose citation text gives a DOI that doi.org does not know (SiteDoiSources.NotFoundAtDoiOrg),
+    /// so the build used another source's DOI or none.
+    public readonly List<long> CitationDoisNotFound = new();
 
     public string? GbifVersion;
     public string? GbifPublished;

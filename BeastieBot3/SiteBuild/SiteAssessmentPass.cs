@@ -68,6 +68,11 @@ internal sealed class SiteDoiSources {
     /// Titles Crossref registered for IUCN DOIs, by DOI (any case), with the assessment id the DOI
     /// names; from `iucn resolve-dois`'s crossref_works.
     public Dictionary<string, (long AssessmentId, string Title, string? Created)> CrossrefTitles { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// DOIs whose most recent lookup at doi.org (`iucn resolve-dois`) answered "not found", and which
+    /// Crossref's list of IUCN DOIs does not have. Since December 2026 IUCN's citation text gives such
+    /// DOIs for some earlier assessments (10.2305/IUCN.UK.2009-2.RLTS.T165364A6006724.en for a 2004
+    /// assessment whose registered DOI is ...2004.RLTS...).
+    public HashSet<string> NotFoundAtDoiOrg { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 internal sealed class SiteAssessmentPass {
@@ -367,6 +372,10 @@ internal sealed class SiteAssessmentPass {
         // The assessment named by the resolver's DOI, when this is an errata version and PredecessorIds
         // misses it (IucnDoiSelector.ErrataPredecessorNamedBy). Kept only when that DOI is used.
         long? doiNamedPredecessor = null;
+        if (parts.Doi is { } citationDoi && dois.NotFoundAtDoiOrg.Contains(citationDoi)) {
+            _stats.CitationDoisNotFound.Add(assessment.AssessmentId);
+            parts = parts with { Doi = null, DoiSource = DoiSource.None };
+        }
         if (parts.Doi is null) {
             string? gbifDoi = null;
             if (dois.Gbif.TryGetValue(assessment.TaxonId, out var gbif) && gbif.AssessmentId == assessment.AssessmentId) {

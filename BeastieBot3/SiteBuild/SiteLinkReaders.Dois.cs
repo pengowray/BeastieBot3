@@ -22,6 +22,7 @@ internal static partial class SiteLinkReaders {
             }
         }
         ReadCrossrefTitles(connection, path, dois, stats, cancellationToken);
+        ReadNotFoundAtDoiOrg(connection, dois, cancellationToken);
         try {
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT assessment_id, doi, checked_at FROM doi_check";
@@ -45,6 +46,31 @@ internal static partial class SiteLinkReaders {
             stats.DoiChecksWithDoi = 0;
             stats.DoiCheckedTo = null;
             stats.Warnings.Add($"The DOI cache {path} could not be read, so no DOIs from `iucn resolve-dois` were used: {ex.Message}");
+        }
+    }
+
+    // The DOIs whose most recent doi.org lookup (doi_lookup_log) answered "not found" (handle
+    // responseCode 100) and which Crossref's list does not have, into dois.NotFoundAtDoiOrg. Both
+    // tables hold DOIs in IucnDoiSelector's canonical spelling. A cache without the tables gives none.
+    private static void ReadNotFoundAtDoiOrg(SqliteConnection connection, SiteDoiSources dois, CancellationToken cancellationToken) {
+        using (var exists = connection.CreateCommand()) {
+            exists.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('doi_lookup_log', 'crossref_works')";
+            if (Convert.ToInt64(exists.ExecuteScalar(), CultureInfo.InvariantCulture) < 2) {
+                return;
+            }
+        }
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT l.doi
+            FROM doi_lookup_log l
+            JOIN (SELECT MAX(id) AS id FROM doi_lookup_log GROUP BY lower(doi)) latest ON latest.id = l.id
+            WHERE l.response_code = 100
+              AND NOT EXISTS (SELECT 1 FROM crossref_works w WHERE w.doi = l.doi)
+            """;
+        using var reader = command.ExecuteReader();
+        while (reader.Read()) {
+            cancellationToken.ThrowIfCancellationRequested();
+            dois.NotFoundAtDoiOrg.Add(reader.GetString(0));
         }
     }
 

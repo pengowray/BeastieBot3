@@ -335,6 +335,7 @@ internal sealed class SiteBuildDbCommand : Command<SiteBuildDbCommand.Settings> 
         Row("DOIs from Wikidata", s.DoisBySource.GetValueOrDefault(DoiSource.Wikidata));
         Row("DOIs from Crossref's list or doi.org (iucn resolve-dois)", s.DoisBySource.GetValueOrDefault(DoiSource.Resolved));
         Row("Citations with no DOI", s.DoisBySource.GetValueOrDefault(DoiSource.None));
+        Row("DOIs in IUCN's citation text that doi.org does not know (not used)", s.CitationDoisNotFound.Count);
         Row("Author names repaired: a letter lost to an encoding error, restored from other assessor credits", s.AuthorNameRepairs.Values.Sum());
         Row("Author names with a lost letter that could not be repaired", s.AuthorNamesNotRepaired.Values.Sum());
         Text("API assessments downloaded", s.DownloadedFrom is null ? null
