@@ -232,6 +232,16 @@ public class TaxoboxStatusPlannerTests {
         AssertHeld(TaxoboxEditReason.OnlyStatusSystem, Plan(Article("EN", $"<ref>{NewCite}</ref>", system: "IUCN2.3")));
     }
 
+    [Theory]
+    [InlineData("| genus = Aus\n| species = bus<ref name=msw3>{{MSW3 Groves |pages=177 |heading=Species ''Aus bus''}}</ref>")]
+    [InlineData("| taxon = Aus bus<ref name=\"msw3\" />")]
+    public void AReferenceAfterTheNameIsNotPartOfTheName(string nameLines) =>
+        Assert.Equal(TaxoboxEditBucket.Ready, Plan(Article().Replace("| genus = Aus\n| species = bus", nameLines)).Bucket);
+
+    [Fact]
+    public void LcUnderCriteria23ToLcIsHeldWhenOnlyTheSystemChanges() =>
+        AssertHeld(TaxoboxEditReason.OnlyStatusSystem, Plan(Article("LC", $"<ref>{NewCite}</ref>", system: "IUCN2.3"), AusBus("LC")));
+
     // ---------------------------------------------------------------- the citation's style
 
     [Fact]

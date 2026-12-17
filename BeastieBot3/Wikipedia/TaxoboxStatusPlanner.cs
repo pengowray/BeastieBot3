@@ -62,7 +62,7 @@ internal enum TaxoboxEditReason {
     ReferenceDefinedTwice,
     /// The site has no citation for the latest assessment.
     NoCitation,
-    /// Running the updater on the result changes it again, or the edit reaches outside the taxobox.
+    /// The article would not be up to date after the edit, or the edit reaches outside the taxobox.
     NotStable,
 
     // ---- held
@@ -206,7 +206,7 @@ internal sealed partial class TaxoboxStatusPlanner {
             return Skip(TaxoboxEditReason.NoCitation);
         }
         if (finding.Outcome != StatusOutcome.Updated || !ChangesOnlyInside(text, result.Text, box.Span)
-            || _updater.Update(result.Text).Findings.Any(f => f.Outcome != StatusOutcome.Current)) {
+            || Plan(title, revisionId, result.Text, taxonId).Bucket != TaxoboxEditBucket.UpToDate) {
             return Skip(TaxoboxEditReason.NotStable);
         }
 
@@ -228,7 +228,8 @@ internal sealed partial class TaxoboxStatusPlanner {
             if (uses.Count > 0) {
                 held.Add(TaxoboxEditReason.ReferenceUsedInText);
             }
-        } else if (citesLatest) {
+        }
+        if (citesLatest && string.Equals(Compact(statusBefore), codeAfter, StringComparison.OrdinalIgnoreCase)) {
             held.Add(TaxoboxEditReason.OnlyStatusSystem);
         }
         if (!citesLatest && CitesElsewhere(s, latest.AssessmentId, statusRef.Whole)) {

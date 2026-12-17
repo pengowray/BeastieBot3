@@ -621,7 +621,8 @@ public sealed partial class StatusUpdater {
 
     // The names a taxobox gives its taxon, best first.
     private static List<string> TaxoboxNamesOf(WikitextScanner s, WikiTemplate box) {
-        string Value(string name) => box.Named(name) is { } p ? CleanName(s.CoreText(p.Value)) : string.Empty;
+        // "| species = leo<ref>{{MSW3 Carnivora}}</ref>": the reference is not part of the name.
+        string Value(string name) => box.Named(name) is { } p ? CleanName(References().Replace(s.CoreText(p.Value), string.Empty)) : string.Empty;
         var genus = BracketedSuffix().Replace(Value("genus"), string.Empty).Trim();
         var species = Value("species");
         var infra = Value("subspecies") is { Length: > 0 } sub ? sub : Value("variety");
@@ -822,6 +823,9 @@ public sealed partial class StatusUpdater {
 
     [GeneratedRegex(@"<[^>]*>")]
     private static partial Regex HtmlTag();
+
+    [GeneratedRegex(@"<ref\b[^<>]*/>|<ref\b[^<>]*>.*?</ref\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex References();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();
