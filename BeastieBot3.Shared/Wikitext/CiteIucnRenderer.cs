@@ -48,6 +48,8 @@ public static partial class CiteIucnRenderer {
         var authorCount = AddAuthors(p, parts, options.AuthorStyle, options.FullGivenNames, out var etAlInNames, options.AuthorLinks);
         if (authorCount > 0 && (parts.AuthorsEtAl || etAlInNames)) {
             p.Add(("display-authors", "etal"));
+        } else if (options.DisplayAuthors is { } shown && authorCount > shown) {
+            p.Add(("display-authors", shown.ToString(CultureInfo.InvariantCulture)));
         }
         if (authorCount > 1 && options.NameListStyleAmp) {
             p.Add(("name-list-style", "amp"));

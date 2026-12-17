@@ -45,6 +45,7 @@ public sealed partial class StatusUpdater {
         return options with {
             AuthorStyle = values.Keys.Any(k => k is "last" or "last1" or "author-last" or "author1-last") ? CiteAuthorStyle.LastFirst : CiteAuthorStyle.AuthorN,
             NameListStyleAmp = values.GetValueOrDefault("name-list-style") is "amp" or "ampersand" or "&",
+            DisplayAuthors = int.TryParse(values.GetValueOrDefault("display-authors"), out var shown) && shown > 0 ? shown : null,
             AuthorLinks = links.Count > 0 ? links : null,
         };
     }

@@ -30,6 +30,10 @@ public sealed record CiteIucnOptions {
     /// there are two or more authors.
     public bool NameListStyleAmp { get; init; }
 
+    /// |display-authors=, the number of authors shown before "et al.". Only written when there are
+    /// more authors than that. Null leaves the parameter out.
+    public int? DisplayAuthors { get; init; }
+
     /// Use a person's full given names (CitationAuthor.GivenNames) where IUCN lists them, instead of
     /// the initials IUCN's citation prints. Authors without GivenNames keep their initials.
     public bool FullGivenNames { get; init; }

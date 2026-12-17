@@ -157,6 +157,21 @@ public class TaxoboxStatusRunnerTests {
     public void SavingNeedsALimit(bool apply, int? limit, bool valid) =>
         Assert.Equal(valid, new WikipediaUpdateTaxoboxStatusCommand.Settings { Apply = apply, Limit = limit }.Validate().Successful);
 
+    [Fact]
+    public void OtherCitationsAreLeftOutUnlessAskedFor() {
+        static TaxoboxEditPlan Edit(StatusCitationForm form, bool citation, bool category) =>
+            new("Aus bus", 1, TaxoboxEditBucket.Ready, []) { Form = form, CitationChanged = citation, CategoryChanged = category };
+        var standard = new WikipediaUpdateTaxoboxStatusCommand.Settings();
+        Assert.True(WikipediaUpdateTaxoboxStatusCommand.IsWanted(standard, Edit(StatusCitationForm.CiteIucn, citation: true, category: false)));
+        Assert.True(WikipediaUpdateTaxoboxStatusCommand.IsWanted(standard, Edit(StatusCitationForm.PlainText, citation: false, category: true)));
+        foreach (var form in new[] { StatusCitationForm.OtherTemplate, StatusCitationForm.PlainText, StatusCitationForm.DefinedElsewhere }) {
+            Assert.False(WikipediaUpdateTaxoboxStatusCommand.IsWanted(standard, Edit(form, citation: true, category: true)));
+            Assert.True(WikipediaUpdateTaxoboxStatusCommand.IsWanted(new() { OtherCitations = true }, Edit(form, citation: true, category: false)));
+            Assert.True(WikipediaUpdateTaxoboxStatusCommand.IsWanted(new() { Title = "Aus bus" }, Edit(form, citation: true, category: false)));
+        }
+        Assert.False(WikipediaUpdateTaxoboxStatusCommand.IsWanted(new() { CategoryChanges = true }, Edit(StatusCitationForm.CiteIucn, citation: true, category: false)));
+    }
+
     // ---------------------------------------------------------------- the log
 
     [Fact]

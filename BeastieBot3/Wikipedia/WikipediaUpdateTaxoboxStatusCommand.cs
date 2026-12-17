@@ -46,7 +46,7 @@ internal sealed class WikipediaUpdateTaxoboxStatusCommand : AsyncCommand<Wikiped
         public string? ReportDirectory { get; init; }
 
         [CommandOption("--title <TITLE>")]
-        [Description("Only this article. It must be in the report's edits.csv.")]
+        [Description("Only this article, whatever --category-changes and --other-citations say. It must be in the report's edits.csv.")]
         public string? Title { get; init; }
 
         [CommandOption("--category-changes")]
@@ -123,7 +123,7 @@ internal sealed class WikipediaUpdateTaxoboxStatusCommand : AsyncCommand<Wikiped
             var planner = new TaxoboxStatusPlanner(statuses, DateOnly.FromDateTime(DateTime.UtcNow), snapshot.IucnRelease);
             var runner = new TaxoboxStatusRunner(client,
                 (page, taxonId) => planner.Plan(page.Title, page.RevisionId, page.Text, taxonId),
-                plan => settings.Title is not null || (settings.OtherCitations || plan.Form == StatusCitationForm.CiteIucn || !plan.CitationChanged) && (!settings.CategoryChanges || plan.CategoryChanged));
+                plan => IsWanted(settings, plan));
 
             var counts = new Dictionary<TaxoboxRunResult, int>();
             var stopped = await runner.RunAsync(todo, limit, settings.Apply, delay, row => {
@@ -145,6 +145,10 @@ internal sealed class WikipediaUpdateTaxoboxStatusCommand : AsyncCommand<Wikiped
             return stopped is not null || Count(TaxoboxRunResult.Failed) > 0 ? 1 : 0;
         }
     }
+
+    // Whether this run makes a ready edit. An edit that keeps the old citation is wanted whatever its form.
+    internal static bool IsWanted(Settings settings, TaxoboxEditPlan plan) => settings.Title is not null
+        || ((settings.OtherCitations || !plan.CitationChanged || plan.Form == StatusCitationForm.CiteIucn) && (!settings.CategoryChanges || plan.CategoryChanged));
 
     private static void Print(TaxoboxRunRow row) {
         switch (row.Result) {

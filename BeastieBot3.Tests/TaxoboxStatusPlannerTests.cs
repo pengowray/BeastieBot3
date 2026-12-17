@@ -324,6 +324,8 @@ public class TaxoboxStatusPlannerTests {
         Assert.Contains("{{cite iucn |author=Bates, M.F. |author2=Smith, J. |year=2026", Cite("|author=Jones, K."));
         Assert.Contains("{{cite iucn |last1=Bates |first1=M.F. |author-link1=Michael Bates |last2=Smith |first2=J. |name-list-style=amp |year=2026",
             Cite("|last1=Jones |first1=K. |last2=Bates |first2=M. F. |author-link2=Michael Bates |name-list-style=amp"));
+        Assert.Contains("|author2=Smith, J. |display-authors=1 |year=2026", Cite("|author=Jones, K. |author2=Lee, P. |display-authors=1"));
+        Assert.DoesNotContain("display-authors", Cite("|author=Jones, K. |author2=Lee, P. |display-authors=2"));
         Assert.Contains("|author=Bates, M.F. |author-link=species:Michael F. Bates |author2=Smith, J. |year", Cite("|author=Bates, M.F. |author-link=species:Michael F. Bates"));
     }
 
