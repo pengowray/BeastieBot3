@@ -45,7 +45,7 @@ public static partial class CiteIucnRenderer {
         }
 
         var p = new List<(string Name, string Value)>();
-        var authorCount = AddAuthors(p, parts, options.AuthorStyle, options.FullGivenNames, out var etAlInNames);
+        var authorCount = AddAuthors(p, parts, options.AuthorStyle, options.FullGivenNames, out var etAlInNames, options.AuthorLinks);
         if (authorCount > 0 && (parts.AuthorsEtAl || etAlInNames)) {
             p.Add(("display-authors", "etal"));
         }
@@ -138,9 +138,14 @@ public static partial class CiteIucnRenderer {
     // first ("N.H. Rakotoarivelo") becomes "Rakotoarivelo, Nirina Hasina". Everyone else keeps
     // IUCN's form.
     internal static int AddAuthors(List<(string Name, string Value)> p, IucnCitationParts parts,
-        CiteAuthorStyle style, bool fullGivenNames, out bool etAlInNames) {
+        CiteAuthorStyle style, bool fullGivenNames, out bool etAlInNames, IReadOnlyDictionary<string, string>? links = null) {
         etAlInNames = false;
         var n = 0;
+        void AddLink(CitationAuthor author, string number) {
+            if (links is not null && links.TryGetValue(AuthorKey(author.Display), out var link)) {
+                p.Add(("author-link" + number, link));
+            }
+        }
         foreach (var author in parts.Authors) {
             var display = StripEtAl(WikitextValue.Clean(author.Display), ref etAlInNames);
             var last = StripEtAl(WikitextValue.Clean(author.Last), ref etAlInNames);
@@ -157,6 +162,7 @@ public static partial class CiteIucnRenderer {
                 if (first.Length > 0) {
                     p.Add(($"first{n}", SuffixWithoutComma(first)));
                 }
+                AddLink(author, n.ToString(CultureInfo.InvariantCulture));
                 continue;
             }
             if (given.Length > 0) {
@@ -179,9 +185,15 @@ public static partial class CiteIucnRenderer {
             n++;
             var name = n == 1 && (style == CiteAuthorStyle.AuthorN || parts.Authors.Count == 1) ? "author" : $"author{n}";
             p.Add((name, display));
+            AddLink(author, name["author".Length..]);
         }
         return n;
     }
+
+    /// An author's name with only its letters and digits, in lower case, for comparing the same name
+    /// written "Bates, M.F.", "Bates, M. F." and "((Royal Botanic Gardens, Kew))".
+    public static string AuthorKey(string name) =>
+        string.Concat(WikitextValue.Clean(name).Where(char.IsLetterOrDigit)).ToLowerInvariant();
 
     // IucnCitationParts stores a generational suffix after the initials with a comma ("P.P., II",
     // "A., Jr."). CS1 allows no comma at all in |firstN= and adds "CS1 maint: multiple names" for one,

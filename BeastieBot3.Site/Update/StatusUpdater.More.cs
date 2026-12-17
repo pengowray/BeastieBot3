@@ -343,7 +343,7 @@ public sealed partial class StatusUpdater {
             notes.Add(new StatusNote(StatusNoteKind.CitationOlder));
             return new StatusFinding(StatusItemKind.Citation, line, StatusOutcome.NotUpdated, before, null, taxon, notes);
         }
-        edits.Add(new Edit(cite.Span.Start, cite.Span.End, ReplacementCitation(latest, parts)));
+        edits.Add(new Edit(cite.Span.Start, cite.Span.End, ReplacementCitation(latest, parts, s, cite)));
         notes.Add(new StatusNote(StatusNoteKind.CitationUpdated));
         return Finish(s, StatusItemKind.Citation, line, cite.Span, edits, taxon, notes);
     }

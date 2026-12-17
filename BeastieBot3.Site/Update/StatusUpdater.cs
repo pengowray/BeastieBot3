@@ -36,6 +36,9 @@ public sealed partial class StatusUpdater {
 
     private static readonly HashSet<string> TaxoboxNames = ["speciesbox", "taxobox", "automatic taxobox", "subspeciesbox", "infraspeciesbox"];
 
+    /// Whether a template is one of the taxoboxes the updater reads.
+    public static bool IsTaxobox(WikiTemplate template) => TaxoboxNames.Contains(template.Name);
+
     private readonly IStatusLookup _lookup;
 
     // The note for a taxon with no assessment to compare with: none global, or none in the region.
@@ -81,7 +84,7 @@ public sealed partial class StatusUpdater {
         // {{IUCN status}} templates inside a taxobox's status parameters belong to the taxobox.
         var claimed = new HashSet<WikiTemplate>();
 
-        foreach (var box in scanner.Templates.Where(t => TaxoboxNames.Contains(t.Name))) {
+        foreach (var box in scanner.Templates.Where(IsTaxobox)) {
             if (box.Named("status") is null) {
                 continue;
             }
@@ -91,6 +94,10 @@ public sealed partial class StatusUpdater {
                     claimed.UnionWith(scanner.TemplatesWithin(p.Whole));
                 }
             }
+        }
+
+        if (_options.TaxoboxesOnly) {
+            return CheckAndApply(scanner, candidates, 0, 0);
         }
 
         var cellTemplates = new HashSet<WikiTemplate>();
@@ -135,7 +142,12 @@ public sealed partial class StatusUpdater {
         }
 
         var (missingLines, missingTables) = FindMissing(scanner, tables, candidates);
+        return CheckAndApply(scanner, candidates, missingLines, missingTables);
+    }
 
+    // Checks each candidate, in the order of the text, and applies the edits.
+    private StatusUpdateResult CheckAndApply(WikitextScanner scanner, List<Candidate> candidates, int missingLines, int missingTables) {
+        var text = scanner.Text;
         candidates.Sort((a, b) => a.Position.CompareTo(b.Position));
         _copiedIds = CopiedIds(scanner, candidates.Take(_maxItems).OfType<TemplateCandidate>());
         var findings = new List<StatusFinding>();
@@ -568,14 +580,14 @@ public sealed partial class StatusUpdater {
             notes.Add(new StatusNote(StatusNoteKind.NoCitation));
             return;
         }
-        edits.Add(new Edit(cite.Span.Start, cite.Span.End, ReplacementCitation(latest, parts)));
+        edits.Add(new Edit(cite.Span.Start, cite.Span.End, ReplacementCitation(latest, parts, s, cite)));
         notes.Add(new StatusNote(StatusNoteKind.CitationReplaced));
     }
 
     // Whether a {{cite iucn}} cites the latest assessment: by the assessment id in |article-number=,
     // |id= or |url=, else by the one in |doi= (an errata version's DOI names the assessment it
     // corrects, which counts when the citation has |errata=), else by |year= or |volume=.
-    internal static bool CitesLatest(WikitextScanner s, WikiTemplate cite, AssessmentRow latest, IucnCitationParts? parts) {
+    public static bool CitesLatest(WikitextScanner s, WikiTemplate cite, AssessmentRow latest, IucnCitationParts? parts) {
         string Value(string name) => cite.Named(name) is { } p ? s.CoreText(p.Value) : string.Empty;
         foreach (var name in new[] { "article-number", "id", "url" }) {
             var m = AssessmentInText().Match(Value(name));

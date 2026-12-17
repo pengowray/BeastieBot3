@@ -67,6 +67,12 @@ public sealed record StatusUpdateOptions {
     /// Add an {{IUCN statuses}} box with the counts to a text that has species table rows and no box
     /// (IucnStatusesSummary). Off: StatusUpdateResult.SummaryMissing says one could be added.
     public bool AddStatusSummary { get; init; }
+    /// Check and change only taxoboxes. {{IUCN status}}, tables, lists and other citations are left as they are.
+    public bool TaxoboxesOnly { get; init; }
+    /// A {{cite iucn}} that replaces another one keeps its way of writing authors (|author1= or |last1=
+    /// and |first1=), its |name-list-style=amp, and the |author-link= of each author the new citation
+    /// also has. Off: WikitextOptions.Default's way.
+    public bool KeepCitationStyle { get; init; }
 }
 
 public enum StatusItemKind {

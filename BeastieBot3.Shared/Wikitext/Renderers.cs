@@ -34,6 +34,10 @@ public sealed record CiteIucnOptions {
     /// the initials IUCN's citation prints. Authors without GivenNames keep their initials.
     public bool FullGivenNames { get; init; }
 
+    /// The articles authors' names link to (|author-link1=), by CiteIucnRenderer.AuthorKey of the name
+    /// as IUCN's citation gives it. Null or a name that is not in it: no link.
+    public IReadOnlyDictionary<string, string>? AuthorLinks { get; init; }
+
     /// The name to write in |title= instead of IUCN's citation name, which is always the taxon's
     /// current name: the name the assessment was published under, or the name in the title
     /// registered for its DOI (IucnCitationParts.WithTitleName). Null by default: the site's citation
