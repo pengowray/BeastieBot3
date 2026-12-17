@@ -15,6 +15,7 @@ public class TaxoboxStatusPlannerTests {
     private sealed class Lookup : IStatusLookup {
         public readonly Dictionary<long, StatusTaxon> Taxa = [];
         public readonly Dictionary<long, string> Scopes = [];
+        public bool Dois { get; init; } = true;
         private readonly Dictionary<(string, StatusNameKind), List<long>> _names = [];
 
         public Lookup Taxon(long id, string name, string category, long assessment, int year, bool pe = false, string criteria = "3.1",
@@ -22,7 +23,7 @@ public class TaxoboxStatusPlannerTests {
             var parts = new IucnCitationParts {
                 TaxonId = id, AssessmentId = assessment, Year = year, ScientificName = name,
                 Authors = authors.Length > 0 ? authors : [new(CitationAuthorKind.Person, "Smith, J.", "Smith", "J.")],
-                DownloadedAtUtc = new DateTime(2026, 12, 11, 0, 0, 0, DateTimeKind.Utc),
+                DownloadedAtUtc = new DateTime(2026, 12, 11, 0, 0, 0, DateTimeKind.Utc), Doi = Dois ? $"10.2305/IUCN.UK.{year}-1.RLTS.T{id}A{assessment}.en" : null,
             };
             Taxa[id] = new StatusTaxon(id, name, true, null, new AssessmentRow(assessment, id, "Global", true, category, pe, false,
                 null, criteria, year, null, null, parts.ToJson()));
@@ -52,7 +53,7 @@ public class TaxoboxStatusPlannerTests {
     }
 
     private const string OldCite = "{{cite iucn |author=Jones, K. |date=2016 |title=''Aus bus'' |volume=2016 |article-number=e.T5A50 |doi=10.2305/IUCN.UK.2016-1.RLTS.T5A50.en |access-date=1 May 2021}}";
-    private const string NewCite = "{{cite iucn |author=Smith, J. |year=2026 |title=''Aus bus'' |volume=2026 |article-number=e.T5A99 |access-date=11 December 2026}}";
+    private const string NewCite = "{{cite iucn |author=Smith, J. |year=2026 |title=''Aus bus'' |volume=2026 |article-number=e.T5A99 |doi=10.2305/IUCN.UK.2026-1.RLTS.T5A99.en |access-date=11 December 2026}}";
 
     private static string Article(string status = "VU", string? statusRef = null, string text = "'''''Aus bus''''' is a beetle.", string system = "IUCN3.1") =>
         $"{{{{Short description|Beetle}}}}\n{{{{Speciesbox\n| name = Aus bus\n| status = {status}\n| status_system = {system}\n| status_ref = {statusRef ?? $"<ref name=\"iucn\">{OldCite}</ref>"}\n| genus = Aus\n| species = bus\n}}}}\n{text}\n";
@@ -146,7 +147,17 @@ public class TaxoboxStatusPlannerTests {
     [Theory]
     [InlineData("", nameof(TaxoboxEditReason.NoReference))]
     [InlineData("<ref name=\"iucn\"/>", nameof(TaxoboxEditReason.ReferenceElsewhere))]
-    [InlineData("<ref>{{cite journal |title=Aus bus |journal=IUCN Red List |page=e.T5A50}}</ref>", nameof(TaxoboxEditReason.OtherCitation))]
+    [InlineData("<ref name=\"iucn\"/><ref name=\"other\"/>", nameof(TaxoboxEditReason.ReferenceElsewhere))]
+    [InlineData("<ref>{{cite journal |title=Aus bus |journal=Beetles |page=12}}</ref>", nameof(TaxoboxEditReason.OtherCitation))]
+    [InlineData("<ref>{{cite web |title=Aus bus |url=https://eunis.eea.europa.eu/species/319485}}</ref>", nameof(TaxoboxEditReason.OtherCitation))]
+    [InlineData("{{sfn|Smith|2016}}", nameof(TaxoboxEditReason.OtherCitation))]
+    [InlineData("<ref>{{cite web |title=Aus bus |url=http://www.iucnredlist.org/details/5/0}}</ref>", nameof(TaxoboxEditReason.CitesNoAssessment))]
+    [InlineData("<ref>{{cite journal |title=Cus dus |page=e.T7A70}}</ref>", nameof(TaxoboxEditReason.CitesOtherTaxon))]
+    [InlineData("<ref>{{cite journal |title=Aus bus |page=e.T5A50 |url=https://www.iucnredlist.org/species/7/70}}</ref>", nameof(TaxoboxEditReason.CitesOtherTaxon))]
+    [InlineData("<ref>{{cite journal |title=Aus bus |page=e.T5A52}}</ref>", nameof(TaxoboxEditReason.CitesRegionalAssessment))]
+    [InlineData("<ref>{{cite journal |title=Aus bus |page=e.T5A50}} Listed as Vulnerable (VU A1c v2.3)</ref>", nameof(TaxoboxEditReason.MoreThanOneCitation))]
+    [InlineData("<ref>Jones, K. 2016. Aus bus. IUCN: e.T5A50. Database entry includes a range map.</ref>", nameof(TaxoboxEditReason.MoreThanOneCitation))]
+    [InlineData("<ref>Jones, K. 2016. Aus bus. IUCN: e.T5A50. {{cite book |title=Beetles}}</ref>", nameof(TaxoboxEditReason.MoreThanOneCitation))]
     [InlineData("<ref>{{cite iucn |title=Aus bus |date=2016}}</ref>", nameof(TaxoboxEditReason.CitesNoAssessment))]
     [InlineData("<ref>" + OldCite + "</ref><ref>{{cite web |title=Other}}</ref>", nameof(TaxoboxEditReason.MoreThanOneCitation))]
     [InlineData("<ref>{{cite iucn |title=''Cus dus'' |date=2016 |article-number=e.T7A70}}</ref>", nameof(TaxoboxEditReason.CitesOtherTaxon))]
@@ -211,10 +222,10 @@ public class TaxoboxStatusPlannerTests {
     }
 
     [Fact]
-    public void PossiblyExtinctAndExtinctSpeciesAreHeld() {
+    public void PossiblyExtinctIsShownButAPersonDecidesWhenItEnds() {
         var pe = Plan(Article("CR"), AusBus("CR", pe: true));
-        AssertHeld(TaxoboxEditReason.PossiblyExtinct, pe);
-        Assert.Equal("PE", pe.StatusAfter);
+        Assert.Equal((TaxoboxEditBucket.Ready, "PE"), (pe.Bucket, pe.StatusAfter));
+        AssertHeld(TaxoboxEditReason.PossiblyExtinct, Plan(Article("PE"), AusBus("CR")));
         AssertHeld(TaxoboxEditReason.Extinct, Plan(Article("CR"), AusBus("EX")));
         AssertHeld(TaxoboxEditReason.Extinct, Plan(Article("EX")));
     }
@@ -241,6 +252,65 @@ public class TaxoboxStatusPlannerTests {
     [Fact]
     public void LcUnderCriteria23ToLcIsHeldWhenOnlyTheSystemChanges() =>
         AssertHeld(TaxoboxEditReason.OnlyStatusSystem, Plan(Article("LC", $"<ref>{NewCite}</ref>", system: "IUCN2.3"), AusBus("LC")));
+
+    [Fact]
+    public void ACitationWithoutADoiIsHeld() {
+        var lookup = new Lookup { Dois = false }.Taxon(5, "Aus bus", "EN", 99, 2026);
+        lookup.Scopes[50] = "Global";
+        AssertHeld(TaxoboxEditReason.CitationWithoutDoi, Plan(Article(), lookup));
+    }
+
+    // ---------------------------------------------------------------- other ways to cite
+
+    [Theory]
+    [InlineData("<ref name=x>{{Cite journal | author = Jones, K. | title = ''Aus bus'' | journal = [[The IUCN Red List of Threatened Species]] | page = e.T5A50 | date = 2016 }}</ref>", "<ref name=x>", "</ref>", true)]
+    [InlineData("<ref>{{cite web |author=Jones, K. |title=Aus bus |url=https://www.iucnredlist.org/species/5/50}}.</ref>", "<ref>", ".</ref>", true)]
+    [InlineData("<ref name=iucn>Jones, K. 2016. ''Aus bus''. [[The IUCN Red List of Threatened Species]] 2016: e.T5A50. {{doi|10.2305/IUCN.UK.2016-1.RLTS.T5A50.en}}</ref>", "<ref name=iucn>", "</ref>", false)]
+    public void AnotherCitationTemplateOrPlainTextBecomesCiteIucn(string old, string opening, string closing, bool template) {
+        var plan = Plan(Article(statusRef: old));
+        var cite = template ? NewCite : NewCite.Replace("|author=Smith, J.", "|last1=Smith |first1=J.");
+        Assert.Equal(TaxoboxEditBucket.Ready, plan.Bucket);
+        Assert.Equal(template ? "OtherTemplate" : "PlainText", plan.Form.ToString());
+        Assert.Equal(Article("EN", opening + cite + closing), plan.NewText);
+        Assert.Contains(old, plan.Before);
+        Assert.Contains(cite, plan.After);
+    }
+
+    [Fact]
+    public void AnotherCitationOfTheLatestAssessmentIsKept() {
+        const string latest = "<ref>{{cite journal |title=Aus bus |page=e.T5A99}}</ref>";
+        Assert.Equal(Article("EN", latest), Plan(Article(statusRef: latest)).NewText);
+        Assert.Equal(TaxoboxEditBucket.UpToDate, Plan(Article("EN", latest)).Bucket);
+    }
+
+    [Fact]
+    public void ACitationThatHoldsMoreThanTheNewOneCanIsHeld() {
+        AssertHeld(TaxoboxEditReason.LinkedAuthors, Plan(Article(statusRef: "<ref>[[species:Karl Jones|Jones K]] (2016). ''Aus bus''. The [[IUCN]] Red List of Threatened Species 2016: e.T5A50.</ref>")));
+        AssertHeld(TaxoboxEditReason.CitationExtras, Plan(Article(statusRef: "<ref>{{cite book |title=IUCN Red List |pages=e.T5A50 |ref=iucn}}</ref>")));
+        AssertHeld(TaxoboxEditReason.CitationExtras, Plan(Article(statusRef: $"<ref>{OldCite.Replace("|date", "|quote=It is blue. |date")}</ref>")));
+    }
+
+    [Fact]
+    public void AReferenceInTheListOfReferencesIsReplacedThere() {
+        string Text(string cite) => $"It is blue.\n== References ==\n{{{{reflist|refs=\n<ref name=\"iucn\">{cite}</ref>\n}}}}";
+        var plan = Plan(Article(statusRef: "<ref name=iucn />", text: Text(OldCite)));
+        Assert.Equal((TaxoboxEditBucket.Ready, StatusCitationForm.DefinedElsewhere), (plan.Bucket, plan.Form));
+        Assert.Equal(Article("EN", "<ref name=iucn />", Text(NewCite)), plan.NewText);
+        Assert.EndsWith($"…\n<ref name=\"iucn\">{NewCite}</ref>", plan.After);
+    }
+
+    // The definition stands after a sentence, which the new assessment may not support.
+    [Fact]
+    public void AReferenceDefinedInTheTextIsHeldWhenTheCategoryChanges() {
+        var text = $"The species is vulnerable.<ref name=\"iucn\">{OldCite}</ref> It is blue.";
+        var plan = Plan(Article(statusRef: "<ref name=iucn />", text: text));
+        AssertHeld(TaxoboxEditReason.ReferenceUsedInText, plan);
+        Assert.Equal(["The species is vulnerable."], plan.Sentences);
+
+        var same = Plan(Article(statusRef: "<ref name=iucn />", text: text), AusBus("VU"));
+        Assert.Equal((TaxoboxEditBucket.Ready, 1), (same.Bucket, same.ReferenceUses));
+        Assert.Contains($"vulnerable.<ref name=\"iucn\">{NewCite}</ref> It is blue.", same.NewText);
+    }
 
     // ---------------------------------------------------------------- the citation's style
 

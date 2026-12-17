@@ -10,7 +10,7 @@ public sealed partial class StatusUpdater {
     // asked for it (StatusUpdateOptions.CiteQ) and the assessment has one. No <ref>: only the
     // template is replaced, inside whatever wraps it. replaced: the citation it replaces, whose style
     // it keeps with StatusUpdateOptions.KeepCitationStyle.
-    private string ReplacementCitation(AssessmentRow latest, IucnCitationParts parts, WikitextScanner? s = null, WikiTemplate? replaced = null) {
+    public string ReplacementCitation(AssessmentRow latest, IucnCitationParts parts, WikitextScanner? s = null, WikiTemplate? replaced = null) {
         DateOnly? downloaded = parts.DownloadedAtUtc is { } at ? DateOnly.FromDateTime(at) : null;
         var options = WikitextOptions.Default.ToCiteIucnOptions(_today, downloaded) with { WrapInRef = false };
         if (_options.KeepCitationStyle && s is not null && replaced is not null) {

@@ -11,7 +11,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using BeastieBot3.Configuration;
 
-// Action API client that can log in and save pages, for WikipediaPostDraftsCommand. Separate from
+// Action API client that can log in and save pages, for WikipediaPostDraftsCommand (whole pages in
+// user space, EditAsync) and WikipediaUpdateTaxoboxStatusCommand (articles other people edit,
+// ReadForEditAsync and EditExistingAsync). Separate from
 // WikipediaApiClient, which only reads and has no session.
 //
 // Login uses a bot password (Special:BotPasswords): the username is "Account@BotName" and the
@@ -32,12 +34,19 @@ internal enum EditStatus {
     Failed,
 }
 
-internal sealed record EditOutcome(EditStatus Status, string? Message = null);
+/// <summary>Code: MediaWiki's error code for a failed save ("editconflict", "protectedpage"). RevisionId: the new revision.</summary>
+internal sealed record EditOutcome(EditStatus Status, string? Message = null, string? Code = null, long? RevisionId = null);
+
+/// <summary>An article as it is now, with what a save needs to refuse to overwrite a later edit.</summary>
+internal sealed record LivePage(string Title, long RevisionId, string RevisionTimestamp, string ReadAt, string Text, bool IsRedirect);
+
+/// <summary>The account's state, read together with a page. HasMessages: its talk page has a message it has not read.</summary>
+internal sealed record AccountState(bool HasMessages, bool Blocked);
 
 /// <summary>A page below a base title, and whether it is a redirect.</summary>
 internal sealed record SubpageInfo(string Title, bool IsRedirect);
 
-internal sealed class WikipediaEditClient : IDisposable {
+internal sealed class WikipediaEditClient : ITaxoboxArticles, IDisposable {
     private const int MaxTitlesPerQuery = 50;
     private const int MaxLagSeconds = 5;
     private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(60);
@@ -48,13 +57,16 @@ internal sealed class WikipediaEditClient : IDisposable {
     private readonly Uri _endpoint;
     private string? _csrfToken;
 
-    public WikipediaEditClient(WikipediaConfiguration configuration) {
+    public WikipediaEditClient(WikipediaConfiguration configuration) : this(configuration, new SocketsHttpHandler {
+        AutomaticDecompression = DecompressionMethods.All,
+        CookieContainer = new CookieContainer(),
+        UseCookies = true,
+    }) {
+    }
+
+    // For tests: a handler that answers without a network.
+    internal WikipediaEditClient(WikipediaConfiguration configuration, HttpMessageHandler handler) {
         _endpoint = configuration.ActionEndpoint;
-        var handler = new SocketsHttpHandler {
-            AutomaticDecompression = DecompressionMethods.All,
-            CookieContainer = new CookieContainer(),
-            UseCookies = true,
-        };
         _http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
         _http.DefaultRequestHeaders.UserAgent.ParseAdd(configuration.UserAgent);
         _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -222,7 +234,67 @@ internal sealed class WikipediaEditClient : IDisposable {
         return new EditOutcome(EditStatus.Updated);
     }
 
-    public async Task<EditOutcome> EditAsync(string title, string text, string summary, CancellationToken ct) {
+    /// <summary>
+    /// The current text of an article, or null when there is no such page, with the account's state.
+    /// Works without logging in. After logging in, it fails if the session has ended.
+    /// </summary>
+    public async Task<(LivePage? Page, AccountState Account)> ReadForEditAsync(string title, CancellationToken ct) {
+        var fields = new Dictionary<string, string> {
+            ["action"] = "query",
+            ["prop"] = "revisions|info",
+            ["rvprop"] = "ids|timestamp|content",
+            ["rvslots"] = "main",
+            ["meta"] = "userinfo",
+            ["uiprop"] = "hasmsg|blockinfo",
+            ["curtimestamp"] = "1",
+            ["titles"] = title,
+        };
+        if (LoggedInAs is not null) {
+            fields["assertuser"] = LoggedInAs;
+        }
+        using var doc = await PostFormAsync(fields, ReadTimeout, ct).ConfigureAwait(false);
+        var root = doc.RootElement;
+        if (root.TryGetProperty("error", out var error)) {
+            throw new HttpRequestException(DescribeError(error));
+        }
+        var query = root.GetProperty("query");
+        var user = query.GetProperty("userinfo");
+        var account = new AccountState(
+            user.TryGetProperty("messages", out var messages) && messages.ValueKind == JsonValueKind.True,
+            user.TryGetProperty("blockid", out _));
+        var page = query.GetProperty("pages")[0];
+        if (!page.TryGetProperty("revisions", out var revisions)) {
+            return (null, account);
+        }
+        var revision = revisions[0];
+        return (new LivePage(
+            page.GetProperty("title").GetString()!,
+            revision.GetProperty("revid").GetInt64(),
+            revision.GetProperty("timestamp").GetString()!,
+            root.GetProperty("curtimestamp").GetString()!,
+            revision.GetProperty("slots").GetProperty("main").GetProperty("content").GetString()!,
+            page.TryGetProperty("redirect", out var redirect) && redirect.ValueKind == JsonValueKind.True), account);
+    }
+
+    /// <summary>
+    /// Saves a change to an article read with ReadForEditAsync. MediaWiki refuses it (code
+    /// "editconflict") when someone has edited the same part since, and when the article was deleted
+    /// ("missingtitle"). The edit is marked as a bot's when the account has the bot right.
+    /// </summary>
+    public Task<EditOutcome> EditExistingAsync(LivePage page, string text, string summary, CancellationToken ct) =>
+        SaveAsync(page.Title, text, summary, new Dictionary<string, string> {
+            ["baserevid"] = page.RevisionId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["basetimestamp"] = page.RevisionTimestamp,
+            ["starttimestamp"] = page.ReadAt,
+            ["nocreate"] = "1",
+            ["bot"] = "1",
+            ["assertuser"] = LoggedInAs ?? throw new InvalidOperationException("Log in before editing."),
+        }, ct);
+
+    public Task<EditOutcome> EditAsync(string title, string text, string summary, CancellationToken ct) =>
+        SaveAsync(title, text, summary, [], ct);
+
+    private async Task<EditOutcome> SaveAsync(string title, string text, string summary, Dictionary<string, string> guards, CancellationToken ct) {
         if (_csrfToken is null) {
             throw new InvalidOperationException("Log in before editing.");
         }
@@ -235,9 +307,12 @@ internal sealed class WikipediaEditClient : IDisposable {
             ["assert"] = "user",
             ["watchlist"] = "nochange",
             ["md5"] = Convert.ToHexString(MD5.HashData(Encoding.UTF8.GetBytes(text))).ToLowerInvariant(),
-            // The token goes last, so a request cut off in transit cannot save a truncated page.
-            ["token"] = _csrfToken,
         };
+        foreach (var (name, value) in guards) {
+            fields[name] = value;
+        }
+        // The token goes last, so a request cut off in transit cannot save a truncated page.
+        fields["token"] = _csrfToken;
 
         JsonDocument doc;
         try {
@@ -257,18 +332,21 @@ internal sealed class WikipediaEditClient : IDisposable {
         using (doc) {
             var root = doc.RootElement;
             if (root.TryGetProperty("error", out var error)) {
-                return new EditOutcome(EditStatus.Failed, DescribeError(error));
+                return new EditOutcome(EditStatus.Failed, DescribeError(error), CodeOf(error));
             }
             var edit = root.GetProperty("edit");
             if (edit.GetProperty("result").GetString() != "Success") {
-                return new EditOutcome(EditStatus.Failed, DescribeFailure(edit));
+                return new EditOutcome(EditStatus.Failed, DescribeFailure(edit), CodeOf(edit));
             }
             if (edit.TryGetProperty("nochange", out _)) {
                 return new EditOutcome(EditStatus.Unchanged);
             }
-            return new EditOutcome(edit.TryGetProperty("new", out _) ? EditStatus.Created : EditStatus.Updated);
+            return new EditOutcome(edit.TryGetProperty("new", out _) ? EditStatus.Created : EditStatus.Updated,
+                RevisionId: edit.TryGetProperty("newrevid", out var revision) ? revision.GetInt64() : null);
         }
     }
+
+    private static string? CodeOf(JsonElement failure) => failure.TryGetProperty("code", out var code) ? code.GetString() : null;
 
     private static string DescribeError(JsonElement error) {
         var code = error.TryGetProperty("code", out var c) ? c.GetString() : "error";

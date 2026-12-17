@@ -10,8 +10,12 @@ using BeastieBot3.Site.Update;
 // the edit is safe to make without a person looking at it.
 //
 // An edit is ready only when the article has one taxobox, the taxobox names the taxon, and its
-// status_ref is one <ref> with one {{cite iucn}} of a global assessment of that taxon. Everything
-// else is skipped with a reason. See TaxoboxEditReason for the edits that are held.
+// status_ref is one reference to a global assessment of that taxon. Everything else is skipped with
+// a reason. See TaxoboxEditReason for the edits that are held.
+//
+// The reference is usually <ref>{{cite iucn}}</ref> in status_ref, and StatusUpdater replaces it. For
+// the other forms (StatusCitationForm) this class puts the new {{cite iucn}} in the place of the old
+// citation first, and StatusUpdater then changes only the status lines.
 
 namespace BeastieBot3.Wikipedia;
 
@@ -28,6 +32,18 @@ internal enum TaxoboxEditBucket {
     Skipped,
 }
 
+/// How the article writes the citation of its taxobox status.
+internal enum StatusCitationForm {
+    /// <ref>{{cite iucn}}</ref> in status_ref.
+    CiteIucn,
+    /// <ref>{{cite journal}}</ref> in status_ref, or another citation template.
+    OtherTemplate,
+    /// <ref>Smith, J. 2016. ''Aus bus''. The IUCN Red List of Threatened Species ...</ref> in status_ref.
+    PlainText,
+    /// status_ref is <ref name="X"/>, and <ref name="X">...</ref> is somewhere else in the article.
+    DefinedElsewhere,
+}
+
 internal enum TaxoboxEditReason {
     // ---- skipped
     /// {{nobots}} or {{bots}} keeps this bot out (BotExclusion).
@@ -42,9 +58,9 @@ internal enum TaxoboxEditReason {
     TaxonNotMatched,
     /// No status_ref.
     NoReference,
-    /// status_ref is only <ref name="X"/>; the citation is elsewhere in the article.
+    /// status_ref is only <ref name="X"/>, and the article has no definition of X, or status_ref names several references.
     ReferenceElsewhere,
-    /// status_ref has another citation than {{cite iucn}}: {{cite journal}}, {{cite web}}, plain text.
+    /// The reference has no link, DOI or electronic page number (e.T1A2) of the IUCN Red List, or is not a <ref>.
     OtherCitation,
     /// status_ref has a {{cite iucn}} and something else, such as a second reference or a note.
     MoreThanOneCitation,
@@ -66,10 +82,16 @@ internal enum TaxoboxEditReason {
     NotStable,
 
     // ---- held
+    /// The plain-text citation links its authors ([[species:Varol Tok|Tok V]]); {{cite iucn}} would lose the links.
+    LinkedAuthors,
+    /// The old citation has |ref= or |quote=, which the new one would lose.
+    CitationExtras,
+    /// IUCN has no DOI for the latest assessment; the bot request says each new citation has one.
+    CitationWithoutDoi,
     /// An editor left a comment in one of the status parameters, such as "the 2024 assessment is for
     /// the species before it was split" (TaxoboxEditPlan.Comment).
     EditorComment,
-    /// The status becomes PE or PEW (possibly extinct), or stops being one of them.
+    /// The status is PE or PEW (possibly extinct) and stops being one of them.
     PossiblyExtinct,
     /// The status changes to or from EX or EW: the taxobox's extinct= and the text need changes too.
     Extinct,
@@ -94,6 +116,7 @@ internal sealed record TaxoboxEditPlan(string Title, long? RevisionId, TaxoboxEd
     public long? CitedAssessment { get; init; }
     public bool CategoryChanged { get; init; }
     public bool CitationChanged { get; init; }
+    public StatusCitationForm Form { get; init; }
     public int ReferenceUses { get; init; }
     public IReadOnlyList<string> Sentences { get; init; } = [];
     public string? OldCategoryInText { get; init; }
@@ -138,17 +161,21 @@ internal sealed partial class TaxoboxStatusPlanner {
         var systemAfter = SpeciesboxStatus.ToStatusSystem(statusAfter, latest.CriteriaVersion);
         var statusRef = box.Named("status_ref");
         var refText = statusRef is null ? string.Empty : s.CoreText(statusRef.Value);
-        var cite = statusRef is null ? null : s.TemplatesWithin(statusRef.Value).FirstOrDefault(t => t.Name == "cite iucn");
+        var (reference, referenceProblem) = statusRef is null ? (null, null) : FindReference(s, statusRef);
+        var cite = reference is null ? statusRef is null ? null : s.TemplatesWithin(statusRef.Value).FirstOrDefault(t => t.Name == "cite iucn")
+            : reference.Template is { Name: "cite iucn" } template ? template : null;
         var cited = SiteBuild.SiteTaxoboxStatusReader.RefAssessmentId(refText, s.Masked);
         var parts = Site.Pages.IucnReference.ReadParts(latest.CitationJson);
-        var citesLatest = cite is null ? cited == latest.AssessmentId : StatusUpdater.CitesLatest(s, cite, latest, parts);
+        // A citation that is not {{cite iucn}} can give an erratum's id beside the id in the DOI.
+        var citesLatest = cite is not null ? StatusUpdater.CitesLatest(s, cite, latest, parts)
+            : cited == latest.AssessmentId || (reference is not null && CitedIds(s, reference).Contains(latest.AssessmentId));
 
         var (codeBefore, codeAfter) = (DisplayedCode(statusBefore, systemBefore), DisplayedCode(statusAfter, systemAfter));
         var categoryChanged = codeBefore != codeAfter;
         var systemChanged = !categoryChanged && !string.Equals(Compact(systemBefore), systemAfter, StringComparison.OrdinalIgnoreCase);
         var basis = Result(TaxoboxEditBucket.UpToDate) with {
             Taxon = taxon, StatusBefore = codeBefore, SystemBefore = systemBefore, StatusAfter = codeAfter, SystemAfter = systemAfter,
-            CitedAssessment = cited, CategoryChanged = categoryChanged,
+            CitedAssessment = cited, CategoryChanged = categoryChanged, Form = reference?.Form ?? StatusCitationForm.CiteIucn,
         };
         // A reference with no assessment id is not a reason to edit by itself.
         if (!categoryChanged && !systemChanged && (cited is null || citesLatest)) {
@@ -172,29 +199,34 @@ internal sealed partial class TaxoboxStatusPlanner {
         if (refText.Length == 0) {
             return Skip(TaxoboxEditReason.NoReference);
         }
-        if (RefReuse().IsMatch(refText)) {
-            return Skip(TaxoboxEditReason.ReferenceElsewhere);
-        }
-        if (cite is null) {
-            return Skip(TaxoboxEditReason.OtherCitation);
-        }
-        // Exactly <ref ...>{{cite iucn ...}}</ref>, which many bird articles follow with "(Global)".
-        var core = s.Core(statusRef!.Value);
-        if (!RefOpening().IsMatch(s.Masked[core.Start..cite.Span.Start]) || !RefClosing().IsMatch(s.Masked[cite.Span.End..core.End])) {
-            return Skip(TaxoboxEditReason.MoreThanOneCitation);
+        if (reference is null) {
+            return Skip(referenceProblem ?? TaxoboxEditReason.OtherCitation);
         }
         if (cited is null) {
             return Skip(TaxoboxEditReason.CitesNoAssessment);
         }
-        if (!citesLatest && CitationProblem(s, cite, taxon, latest) is { } problem) {
+        if (!citesLatest && (cite is not null ? CitationProblem(s, cite, taxon, latest) : CitationProblem(s, reference, taxon)) is { } problem) {
             return Skip(problem);
         }
-        var name = RefName(s.Masked[core.Start..cite.Span.Start]);
+        var name = reference.Name;
         if (name is not null && References(s).Count(r => r.Name == name && r.IsDefinition) > 1) {
             return Skip(TaxoboxEditReason.ReferenceDefinedTwice);
         }
 
-        var result = _updater.Update(text);
+        // StatusUpdater replaces a {{cite iucn}} in status_ref. Other citations are replaced here.
+        var (edited, editedBox) = (text, box);
+        if (!citesLatest && reference.Form != StatusCitationForm.CiteIucn) {
+            if (parts is null) {
+                return Skip(TaxoboxEditReason.NoCitation);
+            }
+            var old = reference.Citation;
+            edited = text[..old.Start] + _updater.ReplacementCitation(latest, parts, s, reference.Template) + text[old.End..];
+            if (new WikitextScanner(edited).Templates.Where(StatusUpdater.IsTaxobox).ToList() is not [var only]) {
+                return Skip(TaxoboxEditReason.NotStable);
+            }
+            editedBox = only;
+        }
+        var result = _updater.Update(edited);
         var finding = result.Findings.SingleOrDefault(f => f.Kind == StatusItemKind.Taxobox);
         if (finding is null || finding.Notes.Any(n => n.Kind is StatusNoteKind.OtherStatusSystem or StatusNoteKind.UnknownStatusCode or StatusNoteKind.NoCode)) {
             return Skip(TaxoboxEditReason.StatusNotRead);
@@ -205,21 +237,25 @@ internal sealed partial class TaxoboxStatusPlanner {
         if (finding.Notes.Any(n => n.Kind == StatusNoteKind.NoCitation)) {
             return Skip(TaxoboxEditReason.NoCitation);
         }
-        if (finding.Outcome != StatusOutcome.Updated || !ChangesOnlyInside(text, result.Text, box.Span)
+        if (result.Text == text || !ChangesOnlyInside(edited, result.Text, editedBox.Span)
             || Plan(title, revisionId, result.Text, taxonId).Bucket != TaxoboxEditBucket.UpToDate) {
             return Skip(TaxoboxEditReason.NotStable);
         }
 
-        var uses = name is null ? [] : References(s).Where(r => r.Name == name && !r.IsDefinition).Select(r => r.Position)
-            .Concat(ShortReferences(s, name)).Order().ToList();
+        // Where the article uses the reference, besides status_ref. A definition outside a list of
+        // references is also a use: it stands after a sentence.
+        var uses = name is null ? [] : References(s)
+            .Where(r => r.Name == name && !statusRef!.Whole.Contains(r.Position) && (!r.IsDefinition || !InReferenceList(s, r.Position)))
+            .Select(r => r.Position).Concat(ShortReferences(s, name)).Order().ToList();
         var held = new List<TaxoboxEditReason>();
         var comment = string.Join(" ", new[] { "status", "status_system", "status_ref" }.Select(box.Named).OfType<TemplateParameter>()
-            .SelectMany(p => CommentText().Matches(s.Original(p.Whole))).Select(m => m.Groups["text"].Value.Trim()).Where(c => c.Length > 0));
+            .Select(p => p.Whole).Concat(reference.Form == StatusCitationForm.DefinedElsewhere ? [reference.Citation] : [])
+            .SelectMany(span => CommentText().Matches(s.Original(span))).Select(m => m.Groups["text"].Value.Trim()).Where(c => c.Length > 0));
         if (comment.Length > 0) {
             held.Add(TaxoboxEditReason.EditorComment);
         }
         if (categoryChanged) {
-            if (IsPossiblyExtinct(statusBefore) != IsPossiblyExtinct(statusAfter)) {
+            if (IsPossiblyExtinct(statusBefore) && !IsPossiblyExtinct(statusAfter)) {
                 held.Add(TaxoboxEditReason.PossiblyExtinct);
             }
             if (IsExtinct(statusBefore) || IsExtinct(statusAfter)) {
@@ -232,8 +268,27 @@ internal sealed partial class TaxoboxStatusPlanner {
         if (citesLatest && string.Equals(Compact(statusBefore), codeAfter, StringComparison.OrdinalIgnoreCase)) {
             held.Add(TaxoboxEditReason.OnlyStatusSystem);
         }
-        if (!citesLatest && CitesElsewhere(s, latest.AssessmentId, statusRef.Whole)) {
-            held.Add(TaxoboxEditReason.LatestCitedElsewhere);
+        if (!citesLatest) {
+            if (CitesElsewhere(s, latest.AssessmentId, statusRef!.Whole)) {
+                held.Add(TaxoboxEditReason.LatestCitedElsewhere);
+            }
+            if (string.IsNullOrEmpty(parts?.Doi)) {
+                held.Add(TaxoboxEditReason.CitationWithoutDoi);
+            }
+            if (reference.Template is { } replaced && (Value(s, replaced, "ref").Length > 0 || Value(s, replaced, "quote").Length > 0)) {
+                held.Add(TaxoboxEditReason.CitationExtras);
+            }
+            if (reference.Form != StatusCitationForm.CiteIucn && reference.Template is null && s.Masked[reference.Citation.Start..reference.Citation.End] is var plain
+                && PersonLink().IsMatch(plain)) {
+                held.Add(TaxoboxEditReason.LinkedAuthors);
+            }
+        }
+        var (before, after) = (finding.Before, finding.After ?? finding.Before);
+        if (reference.Form is StatusCitationForm.OtherTemplate or StatusCitationForm.PlainText) {
+            before = _updater.Update(text).Findings.Single(f => f.Kind == StatusItemKind.Taxobox).Before;
+        } else if (reference.Form == StatusCitationForm.DefinedElsewhere && !citesLatest) {
+            before += $"\n…\n{DefinitionOf(s, name!)}";
+            after += $"\n…\n{DefinitionOf(new WikitextScanner(result.Text), name!)}";
         }
         return basis with {
             Bucket = held.Count > 0 ? TaxoboxEditBucket.Held : TaxoboxEditBucket.Ready,
@@ -243,8 +298,8 @@ internal sealed partial class TaxoboxStatusPlanner {
             ReferenceUses = uses.Count,
             Sentences = categoryChanged ? uses.Select(at => SentenceBefore(s, at)).ToList() : [],
             OldCategoryInText = categoryChanged ? SentenceNaming(s, box.Span, codeBefore) : null,
-            Before = finding.Before,
-            After = finding.After,
+            Before = before,
+            After = after,
             NewText = result.Text,
             EditSummary = Summary(codeBefore, codeAfter, categoryChanged, !citesLatest, latest.YearPublished),
         };
@@ -279,6 +334,97 @@ internal sealed partial class TaxoboxStatusPlanner {
     private bool SameTaxon(long cited, StatusTaxon taxon) =>
         cited == taxon.TaxonId || (_lookup.GetTaxon(cited) is { } old && old.CurrentTaxonId == taxon.TaxonId
             && string.Equals(old.ScientificName, taxon.ScientificName, StringComparison.OrdinalIgnoreCase));
+
+    // The same for a citation that is not {{cite iucn}}: every taxon id in it must be the taxon's,
+    // and it must have the id of a global assessment.
+    private TaxoboxEditReason? CitationProblem(WikitextScanner s, StatusReference reference, StatusTaxon taxon) {
+        var ids = RedListIds().Matches(s.Masked[reference.Citation.Start..reference.Citation.End]);
+        if (ids.Count == 0) {
+            return TaxoboxEditReason.CitesNoAssessment;
+        }
+        if (ids.Any(m => !long.TryParse(m.Groups["t"].Value, out var t) || !SameTaxon(t, taxon))) {
+            return TaxoboxEditReason.CitesOtherTaxon;
+        }
+        // "/details/6235/0" gives the taxon only.
+        var assessments = CitedIds(s, reference);
+        if (assessments.Count == 0) {
+            return TaxoboxEditReason.CitesNoAssessment;
+        }
+        var scopes = assessments.Select(_lookup.AssessmentScope).OfType<string>().ToList();
+        return scopes.Count == 0 ? TaxoboxEditReason.CitesUnknownAssessment
+            : scopes.Any(scope => scope != "Global") ? TaxoboxEditReason.CitesRegionalAssessment
+            : null;
+    }
+
+    private static List<long> CitedIds(WikitextScanner s, StatusReference reference) =>
+        RedListIds().Matches(s.Masked[reference.Citation.Start..reference.Citation.End])
+            .Select(m => long.TryParse(m.Groups["a"].Value, out var a) ? a : 0).Where(a => a != 0).Distinct().ToList();
+
+    /// The reference status_ref shows. Citation: the text that a new {{cite iucn}} replaces.
+    /// Template: the citation template, when Citation is one template.
+    private sealed record StatusReference(StatusCitationForm Form, string? Name, TextSpan Citation, WikiTemplate? Template);
+
+    private static (StatusReference? Reference, TaxoboxEditReason? Problem) FindReference(WikitextScanner s, TemplateParameter statusRef) {
+        var core = s.Core(statusRef.Value);
+        var text = s.Masked[core.Start..core.End];
+        if (RefReuse().IsMatch(text)) {
+            if (RefTag().Count(text) != 1 || RefName(text) is not { } name
+                || RefTag().Matches(s.Masked).FirstOrDefault(m => !m.Value.EndsWith("/>", StringComparison.Ordinal) && RefName(m.Value) == name) is not { } opening) {
+                return (null, TaxoboxEditReason.ReferenceElsewhere);
+            }
+            var start = opening.Index + opening.Length;
+            var end = s.Masked.IndexOf("</ref", start, StringComparison.OrdinalIgnoreCase);
+            if (end < 0) {
+                return (null, TaxoboxEditReason.ReferenceElsewhere);
+            }
+            var (defined, problem) = ReadCitation(s, new TextSpan(start, end), name);
+            return (defined is null ? null : defined with { Form = StatusCitationForm.DefinedElsewhere }, problem);
+        }
+        // Exactly one <ref ...>...</ref>, which many bird articles follow with "(Global)".
+        if (OneReference().Match(text) is not { Success: true } one) {
+            return (null, s.TemplatesWithin(statusRef.Value).Any(t => t.Name == "cite iucn") ? TaxoboxEditReason.MoreThanOneCitation : TaxoboxEditReason.OtherCitation);
+        }
+        var content = one.Groups["content"];
+        return ReadCitation(s, new TextSpan(core.Start + content.Index, core.Start + content.Index + content.Length), RefName(one.Groups["tag"].Value));
+    }
+
+    private static (StatusReference? Reference, TaxoboxEditReason? Problem) ReadCitation(WikitextScanner s, TextSpan content, string? name) {
+        var core = s.Core(content);
+        var templates = s.TemplatesWithin(content).ToList();
+        if (templates.FirstOrDefault(t => t.Name == "cite iucn") is { } cite) {
+            return cite.Span.Start == core.Start && s.Masked[cite.Span.End..core.End].Trim() is "" or "."
+                ? (new StatusReference(StatusCitationForm.CiteIucn, name, cite.Span, cite), null)
+                : (null, TaxoboxEditReason.MoreThanOneCitation);
+        }
+        var text = s.Masked[core.Start..core.End];
+        if (!RedListSource().IsMatch(text)) {
+            return (null, TaxoboxEditReason.OtherCitation);
+        }
+        if (templates.FirstOrDefault(t => t.Span.Start == core.Start && CitationTemplates.Contains(t.Name)) is { } other) {
+            return s.Masked[other.Span.End..core.End].Trim() is "" or "."
+                ? (new StatusReference(StatusCitationForm.OtherTemplate, name, other.Span, other), null)
+                : (null, TaxoboxEditReason.MoreThanOneCitation);
+        }
+        // Plain text. {{doi}} and {{webarchive}} are part of it; another template can be a second source.
+        return templates.All(t => t.Name is "doi" or "webarchive") && !EditorsNote().IsMatch(text)
+            ? (new StatusReference(StatusCitationForm.PlainText, name, core, null), null)
+            : (null, TaxoboxEditReason.MoreThanOneCitation);
+    }
+
+    private static readonly HashSet<string> CitationTemplates = new(StringComparer.Ordinal) {
+        "cite journal", "cite web", "cite report", "cite book", "citation", "cite",
+    };
+
+    private static string DefinitionOf(WikitextScanner s, string name) {
+        var opening = RefTag().Matches(s.Masked).First(m => !m.Value.EndsWith("/>", StringComparison.Ordinal) && RefName(m.Value) == name);
+        var end = s.Masked.IndexOf("</ref", opening.Index, StringComparison.OrdinalIgnoreCase);
+        return s.Original(new TextSpan(opening.Index, s.Masked.IndexOf('>', end) + 1));
+    }
+
+    // {{reflist|refs=<ref name="X">...</ref>}} or <references>...</references>.
+    private static bool InReferenceList(WikitextScanner s, int position) =>
+        s.Templates.Any(t => t.Name is "reflist" or "references" or "refs" or "ref-list" && t.Span.Contains(position))
+        || ReferencesElement().Matches(s.Masked).Any(m => m.Index < position && position < m.Index + m.Length);
 
     private static bool CitesElsewhere(WikitextScanner s, long assessmentId, TextSpan statusRef) =>
         AssessmentIds().Matches(s.Masked).Any(m => !statusRef.Contains(m.Index) && m.Groups["a"].Value == assessmentId.ToString(CultureInfo.InvariantCulture));
@@ -402,11 +548,26 @@ internal sealed partial class TaxoboxStatusPlanner {
     [GeneratedRegex(@"^(?:<ref\b[^<>]*/>\s*)+$", RegexOptions.IgnoreCase)]
     private static partial Regex RefReuse();
 
-    [GeneratedRegex(@"^<ref\b[^<>]*(?<!/)>\s*$", RegexOptions.IgnoreCase)]
-    private static partial Regex RefOpening();
+    [GeneratedRegex(@"^(?<tag><ref\b[^<>]*(?<!/)>)(?<content>(?:(?!</?ref\b).)*)</ref\s*>(?:\s*\(Global\))?$", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex OneReference();
 
-    [GeneratedRegex(@"^\s*\.?\s*</ref\s*>(?:\s*\(Global\))?$", RegexOptions.IgnoreCase)]
-    private static partial Regex RefClosing();
+    [GeneratedRegex(@"<references\b[^<>]*(?<!/)>.*?</references\s*>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex ReferencesElement();
+
+    // Something only a citation of the IUCN Red List has: its site, its DOIs, or "e.T22680500A90008182".
+    [GeneratedRegex(@"iucnredlist\.org/|\bIUCN\.UK\.[\d.-]+\.RLTS\.|\be\.T\d+A\d+", RegexOptions.IgnoreCase)]
+    private static partial Regex RedListSource();
+
+    [GeneratedRegex(@"\bT(?<t>\d+)A(?<a>\d+)|iucnredlist\.org/(?:[\w-]+/)*?(?:species|details)/(?<t>\d+)(?:/(?<a>\d+))?", RegexOptions.IgnoreCase)]
+    private static partial Regex RedListIds();
+
+    // "Listed as Vulnerable (VU A1c v2.3)", "Database entry includes a range map".
+    [GeneratedRegex(@"\blisted as\b|\bdatabase entry\b|\bassessed as\b|\bsee also\b|\bincludes\b", RegexOptions.IgnoreCase)]
+    private static partial Regex EditorsNote();
+
+    // "[[species:Varol Tok|Tok V]]", "[[Jennifer C. Daltry|Daltry JC]]"; not "[[IUCN]]" or "[[IUCN Red List|Red List]]".
+    [GeneratedRegex(@"\[\[(?![^\]|]*(?:IUCN|Red ?List|BirdLife|Union for Conservation))[^\]|]*\|[^\]]*\]\]", RegexOptions.IgnoreCase)]
+    private static partial Regex PersonLink();
 
     [GeneratedRegex(@"<ref\b[^<>]*>", RegexOptions.IgnoreCase)]
     private static partial Regex RefTag();

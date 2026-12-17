@@ -8,7 +8,7 @@ using CsvHelper;
 // The files of `wikipedia plan-taxobox-status`, in one folder:
 //   summary.md         how many articles the bot would edit, hold and skip, and why;
 //   edits.csv          every edit that is ready;
-//   held.csv           every edit that a person has to decide, with the sentences it affects;
+//   held.csv           every edit the bot leaves for a person to check, with the sentences it affects;
 //   skipped.csv        every out-of-date article the bot would leave alone, with the reason;
 //   changes.jsonl      the taxobox lines before and after each ready and held edit, one article per line;
 //   samples.wikitext   randomly chosen edits for the bot request's page on Wikipedia.
@@ -65,7 +65,7 @@ internal sealed class TaxoboxStatusReport {
         }
         sb.Append("\n| Result | Articles | List |\n|---|---:|---|\n");
         sb.Append($"| Edit is ready | {N(ready.Count)} | edits.csv |\n");
-        sb.Append($"| Edit needs a decision | {N(held.Count)} | held.csv |\n");
+        sb.Append($"| Left for people to check | {N(held.Count)} | held.csv |\n");
         sb.Append($"| Out of date, skipped | {N(skipped.Count)} | skipped.csv |\n");
         sb.Append($"| Up to date | {N(In(TaxoboxEditBucket.UpToDate).Count(p => p.CitedAssessment is not null))} | |\n");
         sb.Append($"| Category is right; the reference has no IUCN assessment ID, so it was not checked | {N(In(TaxoboxEditBucket.UpToDate).Count(p => p.CitedAssessment is null))} | |\n");
@@ -78,12 +78,18 @@ internal sealed class TaxoboxStatusReport {
         sb.Append($"\nOf the citation-only edits, {N(ready.Count(p => !p.CategoryChanged && p.ReferenceUses > 0))} are in articles whose text uses the same reference. Those sentences would cite the new assessment too.\n");
         sb.Append($"\nOf the category edits, {N(ready.Count(p => p.OldCategoryInText is not null))} are in articles whose text also names the old category. The bot does not change the text (column text_names_old_category in edits.csv).\n");
 
-        sb.Append("\n## Edits that need a decision\n\nAn article can have more than one reason.\n\n| Reason | Articles |\n|---|---:|\n");
+        sb.Append("\n### How the article cites the old assessment\n\nThe new citation is {{cite iucn}} in all of them.\n\n| Form | Ready | Left for people |\n|---|---:|---:|\n");
+        foreach (var form in Enum.GetValues<StatusCitationForm>()) {
+            int Count(List<TaxoboxEditPlan> plans) => plans.Count(p => p.Form == form && p.CitationChanged);
+            sb.Append($"| {Describe(form)} | {N(Count(ready))} | {N(Count(held))} |\n");
+        }
+
+        sb.Append("\n## Left for people to check\n\nAn article can have more than one reason.\n\n| Reason | Articles |\n|---|---:|\n");
         AppendReasons(sb, held);
         sb.Append("\n## Skipped\n\n| Reason | Articles |\n|---|---:|\n");
         AppendReasons(sb, skipped);
 
-        sb.Append("\n## Category changes\n\nReady edits and edits that need a decision.\n\n| From | To | Articles |\n|---|---|---:|\n");
+        sb.Append("\n## Category changes\n\nReady edits and edits left for people to check.\n\n| From | To | Articles |\n|---|---|---:|\n");
         foreach (var g in ready.Concat(held).Where(p => p.CategoryChanged).GroupBy(p => (From: p.StatusBefore!, To: p.StatusAfter!)).OrderByDescending(g => g.Count()).ThenBy(g => g.Key.From, StringComparer.Ordinal).ThenBy(g => g.Key.To, StringComparer.Ordinal)) {
             sb.Append($"| {g.Key.From} | {g.Key.To} | {N(g.Count())} |\n");
         }
@@ -96,6 +102,14 @@ internal sealed class TaxoboxStatusReport {
         }
     }
 
+    internal static string Describe(StatusCitationForm form) => form switch {
+        StatusCitationForm.CiteIucn => "{{cite iucn}} in status_ref",
+        StatusCitationForm.OtherTemplate => "Another citation template in status_ref, such as {{cite journal}}",
+        StatusCitationForm.PlainText => "Plain text in status_ref",
+        StatusCitationForm.DefinedElsewhere => "A named reference defined elsewhere in the article",
+        _ => form.ToString(),
+    };
+
     internal static string Describe(TaxoboxEditReason reason) => reason switch {
         TaxoboxEditReason.BotsExcluded => "The page opts out of bot edits ({{nobots}} or {{bots}})",
         TaxoboxEditReason.InUse => "The page is marked {{in use}} or {{under construction}}",
@@ -103,9 +117,9 @@ internal sealed class TaxoboxStatusReport {
         TaxoboxEditReason.StatusNotRead => "The status is not an IUCN category, or a status parameter appears twice",
         TaxoboxEditReason.TaxonNotMatched => "The taxobox's scientific name is not IUCN's current name for the taxon",
         TaxoboxEditReason.NoReference => "status_ref is empty or missing",
-        TaxoboxEditReason.ReferenceElsewhere => "status_ref reuses a reference defined elsewhere in the article",
-        TaxoboxEditReason.OtherCitation => "status_ref does not use {{cite iucn}} (for example {{cite journal}} or plain text)",
-        TaxoboxEditReason.MoreThanOneCitation => "status_ref has something besides one {{cite iucn}} reference",
+        TaxoboxEditReason.ReferenceElsewhere => "status_ref names a reference that the article does not define, or names several",
+        TaxoboxEditReason.OtherCitation => "The reference does not link to the IUCN Red List, or is not in <ref> tags",
+        TaxoboxEditReason.MoreThanOneCitation => "The reference has something besides one IUCN citation, such as a second source or a note",
         TaxoboxEditReason.CitesNoAssessment => "The citation has no IUCN assessment ID",
         TaxoboxEditReason.CitesOtherTaxon => "The citation is for another taxon",
         TaxoboxEditReason.CitesUnknownAssessment => "The cited assessment ID is not in the species site's database",
@@ -115,7 +129,10 @@ internal sealed class TaxoboxStatusReport {
         TaxoboxEditReason.NoCitation => "The species site has no citation for the latest assessment",
         TaxoboxEditReason.NotStable => "The edit failed a safety check",
         TaxoboxEditReason.EditorComment => "An editor left a comment in the status parameters",
-        TaxoboxEditReason.PossiblyExtinct => "The status changes to or from PE or PEW (possibly extinct)",
+        TaxoboxEditReason.LinkedAuthors => "The plain-text citation links its authors, and the new citation would lose the links",
+        TaxoboxEditReason.CitationExtras => "The old citation has |ref= or |quote=, and the new citation would lose it",
+        TaxoboxEditReason.CitationWithoutDoi => "IUCN has no DOI for the latest assessment",
+        TaxoboxEditReason.PossiblyExtinct => "The status is PE or PEW (possibly extinct) and changes to another category",
         TaxoboxEditReason.Extinct => "The status changes to or from EX or EW",
         TaxoboxEditReason.ReferenceUsedInText => "The category changes, and the article's text uses the same reference",
         TaxoboxEditReason.LatestCitedElsewhere => "The article already cites the latest assessment in another reference",
@@ -129,7 +146,7 @@ internal sealed class TaxoboxStatusReport {
         using var writer = new StreamWriter(path, append: false, new UTF8Encoding(false));
         using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
         string[] header = ["article", .. withReason ? ["reason"] : Array.Empty<string>(), "scientific_name", "taxon_id", "status_now", "status_new", "system_now",
-            "system_new", "cited_assessment_now", "latest_assessment", "latest_year", "citation_changes", "reference_uses_in_text", "sentences_using_reference",
+            "system_new", "cited_assessment_now", "latest_assessment", "latest_year", "citation_changes", "citation_form", "reference_uses_in_text", "sentences_using_reference",
             "text_names_old_category", "editor_comment", "edit_summary", "revision_id"];
         foreach (var name in header) {
             csv.WriteField(name);
@@ -150,6 +167,7 @@ internal sealed class TaxoboxStatusReport {
             csv.WriteField(p.Taxon?.LatestGlobal?.AssessmentId);
             csv.WriteField(p.Taxon?.LatestGlobal?.YearPublished);
             csv.WriteField(p.CitationChanged ? "yes" : "no");
+            csv.WriteField(p.Form);
             csv.WriteField(p.ReferenceUses);
             csv.WriteField(string.Join(" | ", p.Sentences));
             csv.WriteField(p.OldCategoryInText);
@@ -166,7 +184,7 @@ internal sealed class TaxoboxStatusReport {
         using var writer = new StreamWriter(path, append: false, new UTF8Encoding(false));
         foreach (var p in _plans.Where(p => p.After is not null).OrderBy(p => p.Title, StringComparer.Ordinal)) {
             writer.WriteLine(JsonSerializer.Serialize(new {
-                article = p.Title, revision = p.RevisionId, taxon = p.Taxon?.TaxonId, ready = p.Bucket == TaxoboxEditBucket.Ready,
+                article = p.Title, revision = p.RevisionId, taxon = p.Taxon?.TaxonId, ready = p.Bucket == TaxoboxEditBucket.Ready, form = p.Form.ToString(),
                 reasons = p.Reasons.Select(r => r.ToString()), summary = p.EditSummary, before = p.Before, after = p.After,
             }, Json));
         }
@@ -178,9 +196,12 @@ internal sealed class TaxoboxStatusReport {
         var sb = new StringBuilder();
         var ready = In(TaxoboxEditBucket.Ready).ToList();
         sb.Append($"These edits were chosen at random from {N(ready.Count)} that are ready. They have not been made.\n");
-        Append("Category and citation", p => p is { CategoryChanged: true, CitationChanged: true });
-        Append("Citation only", p => !p.CategoryChanged);
+        Append("Category and citation", p => p is { CategoryChanged: true, CitationChanged: true, Form: StatusCitationForm.CiteIucn });
+        Append("Citation only", p => p is { CategoryChanged: false, Form: StatusCitationForm.CiteIucn });
         Append("Category only (the article already cites the latest assessment)", p => p is { CategoryChanged: true, CitationChanged: false });
+        Append("Another citation template", p => p is { CitationChanged: true, Form: StatusCitationForm.OtherTemplate });
+        Append("Plain-text citation", p => p is { CitationChanged: true, Form: StatusCitationForm.PlainText });
+        Append("Reference defined elsewhere in the article", p => p is { CitationChanged: true, Form: StatusCitationForm.DefinedElsewhere });
         return sb.ToString();
 
         void Append(string heading, Func<TaxoboxEditPlan, bool> kind) {

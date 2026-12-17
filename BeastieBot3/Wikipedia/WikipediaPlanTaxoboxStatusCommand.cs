@@ -11,14 +11,14 @@ using Spectre.Console.Cli;
 // `wikipedia plan-taxobox-status`: the dry run of Beastie Bot's taxobox task. For every species
 // article in the Wikipedia cache whose taxobox has an IUCN status, it works out the edit that would
 // bring the status and its citation up to date (TaxoboxStatusPlanner) and writes the edits, the
-// edits a person has to decide, and the skipped articles to a folder (TaxoboxStatusReport).
+// edits left for a person to check, and the skipped articles to a folder (TaxoboxStatusReport).
 // It reads only local databases. The bot itself must read each article again and plan its edit from
 // that text, because the cached copy can be older than the article.
 
 namespace BeastieBot3.Wikipedia;
 
 [CommandInfo("wikipedia plan-taxobox-status", CommandKind.ReadOnly,
-    "Work out the edits that would bring the IUCN status and its citation up to date in the taxoboxes of the species articles in the Wikipedia cache, without editing Wikipedia. Writes a folder with a summary, the edits that are ready, the edits that need a decision, the articles skipped with the reason, and sample edits as wikitext. Refresh the cache first with wikipedia fetch-pages --refresh-only --refresh-days 14 --wikitext-only.",
+    "Work out the edits that would bring the IUCN status and its citation up to date in the taxoboxes of the species articles in the Wikipedia cache, without editing Wikipedia. Writes a folder with a summary, the edits that are ready, the edits left for people to check, the articles skipped with the reason, and sample edits as wikitext. Refresh the cache first with wikipedia fetch-pages --refresh-only --refresh-days 14 --wikitext-only.",
     Examples = new[] {
         "wikipedia plan-taxobox-status",
         "wikipedia plan-taxobox-status --title \"Blue whale\"",
@@ -118,7 +118,7 @@ internal sealed class WikipediaPlanTaxoboxStatusCommand : Command<WikipediaPlanT
         }
         int Count(TaxoboxEditBucket bucket) => plans.Count(p => p.Bucket == bucket);
         AnsiConsole.MarkupLineInterpolated(
-            $"Articles checked: {plans.Count:N0}. Ready to edit: [green]{Count(TaxoboxEditBucket.Ready):N0}[/]. Need a decision: [yellow]{Count(TaxoboxEditBucket.Held):N0}[/]. Out of date but skipped: [yellow]{Count(TaxoboxEditBucket.Skipped):N0}[/]. Up to date: {Count(TaxoboxEditBucket.UpToDate):N0}.");
+            $"Articles checked: {plans.Count:N0}. Ready to edit: [green]{Count(TaxoboxEditBucket.Ready):N0}[/]. Left for people to check: [yellow]{Count(TaxoboxEditBucket.Held):N0}[/]. Out of date but skipped: [yellow]{Count(TaxoboxEditBucket.Skipped):N0}[/]. Up to date: {Count(TaxoboxEditBucket.UpToDate):N0}.");
         return failures.Count > 0 ? 1 : 0;
     }
 
